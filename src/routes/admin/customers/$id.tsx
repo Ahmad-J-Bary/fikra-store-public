@@ -1,0 +1,119 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
+import { useApp } from "@/lib/app-state";
+import { waLink } from "@/lib/format";
+import { orderTotalUsd } from "@/lib/mock";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { EmptyState, StatusBadge } from "@/components/kit";
+
+export const Route = createFileRoute("/admin/customers/$id")({
+  head: () => ({ meta: [{ title: "ملف العميل | إدارة المتجر" }] }),
+  component: CustomerDetail,
+});
+
+function CustomerDetail() {
+  const { id } = Route.useParams();
+  const app = useApp();
+  const { t } = app;
+  const customer = app.customers.find((item) => item.id === id);
+
+  if (!customer) {
+    return (
+      <AdminShell title={t("customers.detail")} description={t("customers.emptyBody")}>
+        <EmptyState title={t("customers.empty")} body={t("customers.emptyBody")} />
+      </AdminShell>
+    );
+  }
+
+  const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
+
+  return (
+    <AdminShell
+      title={customer.name}
+      description={t("customers.detail")}
+      breadcrumb={
+        <nav
+          aria-label={t("admin.area")}
+          className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+        >
+          <Link to="/admin" className="hover:text-foreground">
+            {t("admin.navHome")}
+          </Link>
+          <ChevronLeft className="size-3" aria-hidden />
+          <Link to="/admin/customers" className="hover:text-foreground">
+            {t("customers.title")}
+          </Link>
+          <ChevronLeft className="size-3" aria-hidden />
+          <span className="font-bold text-foreground">{customer.name}</span>
+        </nav>
+      }
+    >
+      <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <section className="rounded-3xl border bg-card p-4">
+          <p className="ltr-iso text-sm font-bold">{customer.phone}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("customers.title")}: {app.date(customer.createdAt)}
+          </p>
+          <div className="mt-3 grid gap-2">
+            <a
+              href={waLink(`${t("customers.detail")} — ${customer.name}`)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-success px-3 text-sm font-bold text-on-success"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              {t("customers.contactWhatsapp")}
+            </a>
+            <a
+              href={`tel:${customer.phone.replace(/\s/g, "")}`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-sm font-bold"
+            >
+              <Phone className="size-4" aria-hidden />
+              {t("customers.contactCall")}
+            </a>
+          </div>
+          {customer.addresses.length > 0 && (
+            <ul className="mt-3 grid gap-1.5 text-xs text-muted-foreground">
+              {customer.addresses.map((address) => (
+                <li key={address.id} className="rounded-xl bg-surface-muted p-2">
+                  <span className="block font-bold text-foreground">{address.label}</span>
+                  {address.city} — {address.address}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-3xl border bg-card p-4">
+          <h2 className="font-black">{t("customers.ordersHistory")}</h2>
+          {orders.length === 0 ? (
+            <p className="mt-2 rounded-xl bg-surface-muted p-3 text-xs text-muted-foreground">
+              {t("customers.noOrders")}
+            </p>
+          ) : (
+            <ul className="mt-2 grid gap-2">
+              {orders.map((order) => (
+                <li key={order.no}>
+                  <Link
+                    to="/admin/orders/$orderNo"
+                    params={{ orderNo: order.no }}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border p-2.5 text-sm hover:bg-muted"
+                  >
+                    <span className="ltr-iso font-black">{order.no}</span>
+                    <StatusBadge status={order.status} />
+                    <span className="text-xs text-muted-foreground">
+                      {app.date(order.createdAt)}
+                    </span>
+                    <span className="ltr-iso ms-auto font-bold">
+                      {app.money(orderTotalUsd(order))}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </AdminShell>
+  );
+}

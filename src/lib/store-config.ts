@@ -1,0 +1,75 @@
+import type { Banner } from "./mock";
+
+/** Static store details. Business data (products, orders, users) comes from the API. */
+export const STORE = {
+  name: { ar: "متجر فكرة", en: "FIKRA Store" },
+  slug: "fikra-store",
+  tagline: {
+    ar: "منتجات ذكية مختارة بعناية، وطلب سهل عبر واتساب.",
+    en: "Carefully picked smart products, ordered easily on WhatsApp.",
+  },
+  whatsapp: "963947986971",
+  phone: "+963 947 986 971",
+  email: "hello@fikra.store",
+  address: {
+    ar: "شارع الحمرا، بناء ١٢، الطابق الثاني — دمشق",
+    en: "Al-Hamra St, Building 12, 2nd floor — Damascus",
+  },
+  hours: { ar: "كل يوم ١٠:٠٠ صباحاً — ٨:٠٠ مساءً", en: "Daily 10:00 — 20:00" },
+  legalName: { ar: "فكرة للتجارة والتوزيع", en: "Fikra Trading & Distribution" },
+  invoicePrefix: "FK",
+  invoiceFooter: {
+    ar: "شكراً لثقتك بنا. الفاتورة صادرة عن المتجر ولا تُعدّل بعد الإصدار.",
+    en: "Thank you for your trust. Invoices are final once issued.",
+  },
+} as const;
+
+/** 1 USD = N new Syrian pounds. Customers can switch currency in the storefront. */
+export let USD_TO_SYP = 154.75;
+export function setUsdToSyp(value: number) {
+  if (Number.isFinite(value) && value > 0) USD_TO_SYP = value;
+}
+
+export const RATE_SOURCE = {
+  ar: "سعر السوق الموحّد",
+  en: "Unified market rate",
+};
+export const RATE_UPDATED = "2026-12-01T09:00:00.000Z";
+
+/* Compat aliases kept so older screens keep compiling. */
+export let DEMO_USD_TO_SYP = USD_TO_SYP;
+export function setDemoUsdToSyp(value: number) {
+  if (Number.isFinite(value) && value > 0) DEMO_USD_TO_SYP = value;
+}
+export const DEMO_RATE_SOURCE = RATE_SOURCE;
+export const DEMO_RATE_UPDATED = RATE_UPDATED;
+export const DEMO_OTP = "123456";
+export const DEMO_QUOTA = { usedGb: 0, totalGb: 5 };
+
+/** Home page banner content. */
+export const HERO_BANNERS: Banner[] = [
+  {
+    id: "b1",
+    titleKey: "home.hero1Title",
+    bodyKey: "home.hero1Body",
+    hue: 142,
+    active: true,
+    href: "/shop",
+  },
+  {
+    id: "b2",
+    titleKey: "home.hero2Title",
+    bodyKey: "home.hero2Body",
+    hue: 28,
+    active: true,
+    href: "/shop?offers=1",
+  },
+  {
+    id: "b3",
+    titleKey: "home.hero3Title",
+    bodyKey: "home.hero3Body",
+    hue: 210,
+    active: true,
+    href: "/shop?cat=home",
+  },
+];

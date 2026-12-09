@@ -1,0 +1,520 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block. Load web fonts with a <link> in src/routes/__root.tsx.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+  --radius-3xl: calc(var(--radius) + 18px);
+  --radius-4xl: calc(var(--radius) + 24px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-3: var(--surface-3);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-success: var(--on-success);
+  --color-on-warning: var(--on-warning);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --shadow-card: var(--shadow-1);
+  --shadow-lift: var(--shadow-2);
+  --shadow-pop: var(--shadow-3);
+
+  --font-sans: var(--font-store), "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-display: var(--font-display-store), var(--font-store), sans-serif;
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-rise: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+/* ---------- Storefront tokens (overridden at runtime by the Appearance studio) ---------- */
+:root {
+  --radius: 1rem;
+  --bw: 1px;
+  --blur: 14px;
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 380ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --background: #f6f7f1;
+  --foreground: #1d2825;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f0f2e8;
+  --primary: #d8e34f;
+  --primary-hover: #c9d740;
+  --primary-foreground: #1d2820;
+  --secondary: #f0f2e8;
+  --secondary-foreground: #1d2825;
+  --accent: #eff3c4;
+  --accent-foreground: #3f501a;
+  --muted: #f0f2e8;
+  --muted-foreground: #5c6a60;
+  --border: #dee4d8;
+  --input: #dee4d8;
+  --ring: #3f501a;
+  --success: #267c5b;
+  --success-soft: #e1f2e8;
+  --warning: #986119;
+  --warning-soft: #f8edcf;
+  --danger: #b74d45;
+  --danger-soft: #fae7e4;
+  --info: #3c6b8a;
+  --info-soft: #e5eff6;
+  --surface-3: #e6ebdd;
+  --hero-glow: #d8e34f47;
+  --on-success: #f7f8f2;
+  --on-warning: #f7f8f2;
+  --on-danger: #f7f8f2;
+  --ink: #1d2825;
+  --ink-foreground: #d8e34f;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b2420;
+  --sidebar-accent: #eef1e8;
+  --sidebar-accent-foreground: #1f6b4f;
+  --sidebar-border: #e2e6db;
+
+  --shadow-1: 0 8px 24px rgba(20, 35, 27, 0.055);
+  --shadow-2: 0 18px 48px rgba(20, 35, 27, 0.102);
+  --shadow-3: 0 28px 70px rgba(24, 35, 30, 0.18);
+  --font-store: "IBM Plex Sans Arabic";
+  --font-display-store: "Noto Sans Arabic";
+}
+
+/* Readable accent text: the lime brand is a fill, never body text. */
+[data-store-theme] .text-primary {
+  color: var(--primary-text, var(--foreground));
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+/* ---------- Admin area ----------
+   The dashboard shares the storefront palette, radius and light/dark mode, so it
+   keeps no token overrides here: StoreTheme supplies --background, --border,
+   --primary, --ink … per palette. Only the invoice print sheet stays white. */
+
+/* ---------- Shapes ---------- */
+[data-shape="square"] {
+  --radius: 0.2rem;
+}
+[data-shape="rounded"] {
+  --radius: 1rem;
+}
+[data-shape="pill"] {
+  --radius: 1.75rem;
+}
+
+/* ---------- Style presets ---------- */
+[data-preset="flat"] {
+  --shadow-1: none;
+  --shadow-2: 0 1px 0 var(--border);
+  --shadow-3: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+[data-preset="flat"] .surface {
+  box-shadow: none;
+}
+
+[data-preset="neumorphism"] {
+  --surface-muted: #eceee7;
+  --shadow-1: 6px 6px 14px rgba(24, 35, 30, 0.09), -6px -6px 14px rgba(255, 255, 255, 0.85);
+  --shadow-2: 10px 10px 26px rgba(24, 35, 30, 0.14), -8px -8px 22px rgba(255, 255, 255, 0.9);
+  --shadow-3: 16px 16px 40px rgba(24, 35, 30, 0.2), -10px -10px 30px rgba(255, 255, 255, 0.9);
+  --border: rgba(24, 35, 30, 0.06);
+}
+[data-preset="neumorphism"] .surface {
+  border-color: transparent;
+  background: var(--surface);
+}
+
+[data-preset="glassmorphism"] {
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-raised: rgba(255, 255, 255, 0.78);
+  --border: rgba(255, 255, 255, 0.55);
+  --shadow-1: 0 8px 30px rgba(20, 40, 32, 0.1);
+  --shadow-2: 0 20px 50px rgba(20, 40, 32, 0.16);
+}
+[data-preset="glassmorphism"] .surface {
+  backdrop-filter: blur(var(--blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+}
+
+[data-preset="liquid-glass"] {
+  --surface: rgba(255, 255, 255, 0.5);
+  --surface-raised: rgba(255, 255, 255, 0.72);
+  --border: rgba(255, 255, 255, 0.65);
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 34px rgba(18, 38, 30, 0.14);
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 26px 60px rgba(18, 38, 30, 0.2);
+}
+[data-preset="liquid-glass"] .surface {
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  position: relative;
+  overflow: hidden;
+}
+[data-preset="liquid-glass"] .surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.55), transparent 42%);
+}
+
+[data-preset="y2k"] {
+  --bw: 2px;
+  --surface: #ffffff;
+  --background: #f5f0ff;
+  --border: #1b1033;
+  --shadow-1: 4px 4px 0 var(--border);
+  --shadow-2: 8px 8px 0 var(--border);
+  --shadow-3: 12px 12px 0 var(--border);
+}
+[data-preset="y2k"] .surface {
+  border-width: var(--bw);
+}
+
+/* ---------- Motion levels ---------- */
+[data-anim="none"] *,
+[data-anim="none"] *::before,
+[data-anim="none"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+[data-anim="lively"] .reveal {
+  animation: rise 0.5s var(--ease) both;
+}
+[data-anim="lively"] .reveal:nth-child(2n) {
+  animation-delay: 40ms;
+}
+[data-anim="lively"] .reveal:nth-child(3n) {
+  animation-delay: 80ms;
+}
+[data-anim="subtle"] .reveal {
+  animation: fade 0.4s var(--ease) both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  /* Resolve per element: --color-border would be substituted once at :root and
+     inherit the light value into themed (dark) subtrees. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+}
+
+/* ---------- Utilities ---------- */
+@utility ltr-iso {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility surface {
+  background-color: var(--color-card);
+  border: var(--bw) solid var(--color-border);
+  box-shadow: var(--shadow-1);
+}
+
+@utility skeleton {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-muted) 0%,
+    color-mix(in srgb, var(--color-muted) 55%, var(--color-card)) 50%,
+    var(--color-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility rail {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.5rem;
+  & > * {
+    scroll-snap-align: start;
+    flex: 0 0 46%;
+  }
+  @media (min-width: 640px) {
+    & > * {
+      flex-basis: 31%;
+    }
+  }
+  @media (min-width: 1024px) {
+    & > * {
+      flex-basis: 23%;
+    }
+  }
+}
+
+/* ---------- Admin data tables ----------
+   Headers and their cells share one centred axis, so LTR-forced numbers no
+   longer drift away from the header above them in the RTL layout. These rules
+   stay unlayered so they also beat per-cell alignment utilities. */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table :is(thead th, tbody td) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Inline rows of chips, switches and thumbnails stay centred as a group. */
+.admin-table :is(thead th, tbody td) > :where(.flex) {
+  justify-content: center;
+}
+
+/* Fixed-size icon buttons (favourite star, row menu) centre themselves. */
+.admin-table :is(thead th, tbody td) > :where(.grid) {
+  margin-inline: auto;
+}
+
+.admin-table thead th {
+  white-space: nowrap;
+}
+
+/* ---------- Generated artwork (product tiles + banners) ---------- */
+.art-surface::before,
+.art-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(120% 90% at 20% 15%, hsl(var(--art-hue) 62% 82%) 0%, transparent 60%),
+    radial-gradient(100% 100% at 85% 80%, hsl(var(--art-hue-2) 58% 70%) 0%, transparent 65%),
+    linear-gradient(160deg, hsl(var(--art-hue) 40% 94%), hsl(var(--art-hue-2) 35% 88%));
+}
+
+[data-mode="dark"] .art-surface::before,
+[data-mode="dark"] .art-banner::before {
+  background-image:
+    radial-gradient(120% 90% at 20% 15%, hsl(var(--art-hue) 34% 34% / 0.7) 0%, transparent 62%),
+    radial-gradient(100% 100% at 85% 80%, hsl(var(--art-hue-2) 28% 28% / 0.75) 0%, transparent 68%),
+    linear-gradient(160deg, hsl(var(--art-hue) 18% 18%), hsl(var(--art-hue-2) 15% 14%));
+}
+
+.art-banner::before {
+  background-image:
+    radial-gradient(110% 120% at 15% 20%, hsl(var(--art-hue) 65% 78%) 0%, transparent 55%),
+    radial-gradient(90% 90% at 85% 85%, hsl(var(--art-hue-2) 60% 62%) 0%, transparent 60%),
+    linear-gradient(150deg, hsl(var(--art-hue) 45% 92%), hsl(var(--art-hue-2) 40% 82%));
+}
+
+[data-mode="dark"] .art-banner::before {
+  background-image:
+    radial-gradient(110% 120% at 15% 20%, hsl(var(--art-hue) 32% 32% / 0.75) 0%, transparent 58%),
+    radial-gradient(90% 90% at 85% 85%, hsl(var(--art-hue-2) 28% 26% / 0.8) 0%, transparent 62%),
+    linear-gradient(150deg, hsl(var(--art-hue) 18% 17%), hsl(var(--art-hue-2) 16% 14%));
+}
+
+.art-glow {
+  background: hsl(var(--art-hue) 60% 60% / 0.32);
+}
+
+[data-mode="dark"] .art-glow {
+  background: hsl(var(--art-hue) 48% 46% / 0.16);
+}
+
+/* Soft brand halo behind the hero card, like the reference design. */
+.hero-glow {
+  background-image: radial-gradient(60% 70% at 85% 20%, var(--hero-glow), transparent 70%);
+}
+
+/* ---------- Print (customer + admin invoices) ---------- */
+.print-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 16mm;
+  background: #fff;
+  color: #111;
+  margin-inline: auto;
+  box-shadow: var(--shadow-2);
+}
+
+@media print {
+  [data-chrome] {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-sheet {
+    width: auto;
+    min-height: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

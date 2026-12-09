@@ -1,0 +1,332 @@
+import type { Category, MediaItem, Order, OrderStatus, PaymentStatus, Product } from "./mock";
+
+// In development the dev server proxies `/api` and `/media` to the backend, so a
+// relative path keeps the call same-origin and the cookie works on any host.
+// For a split deployment set VITE_API_URL, e.g. https://api.example.com/api/v1.
+const BASE = (import.meta.env["VITE_API_URL"] as string | undefined) ?? "/api/v1";
+
+/** API origin without the `/api/v1` suffix. Used to build file URLs. */
+export const API_ORIGIN = /^https?:/.test(BASE) ? BASE.replace(/\/api\/v1\/?$/, "") : "";
+
+/** Turn a media path from the API into a full URL the browser can load. */
+export function mediaUrl(path?: string | null): string | undefined {
+  if (!path) return undefined;
+  if (/^(https?:|data:|blob:)/.test(path)) return path;
+  return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+type ApiLocalized = { ar: string; en: string };
+
+type ApiDiscount = { type: string; value: number } | null;
+
+interface ApiProduct {
+  id: string;
+  slug: string;
+  name: ApiLocalized;
+  description: ApiLocalized;
+  details: ApiLocalized;
+  category: string;
+  priceUsd: number;
+  discount: ApiDiscount;
+  availability: string;
+  status: string;
+  featured: boolean;
+  isNew: boolean;
+  hues: number[];
+  imageUrl: string;
+  images: string[];
+  videoUrl: string | null;
+  stock: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ApiCategory {
+  slug: string;
+  name: ApiLocalized;
+  active: boolean;
+  order: number;
+}
+
+interface ApiOrder {
+  no: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone: string;
+  city: string;
+  address: string;
+  note: string;
+  lines: { productId: string; name: ApiLocalized; unitUsd: number; qty: number; discountPct: number }[];
+  status: string;
+  paymentStatus: string;
+  paymentCurrency: string;
+  totalUsd: number;
+  createdAt: string;
+  timeline: { id: string; at: string; label: ApiLocalized; actor: ApiLocalized }[];
+}
+
+export interface ApiUser {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  role: string;
+  isActive: boolean;
+}
+
+export interface CreateOrderInput {
+  items: { product_id: string; qty: number }[];
+  name: string;
+  phone: string;
+  city: string;
+  address: string;
+  note: string;
+}
+
+interface ApiMedia {
+  id: string;
+  url: string;
+  fileName: string;
+  originalName: string;
+  mime: string;
+  kind: string;
+  sizeBytes: number;
+  createdAt: string;
+  usedIn: number;
+}
+
+interface ApiMediaQuota {
+  usedBytes: number;
+  totalBytes: number;
+  fileCount: number;
+}
+
+export interface MediaLibrary {
+  items: MediaItem[];
+  quota: ApiMediaQuota;
+}
+
+export interface StoreBranding {
+  storeName: string;
+  /** Also the browser tab icon. */
+  logoUrl: string | null;
+}
+
+export class ApiError extends Error {}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isForm = init?.body instanceof FormData;
+  // The browser sets the multipart boundary itself, so FormData gets no header.
+  const options: RequestInit = isForm
+    ? { credentials: "include", ...init }
+    : { credentials: "include", headers: { "Content-Type": "application/json" }, ...init };
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, options);
+  } catch {
+    throw new ApiError(`Cannot reach the API at ${BASE}. Is the backend running?`);
+  }
+
+  const text = await response.text();
+  const data: unknown = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    const message =
+      typeof data === "object" && data !== null && "error" in data
+        ? String((data as { error: unknown }).error)
+        : `Request failed (${response.status})`;
+    throw new ApiError(message);
+  }
+
+  return data as T;
+}
+
+function toProduct(p: ApiProduct): Product {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description,
+    details: p.details,
+    category: p.category,
+    priceUsd: p.priceUsd,
+    discount:
+      p.discount && (p.discount.type === "percent" || p.discount.type === "amount")
+        ? { type: p.discount.type, value: p.discount.value }
+        : null,
+    availability: p.availability as Product["availability"],
+    status: p.status === "draft" ? "draft" : "active",
+    featured: p.featured,
+    isNew: p.isNew,
+    hues: p.hues.length > 0 ? p.hues : [142, 86],
+    images: p.images ?? [],
+    videoUrl: p.videoUrl ?? undefined,
+    stock: p.stock,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
+
+function toMedia(m: ApiMedia): MediaItem {
+  return {
+    id: m.id,
+    name: m.originalName,
+    url: m.url,
+    kind: m.kind === "video" ? "video" : "image",
+    mime: m.mime,
+    size: m.sizeBytes,
+    createdAt: m.createdAt,
+    usedIn: m.usedIn,
+  };
+}
+
+function productPayload(p: Product) {
+  return {
+    name_ar: p.name.ar,
+    name_en: p.name.en,
+    description_ar: p.description.ar,
+    description_en: p.description.en,
+    details_ar: p.details.ar,
+    details_en: p.details.en,
+    category: p.category,
+    price_usd: p.priceUsd,
+    discount: p.discount ? { type: p.discount.type, value: p.discount.value } : null,
+    availability: p.availability,
+    status: p.status,
+    featured: p.featured,
+    is_new: p.isNew,
+    hues: p.hues,
+    images: p.images ?? [],
+    video_url: p.videoUrl ?? null,
+    stock: p.stock ?? 0,
+  };
+}
+
+function toOrder(o: ApiOrder): Order {
+  return {
+    no: o.no,
+    customerId: o.customerId ?? undefined,
+    customerName: o.customerName,
+    customerPhone: o.customerPhone,
+    city: o.city,
+    address: o.address,
+    note: o.note,
+    lines: o.lines.map((line) => ({
+      productId: line.productId,
+      name: line.name,
+      unitUsd: line.unitUsd,
+      qty: line.qty,
+      discountPct: line.discountPct,
+    })),
+    status: o.status as OrderStatus,
+    paymentStatus: o.paymentStatus as PaymentStatus,
+    paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
+    internalNotes: "",
+    createdAt: o.createdAt,
+    timeline: o.timeline.map((entry) => ({
+      id: entry.id,
+      at: entry.at,
+      label: entry.label,
+      actor: entry.actor,
+    })),
+  };
+}
+
+export const api = {
+  products: async (): Promise<Product[]> =>
+    (await request<ApiProduct[]>("/products")).map(toProduct),
+
+  categories: async (): Promise<Category[]> =>
+    (await request<ApiCategory[]>("/products/categories")).map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      active: c.active,
+      order: c.order,
+    })),
+
+  createOrder: async (input: CreateOrderInput): Promise<Order> =>
+    toOrder(
+      await request<ApiOrder>("/orders", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    ),
+
+  myOrders: async (): Promise<Order[]> =>
+    (await request<ApiOrder[]>("/orders")).map(toOrder),
+
+  adminOrders: async (): Promise<Order[]> =>
+    (await request<ApiOrder[]>("/admin/orders")).map(toOrder),
+
+  setOrderStatus: async (no: string, status: OrderStatus): Promise<Order> =>
+    toOrder(
+      await request<ApiOrder>(`/admin/orders/${encodeURIComponent(no)}/status`, {
+        method: "POST",
+        body: JSON.stringify({ status }),
+      }),
+    ),
+
+  login: (email: string, password: string) =>
+    request<{ success: boolean; user: ApiUser }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (email: string, password: string, fullName: string, phone?: string) =>
+    request<{ success: boolean; user: ApiUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password, full_name: fullName, phone }),
+    }),
+
+  logout: () => request<{ success: boolean }>("/auth/logout", { method: "POST" }),
+
+  me: () => request<{ success: boolean; user: ApiUser }>("/auth/me"),
+
+  branding: (): Promise<StoreBranding> => request<StoreBranding>("/settings"),
+
+  rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string }> =>
+    request<{ usdToSyp: number; source: string; updatedAt: string }>("/rate"),
+
+  saveBranding: (input: {
+    storeName: string;
+    logoUrl: string | null;
+  }): Promise<StoreBranding> =>
+    request<StoreBranding>("/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        store_name: input.storeName,
+        logo_url: input.logoUrl,
+      }),
+    }),
+
+  media: async (): Promise<MediaLibrary> => {
+    const data = await request<{ items: ApiMedia[]; quota: ApiMediaQuota }>("/admin/media");
+    return { items: data.items.map(toMedia), quota: data.quota };
+  },
+
+  uploadMedia: async (files: File[]): Promise<MediaItem[]> => {
+    const form = new FormData();
+    for (const file of files) form.append("file", file, file.name);
+    const data = await request<{ items: ApiMedia[] }>("/admin/media/upload", {
+      method: "POST",
+      body: form,
+    });
+    return data.items.map(toMedia);
+  },
+
+  deleteMedia: (id: string) =>
+    request<{ items: ApiMedia[] }>(`/admin/media/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  saveProduct: async (product: Product): Promise<Product> => {
+    const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.id);
+    const path = isSaved ? `/products/${encodeURIComponent(product.id)}` : "/products";
+    return toProduct(
+      await request<ApiProduct>(path, {
+        method: isSaved ? "PUT" : "POST",
+        body: JSON.stringify(productPayload(product)),
+      }),
+    );
+  },
+};
