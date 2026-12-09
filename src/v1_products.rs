@@ -1,0 +1,381 @@
+use crate::auth::current_admin;
+use crate::errors::AppError;
+use crate::state::AppState;
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
+use uuid::Uuid;
+
+#[derive(Serialize, Clone)]
+pub struct Localized {
+    pub ar: String,
+    pub en: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct DiscountDto {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub value: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProductDto {
+    pub id: String,
+    pub slug: String,
+    pub name: Localized,
+    pub description: Localized,
+    pub details: Localized,
+    pub category: String,
+    pub price_usd: f64,
+    pub discount: Option<DiscountDto>,
+    pub availability: String,
+    pub status: String,
+    pub featured: bool,
+    pub is_new: bool,
+    pub hues: Vec<i32>,
+    pub image_url: String,
+    pub images: Vec<String>,
+    pub video_url: Option<String>,
+    pub stock: i32,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(FromRow)]
+struct ProductRow {
+    id: Uuid,
+    slug: String,
+    name_ar: String,
+    name_en: String,
+    description_ar: String,
+    description_en: String,
+    details_ar: String,
+    details_en: String,
+    category_slug: String,
+    price_usd: f64,
+    discount_type: Option<String>,
+    discount_value: Option<f64>,
+    availability: String,
+    status: String,
+    featured: bool,
+    is_new: bool,
+    hues: Vec<i32>,
+    image_url: String,
+    images: Vec<String>,
+    video_url: Option<String>,
+    stock: i32,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
+
+impl From<ProductRow> for ProductDto {
+    fn from(row: ProductRow) -> Self {
+        Self {
+            id: row.id.to_string(),
+            slug: row.slug,
+            name: Localized { ar: row.name_ar, en: row.name_en },
+            description: Localized { ar: row.description_ar, en: row.description_en },
+            details: Localized { ar: row.details_ar, en: row.details_en },
+            category: row.category_slug,
+            price_usd: row.price_usd,
+            discount: match (row.discount_type, row.discount_value) {
+                (Some(kind), Some(value)) => Some(DiscountDto { kind, value }),
+                _ => None,
+            },
+            availability: row.availability,
+            status: row.status,
+            featured: row.featured,
+            is_new: row.is_new,
+            hues: row.hues,
+            image_url: row.image_url.clone(),
+            images: if row.images.is_empty() && !row.image_url.is_empty() {
+                vec![row.image_url]
+            } else {
+                row.images
+            },
+            video_url: row.video_url,
+            stock: row.stock,
+            created_at: row.created_at.to_rfc3339(),
+            updated_at: row.updated_at.to_rfc3339(),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ProductQuery {
+    pub category: Option<String>,
+    pub search: Option<String>,
+    pub featured: Option<bool>,
+    pub include_drafts: Option<bool>,
+}
+
+#[derive(Serialize)]
+pub struct CategoryDto {
+    pub slug: String,
+    pub name: Localized,
+    pub active: bool,
+    pub order: i32,
+}
+
+#[derive(Deserialize)]
+pub struct SaveProductRequest {
+    pub name_ar: String,
+    pub name_en: String,
+    pub category: String,
+    pub price_usd: f64,
+    #[serde(default)]
+    pub description_ar: String,
+    #[serde(default)]
+    pub description_en: String,
+    #[serde(default)]
+    pub details_ar: String,
+    #[serde(default)]
+    pub details_en: String,
+    #[serde(default)]
+    pub stock: i32,
+    #[serde(default)]
+    pub hues: Vec<i32>,
+    #[serde(default)]
+    pub images: Vec<String>,
+    #[serde(default, deserialize_with = "empty_string_as_none")]
+    pub video_url: Option<String>,
+    #[serde(default)]
+    pub discount: Option<DiscountDto>,
+    #[serde(default)]
+    pub availability: Option<String>,
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub featured: Option<bool>,
+    #[serde(default)]
+    pub is_new: Option<bool>,
+}
+
+fn empty_string_as_none<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+    Ok(value.filter(|text| !text.trim().is_empty()))
+}
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/", get(list_products))
+        .route("/categories", get(list_categories))
+        .route("/:id", get(get_product).put(update_product))
+        .route("/", post(create_product))
+}
+
+async fn list_products(
+    State(state): State<AppState>,
+    Query(query): Query<ProductQuery>,
+) -> Result<Json<Vec<ProductDto>>, AppError> {
+    let pool = state.db()?;
+    let sql = format!(
+        "SELECT {COLUMNS} FROM products
+         WHERE ($1::bool OR status = 'active')
+           AND ($2::text IS NULL OR category_slug = $2)
+           AND ($3::text IS NULL OR name_ar ILIKE '%' || $3 || '%' OR name_en ILIKE '%' || $3 || '%')
+           AND ($4::bool IS NULL OR featured = $4)
+         ORDER BY created_at DESC"
+    );
+
+    let rows = sqlx::query_as::<_, ProductRow>(&sql)
+        .bind(query.include_drafts.unwrap_or(false))
+        .bind(query.category.as_deref())
+        .bind(query.search.as_deref())
+        .bind(query.featured)
+        .fetch_all(pool)
+        .await?;
+
+    Ok(Json(rows.into_iter().map(ProductDto::from).collect()))
+}
+
+async fn get_product(
+    State(state): State<AppState>,
+    Path(id_or_slug): Path<String>,
+) -> Result<Json<ProductDto>, AppError> {
+    let pool = state.db()?;
+    let sql = format!(
+        "SELECT {COLUMNS} FROM products WHERE slug = $1 OR id::text = $1 LIMIT 1"
+    );
+    let row = sqlx::query_as::<_, ProductRow>(&sql)
+        .bind(&id_or_slug)
+        .fetch_optional(pool)
+        .await?
+        .ok_or_else(|| AppError::not_found("Product not found"))?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+async fn list_categories(State(state): State<AppState>) -> Result<Json<Vec<CategoryDto>>, AppError> {
+    let pool = state.db()?;
+    let rows: Vec<(String, String, String, i32)> = sqlx::query_as(
+        "SELECT slug, name_ar, name_en, sort_order FROM categories ORDER BY sort_order ASC",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(Json(
+        rows.into_iter()
+            .map(|(slug, name_ar, name_en, order)| CategoryDto {
+                slug,
+                name: Localized { ar: name_ar, en: name_en },
+                active: true,
+                order,
+            })
+            .collect(),
+    ))
+}
+
+fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
+    if body.name_ar.trim().is_empty() || body.name_en.trim().is_empty() {
+        return Err(AppError::validation_error("Product name is required"));
+    }
+    if body.category.trim().is_empty() {
+        return Err(AppError::validation_error("Category is required"));
+    }
+    if body.price_usd <= 0.0 {
+        return Err(AppError::validation_error("Price must be greater than zero"));
+    }
+    if let Some(discount) = &body.discount {
+        if discount.kind != "percent" && discount.kind != "amount" {
+            return Err(AppError::validation_error("Discount type must be percent or amount"));
+        }
+        if discount.value < 0.0 {
+            return Err(AppError::validation_error("Discount must not be negative"));
+        }
+    }
+    for image in &body.images {
+        if !image.starts_with("/media/") && !image.starts_with("http") {
+            return Err(AppError::validation_error("Image URLs must come from the media library"));
+        }
+    }
+    Ok(())
+}
+
+async fn create_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<SaveProductRequest>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    check_product(&body)?;
+
+    let pool = state.db()?;
+    let slug = format!(
+        "{}-{}",
+        body.name_en
+            .to_lowercase()
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+            .collect::<String>()
+            .split('-')
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("-"),
+        &Uuid::new_v4().to_string()[..6]
+    );
+    let id = Uuid::new_v4();
+
+    sqlx::query(
+        "INSERT INTO products (id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en,
+            category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new,
+            hues, image_url, images, video_url, stock)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)",
+    )
+    .bind(id)
+    .bind(&slug)
+    .bind(&body.name_ar)
+    .bind(&body.name_en)
+    .bind(&body.description_ar)
+    .bind(&body.description_en)
+    .bind(&body.details_ar)
+    .bind(&body.details_en)
+    .bind(&body.category)
+    .bind(body.price_usd)
+    .bind(body.discount.as_ref().map(|d| d.kind.clone()))
+    .bind(body.discount.as_ref().map(|d| d.value))
+    .bind(body.availability.clone().unwrap_or_else(|| "available".to_string()))
+    .bind(body.status.clone().unwrap_or_else(|| "draft".to_string()))
+    .bind(body.featured.unwrap_or(false))
+    .bind(body.is_new.unwrap_or(true))
+    .bind(if body.hues.is_empty() { vec![142, 86] } else { body.hues.clone() })
+    .bind(body.images.first().cloned().unwrap_or_default())
+    .bind(&body.images)
+    .bind(&body.video_url)
+    .bind(body.stock)
+    .execute(pool)
+    .await?;
+
+    let sql = format!("SELECT {COLUMNS} FROM products WHERE id = $1");
+    let row = sqlx::query_as::<_, ProductRow>(&sql)
+        .bind(id)
+        .fetch_one(pool)
+        .await?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+async fn update_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<SaveProductRequest>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    check_product(&body)?;
+    let pool = state.db()?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
+
+    let result = sqlx::query(
+        "UPDATE products SET
+            name_ar = $2, name_en = $3, description_ar = $4, description_en = $5,
+            details_ar = $6, details_en = $7, category_slug = $8, price_usd = $9,
+            discount_type = $10, discount_value = $11, availability = COALESCE($12, availability),
+            status = COALESCE($13, status), featured = COALESCE($14, featured),
+            is_new = COALESCE($15, is_new), hues = $16, image_url = $17,
+            images = $18, video_url = $19, stock = $20, updated_at = now()
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&body.name_ar)
+    .bind(&body.name_en)
+    .bind(&body.description_ar)
+    .bind(&body.description_en)
+    .bind(&body.details_ar)
+    .bind(&body.details_en)
+    .bind(&body.category)
+    .bind(body.price_usd)
+    .bind(body.discount.as_ref().map(|d| d.kind.clone()))
+    .bind(body.discount.as_ref().map(|d| d.value))
+    .bind(&body.availability)
+    .bind(&body.status)
+    .bind(body.featured)
+    .bind(body.is_new)
+    .bind(if body.hues.is_empty() { vec![142, 86] } else { body.hues.clone() })
+    .bind(body.images.first().cloned().unwrap_or_default())
+    .bind(&body.images)
+    .bind(&body.video_url)
+    .bind(body.stock)
+    .execute(pool)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::not_found("Product not found"));
+    }
+
+    let sql = format!("SELECT {COLUMNS} FROM products WHERE id = $1");
+    let row = sqlx::query_as::<_, ProductRow>(&sql)
+        .bind(id)
+        .fetch_one(pool)
+        .await?;
+    Ok(Json(ProductDto::from(row)))
+}

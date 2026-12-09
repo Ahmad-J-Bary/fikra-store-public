@@ -1,0 +1,35 @@
+use sqlx::postgres::{PgPool, PgPoolOptions};
+use std::time::Duration;
+
+/// Database connection pool
+pub type DbPool = PgPool;
+
+/// Connect to PostgreSQL with a short timeout so the API can boot without a database.
+pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
+    PgPoolOptions::new()
+        .max_connections(10)
+        .acquire_timeout(Duration::from_secs(3))
+        .connect(database_url)
+        .await
+}
+
+/// Migration files are applied in order. Each statement is sent on its own.
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_media.sql"),
+    include_str!("../migrations/0003_branding.sql"),
+    include_str!("../migrations/0004_branding_one_image.sql"),
+];
+
+pub async fn migrate(pool: &DbPool) -> Result<(), sqlx::Error> {
+    for schema in MIGRATIONS {
+        for statement in schema.split(';') {
+            let statement = statement.trim();
+            if statement.is_empty() {
+                continue;
+            }
+            sqlx::query(statement).execute(pool).await?;
+        }
+    }
+    Ok(())
+}
