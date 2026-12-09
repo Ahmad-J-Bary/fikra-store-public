@@ -5,14 +5,11 @@ import {
   ChevronLeft,
   ExternalLink,
   Home,
-  Image,
-  LayoutGrid,
   LockKeyhole,
   LogOut,
   Menu,
   Moon,
   Package,
-  Palette,
   Settings,
   ShoppingBag,
   Store,
@@ -35,16 +32,45 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
-const nav = [
-  { to: "/admin", labelKey: "admin.navHome", Icon: Home, exact: true },
-  { to: "/admin/orders", labelKey: "admin.navOrders", Icon: ShoppingBag, badge: true },
-  { to: "/admin/products", labelKey: "admin.navProducts", Icon: Package },
-  { to: "/admin/categories", labelKey: "admin.navCategories", Icon: Tags },
-  { to: "/admin/customers", labelKey: "admin.navCustomers", Icon: Users },
-  { to: "/admin/settings", labelKey: "admin.navSettings", Icon: Settings },
-  { to: "/admin/security", labelKey: "admin.navSecurity", Icon: LockKeyhole },
-  { to: "/admin/activity", labelKey: "admin.navActivity", Icon: Activity },
-] as const;
+type NavItem = {
+  to: string;
+  labelKey: string;
+  Icon: typeof Home;
+  exact?: boolean;
+  badge?: boolean;
+};
+
+/**
+ * Sidebar navigation, grouped by what the shop owner is doing.
+ * A group without a label key (الرئيسية) sits at the top without a heading.
+ */
+const navGroups: { labelKey?: string; items: NavItem[] }[] = [
+  {
+    items: [{ to: "/admin", labelKey: "admin.navHome", Icon: Home, exact: true }],
+  },
+  {
+    labelKey: "admin.groupSales",
+    items: [
+      { to: "/admin/orders", labelKey: "admin.navOrders", Icon: ShoppingBag, badge: true },
+      { to: "/admin/customers", labelKey: "admin.navCustomers", Icon: Users },
+    ],
+  },
+  {
+    labelKey: "admin.groupCatalog",
+    items: [
+      { to: "/admin/products", labelKey: "admin.navProducts", Icon: Package },
+      { to: "/admin/categories", labelKey: "admin.navCategories", Icon: Tags },
+    ],
+  },
+  {
+    labelKey: "admin.groupStore",
+    items: [
+      { to: "/admin/settings", labelKey: "admin.navSettings", Icon: Settings },
+      { to: "/admin/security", labelKey: "admin.navSecurity", Icon: LockKeyhole },
+      { to: "/admin/activity", labelKey: "admin.navActivity", Icon: Activity },
+    ],
+  },
+];
 
 export function AdminGuard() {
   const app = useApp();
@@ -68,6 +94,54 @@ export function AdminGuard() {
   );
 }
 
+function NavRow({
+  item,
+  active,
+  collapsed,
+  newOrders,
+  onNavigate,
+}: {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+  newOrders: number;
+  onNavigate?: (() => void) | undefined;
+}) {
+  const app = useApp();
+  const { to, labelKey, Icon, badge } = item;
+  const label = app.t(labelKey);
+  return (
+    <Link
+      to={to}
+      onClick={onNavigate}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex min-h-11 items-center rounded-xl text-sm font-bold transition",
+        collapsed ? "justify-center px-0" : "gap-2.5 px-3",
+        active
+          ? "bg-accent text-accent-foreground shadow-card"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      <Icon className="size-[18px] shrink-0" aria-hidden />
+      {!collapsed && <span className="truncate">{label}</span>}
+      {!collapsed && badge && newOrders > 0 && (
+        <span className="ltr-iso ms-auto grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
+          {newOrders}
+        </span>
+      )}
+      {collapsed && badge && newOrders > 0 && (
+        <span
+          className="ltr-iso absolute end-1.5 top-1.5 size-2 rounded-full bg-primary"
+          aria-hidden
+        />
+      )}
+    </Link>
+  );
+}
+
 function Sidebar({
   onNavigate,
   collapsed = false,
@@ -79,46 +153,36 @@ function Sidebar({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const newOrders = app.orders.filter((order) => order.status === "new").length;
 
+  const isActive = (item: NavItem) =>
+    item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+
   return (
     <nav
       aria-label={app.t("admin.area")}
-      className={cn("grid content-start gap-1", collapsed ? "px-2 py-3" : "p-3")}
+      className={cn("grid content-start", collapsed ? "gap-1.5 px-2 py-3" : "gap-4 p-3")}
     >
-      {nav.map(({ to, labelKey, Icon, ...rest }) => {
-        const active = "exact" in rest && rest.exact ? pathname === to : pathname.startsWith(to);
-        const label = app.t(labelKey);
-        return (
-          <Link
-            key={to}
-            to={to}
-            onClick={onNavigate}
-            title={collapsed ? label : undefined}
-            aria-label={collapsed ? label : undefined}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex min-h-11 items-center rounded-xl text-sm font-bold transition",
-              collapsed ? "justify-center px-0" : "gap-2.5 px-3",
-              active
-                ? "bg-accent text-accent-foreground shadow-card"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <Icon className="size-[18px] shrink-0" aria-hidden />
-            {!collapsed && <span className="truncate">{label}</span>}
-            {!collapsed && "badge" in rest && rest.badge && newOrders > 0 && (
-              <span className="ltr-iso ms-auto grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
-                {newOrders}
-              </span>
-            )}
-            {collapsed && "badge" in rest && rest.badge && newOrders > 0 && (
-              <span
-                className="ltr-iso absolute end-1.5 top-1.5 size-2 rounded-full bg-primary"
-                aria-hidden
-              />
-            )}
-          </Link>
-        );
-      })}
+      {navGroups.map((group, index) => (
+        <div key={group.labelKey ?? `group-${index}`} className="grid gap-1">
+          {group.labelKey &&
+            (collapsed ? (
+              index > 0 && <hr className="mx-2 mb-1.5 border-t" aria-hidden />
+            ) : (
+              <p className="px-3 pb-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground/70">
+                {app.t(group.labelKey)}
+              </p>
+            ))}
+          {group.items.map((item) => (
+            <NavRow
+              key={item.to}
+              item={item}
+              active={isActive(item)}
+              collapsed={collapsed}
+              newOrders={newOrders}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -161,37 +225,129 @@ export function AdminShell({
 
   return (
     <StoreTheme>
-      <div data-surface="admin" className="min-h-screen bg-background text-foreground">
-        <div className="flex min-h-screen">
+      <div data-surface="admin" className="flex min-h-screen flex-col bg-background text-foreground">
+        {/* The header spans the full viewport width; the sidebar starts below it. */}
+        <header
+          data-chrome
+          className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5"
+        >
+          <button
+            type="button"
+            onClick={() => setMobileNav(true)}
+            aria-label={t("store.menu")}
+            className="grid size-10 place-items-center rounded-xl border bg-surface md:hidden"
+          >
+            <Menu className="size-5" aria-hidden />
+          </button>
+
+          <Link to="/admin" aria-label={t("admin.area")} className="flex min-w-0 items-center gap-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-card">
+              <Store className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-black leading-tight">{t("app.name")}</span>
+              <span className="hidden truncate text-[10px] font-bold text-muted-foreground sm:block">
+                {t("admin.area")}
+              </span>
+            </span>
+          </Link>
+
+          <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
+
+          <div className="ms-auto flex items-center gap-1.5">
+            <Link
+              to="/"
+              className="hidden min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:inline-flex"
+            >
+              <ExternalLink className="size-4" aria-hidden />
+              {t("common.viewStore")}
+            </Link>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={`${t("admin.notifications")} (${newOrders.length})`}
+                className="relative grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted"
+              >
+                <Bell className="size-5" aria-hidden />
+                {newOrders.length > 0 && (
+                  <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-on-danger">
+                    {newOrders.length}
+                  </span>
+                )}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-64">
+                <DropdownMenuLabel>{t("admin.newOrders")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {newOrders.length === 0 && (
+                  <p className="px-2 py-3 text-xs text-muted-foreground">{t("admin.noNewOrders")}</p>
+                )}
+                {newOrders.slice(0, 5).map((order) => (
+                  <DropdownMenuItem key={order.no} asChild>
+                    <Link to="/admin/orders/$orderNo" params={{ orderNo: order.no }}>
+                      <span className="ltr-iso font-bold">{order.no}</span>
+                      <span className="ms-auto text-xs text-muted-foreground">
+                        {order.customerName}
+                      </span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/orders">{t("admin.viewAllOrders")}</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <button
+              type="button"
+              onClick={app.toggleMode}
+              aria-pressed={app.theme.mode === "dark"}
+              aria-label={app.theme.mode === "dark" ? t("common.lightMode") : t("common.darkMode")}
+              title={app.theme.mode === "dark" ? t("common.lightMode") : t("common.darkMode")}
+              className="grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted"
+            >
+              {app.theme.mode === "dark" ? (
+                <Sun className="size-5" aria-hidden />
+              ) : (
+                <Moon className="size-5" aria-hidden />
+              )}
+            </button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t("admin.userMenu")}
+                className="grid size-10 place-items-center rounded-xl border bg-surface text-xs font-black hover:bg-muted"
+              >
+                FK
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuLabel>{t("demo.admin")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/">{t("common.viewStore")}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    app.setRole("guest");
+                    void navigate({ to: "/admin/login" });
+                  }}
+                >
+                  <LogOut className="size-4" aria-hidden />
+                  {t("common.signOut")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1">
           <aside
             data-chrome
             className={cn(
-              "sticky top-0 hidden h-screen shrink-0 flex-col border-e bg-card transition-all md:flex",
+              "sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-e bg-card transition-all md:flex",
               collapsed ? "w-[76px]" : "w-64",
             )}
           >
-            <div
-              className={cn(
-                "flex items-center gap-2 border-b p-3",
-                collapsed && "justify-center px-2",
-              )}
-            >
-              <Link
-                to="/admin"
-                aria-label={t("app.name")}
-                className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-card"
-              >
-                <Store className="size-5" aria-hidden />
-              </Link>
-              {!collapsed && (
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-black">{t("app.name")}</p>
-                  <p className="truncate text-[10px] font-bold text-muted-foreground">
-                    {t("admin.area")}
-                  </p>
-                </div>
-              )}
-            </div>
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
               <Sidebar collapsed={collapsed} />
             </div>
@@ -214,122 +370,8 @@ export function AdminShell({
             </button>
           </aside>
 
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header
-              data-chrome
-              className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur sm:px-5"
-            >
-              <button
-                type="button"
-                onClick={() => setMobileNav(true)}
-                aria-label={t("store.menu")}
-                className="grid size-10 place-items-center rounded-xl border bg-surface md:hidden"
-              >
-                <Menu className="size-5" aria-hidden />
-              </button>
-              <Link to="/admin" className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm font-black">{t("app.name")}</span>
-                <span className="hidden rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground sm:inline">
-                  {t("admin.area")}
-                </span>
-              </Link>
-
-              <div className="ms-auto flex items-center gap-1.5">
-                <Link
-                  to="/"
-                  className="hidden min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:inline-flex"
-                >
-                  <ExternalLink className="size-4" aria-hidden />
-                  {t("common.viewStore")}
-                </Link>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    aria-label={`${t("admin.notifications")} (${newOrders.length})`}
-                    className="relative grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted"
-                  >
-                    <Bell className="size-5" aria-hidden />
-                    {newOrders.length > 0 && (
-                      <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-on-danger">
-                        {newOrders.length}
-                      </span>
-                    )}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-64">
-                    <DropdownMenuLabel>{t("admin.newOrders")}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {newOrders.length === 0 && (
-                      <p className="px-2 py-3 text-xs text-muted-foreground">
-                        {t("admin.noNewOrders")}
-                      </p>
-                    )}
-                    {newOrders.slice(0, 5).map((order) => (
-                      <DropdownMenuItem key={order.no} asChild>
-                        <Link to="/admin/orders/$orderNo" params={{ orderNo: order.no }}>
-                          <span className="ltr-iso font-bold">{order.no}</span>
-                          <span className="ms-auto text-xs text-muted-foreground">
-                            {order.customerName}
-                          </span>
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/admin/orders">{t("admin.viewAllOrders")}</Link>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <button
-                  type="button"
-                  onClick={app.toggleMode}
-                  aria-pressed={app.theme.mode === "dark"}
-                  aria-label={
-                    app.theme.mode === "dark" ? t("common.lightMode") : t("common.darkMode")
-                  }
-                  title={app.theme.mode === "dark" ? t("common.lightMode") : t("common.darkMode")}
-                  className="grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted"
-                >
-                  {app.theme.mode === "dark" ? (
-                    <Sun className="size-5" aria-hidden />
-                  ) : (
-                    <Moon className="size-5" aria-hidden />
-                  )}
-                </button>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    aria-label={t("admin.userMenu")}
-                    className="grid size-10 place-items-center rounded-xl border bg-surface text-xs font-black hover:bg-muted"
-                  >
-                    FK
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-44">
-                    <DropdownMenuLabel>{t("demo.admin")}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/">{t("common.viewStore")}</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        app.setRole("guest");
-                        void navigate({ to: "/admin/login" });
-                      }}
-                    >
-                      <LogOut className="size-4" aria-hidden />
-                      {t("common.signOut")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </header>
-
-            <main
-              className={cn(
-                "w-full flex-1 px-2 py-3 sm:px-3",
-                wide ? "max-w-none" : "mx-auto max-w-6xl",
-              )}
-            >
+          <main className="w-full min-w-0 flex-1 px-2 py-3 sm:px-3">
+            <div className={cn("w-full", wide ? "max-w-none" : "mx-auto max-w-6xl")}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div className="grid gap-1">
                   {breadcrumb}
@@ -341,8 +383,8 @@ export function AdminShell({
                 {action}
               </div>
               {children}
-            </main>
-          </div>
+            </div>
+          </main>
         </div>
 
         <Sheet open={mobileNav} onOpenChange={setMobileNav}>
@@ -350,8 +392,11 @@ export function AdminShell({
             side={app.isRtl ? "right" : "left"}
             className="w-[86%] max-w-xs overflow-y-auto p-0"
           >
-            <SheetHeader className="p-3">
-              <SheetTitle>{t("admin.area")}</SheetTitle>
+            <SheetHeader className="flex-row items-center gap-2 p-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+                <Store className="size-4" aria-hidden />
+              </span>
+              <SheetTitle className="truncate">{t("admin.area")}</SheetTitle>
             </SheetHeader>
             <Sidebar onNavigate={() => setMobileNav(false)} />
             <div className="grid gap-1 border-t p-3">
