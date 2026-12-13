@@ -47,9 +47,7 @@ export function ImageField({
 
   return (
     <div className={cn("grid min-w-0 gap-1", className)}>
-      {label && (
-        <span className="text-[11px] font-bold text-muted-foreground">{label}</span>
-      )}
+      {label && <span className="text-[11px] font-bold text-muted-foreground">{label}</span>}
       <input
         ref={input}
         type="file"
@@ -65,8 +63,8 @@ export function ImageField({
           type="button"
           onClick={() => input.current?.click()}
           disabled={busy}
-          aria-label={src ? t("imageField.replace") : t("editor.chooseFiles")}
-          title={src ? t("imageField.replace") : t("editor.chooseFiles")}
+          aria-label={src ? t("imageField.replace") : t("imageField.choose")}
+          title={src ? t("imageField.replace") : t("imageField.choose")}
           className="relative grid h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed bg-surface-muted text-muted-foreground transition hover:border-primary/50 hover:bg-accent/30 disabled:opacity-60"
         >
           {src ? (
@@ -84,7 +82,7 @@ export function ImageField({
             disabled={busy}
             className="min-h-9 rounded-lg border bg-surface px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-60"
           >
-            {busy ? t("editor.uploading") : src ? t("imageField.replace") : t("editor.chooseFiles")}
+            {busy ? t("editor.uploading") : src ? t("imageField.replace") : t("imageField.choose")}
           </button>
           {src && (
             <button

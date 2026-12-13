@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Monitor, Moon, Palette, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-react";
+import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
@@ -306,9 +306,6 @@ export function AppearanceContent() {
           <div className="rounded-3xl bg-surface-muted p-3">
             <DraftPreview theme={draft} page={page} device={device} />
           </div>
-          <p className="rounded-xl bg-surface-muted p-2.5 text-[11px] text-muted-foreground">
-            {t("appearance.adminFixed")}
-          </p>
         </div>
       </div>
 
@@ -340,11 +337,6 @@ export function AppearanceContent() {
           </div>
         </div>
       )}
-
-      <p className="mt-5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <Palette className="size-3.5" aria-hidden />
-        {t("appearance.body")}
-      </p>
     </>
   );
 }
@@ -355,7 +347,6 @@ function AppearancePage() {
   return (
     <AdminShell
       title={t("appearance.title")}
-      description={t("appearance.body")}
       wide
       breadcrumb={
         <nav
@@ -368,11 +359,6 @@ function AppearancePage() {
           <span aria-hidden>›</span>
           <span className="font-bold text-foreground">{t("appearance.title")}</span>
         </nav>
-      }
-      action={
-        <span className="rounded-full bg-surface-muted px-3 py-1.5 text-[11px] font-bold text-muted-foreground">
-          {t("appearance.adminFixed")}
-        </span>
       }
     >
       <AppearanceContent />

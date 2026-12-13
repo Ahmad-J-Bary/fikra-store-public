@@ -41,9 +41,9 @@ function ErrorPage({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-black">This page didn't load</h1>
+        <h1 className="text-xl font-black">تعذّر تحميل الصفحة</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. Try again, or head back home.
+          حدث خطأ غير متوقع. أعد المحاولة، أو ارجع إلى الصفحة الرئيسية.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -54,13 +54,13 @@ function ErrorPage({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
           >
-            Try again
+            إعادة المحاولة
           </button>
           <a
             href="/"
             className="inline-flex min-h-11 items-center rounded-xl border bg-surface px-4 text-sm font-bold"
           >
-            Go home
+            الرجوع للرئيسية
           </a>
         </div>
       </div>

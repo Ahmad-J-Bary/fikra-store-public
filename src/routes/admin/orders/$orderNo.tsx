@@ -306,7 +306,7 @@ function AdminOrderDetail() {
                   <SelectContent>
                     {app.settings.enabledCurrencies.map((currency) => (
                       <SelectItem key={currency} value={currency}>
-                        {currency}
+                        {t(`currency.${currency}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -441,8 +441,8 @@ function AdminOrderDetail() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="SYP">{t("settings.newSypNote")}</SelectItem>
-                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="SYP">{t("currency.SYP")}</SelectItem>
+                  <SelectItem value="USD">{t("currency.USD")}</SelectItem>
                 </SelectContent>
               </Select>
             </label>
@@ -462,7 +462,9 @@ function AdminOrderDetail() {
             )}
             <dl className="grid gap-1 rounded-xl bg-surface-muted p-3 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">{t("common.total")} (USD)</dt>
+                <dt className="text-muted-foreground">
+                  {t("common.total")} ({t("currency.USD")})
+                </dt>
                 <dd className="ltr-iso font-bold">{app.money(total, "USD")}</dd>
               </div>
               <div className="flex items-center justify-between">

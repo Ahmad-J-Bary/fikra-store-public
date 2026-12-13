@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
+import { StoreMap } from "@/components/store/StoreMap";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
+import { STORE } from "@/lib/store-config";
 
 export const Route = createFileRoute("/_store/contact")({
   head: () => ({
@@ -52,29 +54,31 @@ function ContactPage() {
             <Phone className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             <span className="ltr-iso text-sm font-bold">{app.settings.phone}</span>
           </a>
-          <div className="flex items-start gap-3 rounded-2xl border bg-card px-4 py-3">
+          <a
+            href={STORE.location.mapUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-start gap-3 rounded-2xl border bg-card px-4 py-3 hover:bg-muted"
+          >
             <MapPin className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
             <div>
               <p className="text-sm font-bold">{t("content.address")}</p>
               <p className="text-xs text-muted-foreground">{app.settings.address}</p>
             </div>
-          </div>
+          </a>
           <div className="flex items-start gap-3 rounded-2xl border bg-card px-4 py-3">
             <Clock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
             <div>
               <p className="text-sm font-bold">{t("store.hours")}</p>
               <p className="text-xs text-muted-foreground">{app.settings.hours}</p>
+              {app.settings.hoursNote && (
+                <p className="mt-1 text-xs text-muted-foreground">{app.settings.hoursNote}</p>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="grid min-h-48 place-items-center rounded-3xl border border-dashed bg-surface-muted p-6 text-center">
-          <div className="grid gap-2 justify-items-center">
-            <MapPin className="size-7 text-muted-foreground" aria-hidden />
-            <p className="text-sm font-bold">{t("content.map")}</p>
-            <p className="text-xs text-muted-foreground">{t("content.mapPlaceholder")}</p>
-          </div>
-        </div>
+        <StoreMap provider={app.settings.mapProvider} className="h-72 md:h-auto md:min-h-80" />
       </div>
 
       <p className="mt-4 rounded-2xl bg-surface-muted p-3 text-xs text-muted-foreground">

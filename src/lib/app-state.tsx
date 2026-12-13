@@ -29,7 +29,15 @@ import {
   type Availability,
   type PriceTier,
 } from "./mock";
-import { HERO_BANNERS, STORE, USD_TO_SYP, setUsdToSyp, setDemoUsdToSyp } from "./store-config";
+import {
+  HERO_BANNERS,
+  STORE,
+  USD_TO_SYP,
+  setUsdToSyp,
+  setDemoUsdToSyp,
+  type MapProvider,
+} from "./store-config";
+import { defaultSocials, type SocialLink } from "./socials";
 import { api, type ApiUser, type NotificationItem } from "./api";
 import { translate, type Lang } from "./i18n";
 import { formatDate, formatMoney } from "./format";
@@ -63,7 +71,13 @@ export interface StoreSettings {
   whatsapp: string;
   phone: string;
   address: string;
+  /** Map shown on the contact page: Google embed or our OpenStreetMap tiles. */
+  mapProvider: MapProvider;
   hours: string;
+  /** Short line under the working hours, for holidays or delivery notes. */
+  hoursNote: string;
+  /** Contact and follow links, in display order. */
+  socials: SocialLink[];
   legalName: string;
   invoicePrefix: string;
   invoiceFooter: string;
@@ -79,7 +93,6 @@ export interface StoreSettings {
   terms: string;
   privacy: string;
   floatingWhatsapp: boolean;
-  messageTemplate: string;
   /** "live" uses the rate fetched from sp-today.com; "manual" uses manualRate. */
   rateMode: "live" | "manual";
   manualRate: number;
@@ -91,7 +104,10 @@ const DEFAULT_SETTINGS: StoreSettings = {
   whatsapp: STORE.whatsapp,
   phone: STORE.phone,
   address: STORE.address.ar,
+  mapProvider: "google",
   hours: STORE.hours.ar,
+  hoursNote: "",
+  socials: defaultSocials(),
   legalName: STORE.legalName.ar,
   invoicePrefix: STORE.invoicePrefix,
   invoiceFooter: STORE.invoiceFooter.ar,
@@ -107,7 +123,6 @@ const DEFAULT_SETTINGS: StoreSettings = {
   privacy:
     "نجمع فقط بيانات التواصل اللازمة لتنفيذ الطلب (الاسم، الهاتف، العنوان)، ولا نشاركها مع أي طرف آخر.",
   floatingWhatsapp: true,
-  messageTemplate: "مرحباً، أرغب بالاستفسار عن: {product}",
   rateMode: "live",
   manualRate: USD_TO_SYP,
 };
@@ -345,6 +360,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (stored.settings?.manualRate === 11250) {
       delete (stored.settings as Partial<StoreSettings>).manualRate;
       if (stored.settings.rateMode === "manual") stored.settings.rateMode = "live";
+    }
+    // The old demo address was wrong. Saved sessions get the real one.
+    if (stored.settings?.address?.includes("شارع الحمرا")) {
+      stored.settings.address = STORE.address.ar;
     }
     const storedTheme = stored.theme;
     // Older saved sessions predate palettes/modes — start them on the new system.

@@ -28,8 +28,19 @@ export function formatMoney(usd: number, currency: Currency, lang: Lang): string
   return currency === "USD" ? `$${amount}` : `${amount} ${SYP_LABEL[lang]}`;
 }
 
-export function formatCurrencyLabel(currency: Currency, lang: Lang): string {
-  return currency === "USD" ? "USD $" : SYP_LABEL[lang];
+/** Short symbol only: "$" or "ل.س". */
+export function currencySymbol(currency: Currency): string {
+  return currency === "USD" ? "$" : SYP_LABEL.ar;
+}
+
+/** Amount with its short symbol, without a currency code: "$45.00" or "45,000 ل.س". */
+export function formatMoneyLabel(value: number, currency: Currency): string {
+  const amount = formatAmount(value, currency);
+  return currency === "USD" ? `$${amount}` : `${amount} ${SYP_LABEL.ar}`;
+}
+
+export function formatCurrencyLabel(currency: Currency, _lang: Lang): string {
+  return currencySymbol(currency);
 }
 
 export function formatDate(iso: string, lang: Lang, withTime = false): string {

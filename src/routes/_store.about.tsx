@@ -64,7 +64,14 @@ function AboutPage() {
         </div>
         <div>
           <p className="text-xs font-bold opacity-70">{t("content.address")}</p>
-          <p className="mt-1 font-extrabold">{app.settings.address}</p>
+          <a
+            href={STORE.location.mapUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 block font-extrabold underline decoration-current/30 underline-offset-4 hover:decoration-current"
+          >
+            {app.settings.address}
+          </a>
         </div>
         <div>
           <p className="text-xs font-bold opacity-70">{t("store.hours")}</p>

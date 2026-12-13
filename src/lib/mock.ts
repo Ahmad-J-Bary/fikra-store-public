@@ -28,6 +28,8 @@ export interface Product {
   halfWholesaleMinQty?: number | undefined;
   /** First quantity where the wholesale price applies. Below it the half-wholesale price applies. */
   wholesaleMinQty?: number | undefined;
+  /** The admin can hide the product from retail customers. */
+  visibleToRetail?: boolean | undefined;
   /** The admin can hide the product from the half-wholesale tier. */
   visibleToHalf?: boolean | undefined;
   /** The admin can hide the product from the wholesale tier. */
@@ -177,15 +179,19 @@ export function tierUnitUsd(p: Product, tier: PriceTier, qty = 1): number | null
 
 /**
  * True when the tier may see this product or category.
- * Retail customers see everything; the admin hides items from the two wholesale tiers.
+ * Each tier can be hidden by the admin; the item shows when nothing is set.
  */
 export function tierVisible(
-  item: { visibleToHalf?: boolean | undefined; visibleToWholesale?: boolean | undefined },
+  item: {
+    visibleToRetail?: boolean | undefined;
+    visibleToHalf?: boolean | undefined;
+    visibleToWholesale?: boolean | undefined;
+  },
   tier: PriceTier,
 ): boolean {
   if (tier === "half") return item.visibleToHalf ?? true;
   if (tier === "wholesale") return item.visibleToWholesale ?? true;
-  return true;
+  return item.visibleToRetail ?? true;
 }
 
 /** The unit price a customer pays: the tier price when it exists, else the retail price. */

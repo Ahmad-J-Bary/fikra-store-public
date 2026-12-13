@@ -1,17 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ImagePlus, Save, Upload } from "lucide-react";
+import { Check, ImagePlus, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp, type StoreSettings } from "@/lib/app-state";
 import type { SectionKey } from "@/lib/app-state";
 import { api, mediaUrl } from "@/lib/api";
-import { STORE, DEMO_RATE_SOURCE, DEMO_RATE_UPDATED, DEMO_USD_TO_SYP, setUsdToSyp, setDemoUsdToSyp } from "@/lib/store-config";
+import {
+  STORE,
+  DEMO_RATE_SOURCE,
+  DEMO_RATE_UPDATED,
+  DEMO_USD_TO_SYP,
+  setUsdToSyp,
+  setDemoUsdToSyp,
+} from "@/lib/store-config";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
 import { Field } from "@/components/kit";
+import { SocialMark } from "@/components/store/SocialIcons";
+import { socialLabelKey, type SocialLink } from "@/lib/socials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +35,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Tab = "profile" | "currencies" | "contact" | "invoice" | "policies" | "sharing" | "ordering" | "appearance" | "banners" | "sections";
+type Tab =
+  | "profile"
+  | "currencies"
+  | "contact"
+  | "hours"
+  | "invoice"
+  | "policies"
+  | "sharing"
+  | "ordering"
+  | "appearance"
+  | "banners"
+  | "sections";
 
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({ meta: [{ title: "الإعدادات | إدارة المتجر" }] }),
@@ -47,6 +67,7 @@ const tabs: { key: Tab; label: string }[] = [
   { key: "profile", label: "settings.tabProfile" },
   { key: "currencies", label: "settings.tabCurrencies" },
   { key: "contact", label: "settings.tabContact" },
+  { key: "hours", label: "settings.tabHours" },
   { key: "invoice", label: "settings.tabInvoice" },
   { key: "policies", label: "settings.tabPolicies" },
   { key: "sharing", label: "settings.tabSharing" },
@@ -104,6 +125,7 @@ function SettingsPage() {
   const [draft, setDraft] = useState<StoreSettings>(app.settings);
   const [dirtyTab, setDirtyTab] = useState<Tab | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [iconUploading, setIconUploading] = useState<string | null>(null);
   const [rateDialog, setRateDialog] = useState(false);
   const [overrideRate, setOverrideRate] = useState(String(DEMO_USD_TO_SYP));
   const [overrideReason, setOverrideReason] = useState("");
@@ -179,6 +201,46 @@ function SettingsPage() {
     }
   };
 
+  // A custom channel shows the logo the admin uploads.
+  const patchSocial = (id: string, next: Partial<SocialLink>) =>
+    patch({ socials: draft.socials.map((item) => (item.id === id ? { ...item, ...next } : item)) });
+
+  const addSocial = () =>
+    patch({
+      socials: [
+        ...draft.socials,
+        {
+          id: `social-${Date.now()}`,
+          channel: "custom",
+          label: "",
+          url: "",
+          icon: null,
+          visible: true,
+        },
+      ],
+    });
+
+  const removeSocial = (id: string) =>
+    patch({ socials: draft.socials.filter((item) => item.id !== id) });
+
+  const uploadSocialIcon = async (id: string, file: File | undefined) => {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp|gif|svg\+xml)$/.test(file.type)) {
+      toast.error(t("settings.imageType"));
+      return;
+    }
+    setIconUploading(id);
+    try {
+      const [item] = await app.uploadMedia([file]);
+      if (!item) throw new Error(t("editor.uploadFailed"));
+      patchSocial(id, { icon: mediaUrl(item.url) ?? item.url });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("editor.uploadFailed"));
+    } finally {
+      setIconUploading(null);
+    }
+  };
+
   const clearImage = async () => {
     patch({ logo: null });
     app.saveSettings({ logo: null });
@@ -226,7 +288,12 @@ function SettingsPage() {
         ))}
       </div>
 
-      <div className={cn("mt-3 grid gap-3", tab === "invoice" || tab === "sharing" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "")}>
+      <div
+        className={cn(
+          "mt-3 grid gap-3",
+          tab === "invoice" || tab === "sharing" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "",
+        )}
+      >
         <div className="grid content-start gap-3">
           {tab === "profile" && (
             <section className="grid gap-3 rounded-3xl border bg-card p-4">
@@ -354,7 +421,17 @@ function SettingsPage() {
                 <h2 className="font-black">{t("settings.rate")}</h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full bg-surface-muted px-2.5 py-1 font-bold">
-                    1 USD = <span className="ltr-iso">{new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(draft.rateMode === "manual" ? draft.manualRate : (liveRate?.usdToSyp ?? DEMO_USD_TO_SYP))}</span>{" "}
+                    1 USD ={" "}
+                    <span className="ltr-iso">
+                      {new Intl.NumberFormat("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }).format(
+                        draft.rateMode === "manual"
+                          ? draft.manualRate
+                          : (liveRate?.usdToSyp ?? DEMO_USD_TO_SYP),
+                      )}
+                    </span>{" "}
                     ل.س
                   </span>
                   <span
@@ -367,12 +444,22 @@ function SettingsPage() {
                           : "bg-surface-muted text-muted-foreground",
                     )}
                   >
-                    {draft.rateMode === "manual" ? t("settings.rateManual") : liveRate ? t("settings.rateLive") : t("settings.rateCached")}
+                    {draft.rateMode === "manual"
+                      ? t("settings.rateManual")
+                      : liveRate
+                        ? t("settings.rateLive")
+                        : t("settings.rateCached")}
                   </span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  {t("settings.rateSource")}: {draft.rateMode === "manual" ? t("settings.rateManual") : (liveRate?.source ?? DEMO_RATE_SOURCE[app.lang])} ·{" "}
-                  {t("settings.rateUpdated")}: {draft.rateMode === "manual" ? app.date(new Date().toISOString(), true) : app.date(liveRate?.updatedAt ?? DEMO_RATE_UPDATED, true)}
+                  {t("settings.rateSource")}:{" "}
+                  {draft.rateMode === "manual"
+                    ? t("settings.rateManual")
+                    : (liveRate?.source ?? DEMO_RATE_SOURCE[app.lang])}{" "}
+                  · {t("settings.rateUpdated")}:{" "}
+                  {draft.rateMode === "manual"
+                    ? app.date(new Date().toISOString(), true)
+                    : app.date(liveRate?.updatedAt ?? DEMO_RATE_UPDATED, true)}
                 </p>
 
                 <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
@@ -381,7 +468,11 @@ function SettingsPage() {
                     checked={draft.rateMode === "manual"}
                     onCheckedChange={(checked) => {
                       if (checked) {
-                        const value = Number(overrideRate) || draft.manualRate || liveRate?.usdToSyp || DEMO_USD_TO_SYP;
+                        const value =
+                          Number(overrideRate) ||
+                          draft.manualRate ||
+                          liveRate?.usdToSyp ||
+                          DEMO_USD_TO_SYP;
                         setOverrideRate(String(value));
                         setDraft((prev) => ({ ...prev, rateMode: "manual", manualRate: value }));
                         app.saveSettings({ rateMode: "manual", manualRate: value });
@@ -414,7 +505,9 @@ function SettingsPage() {
                       <Input
                         id="manual-rate"
                         value={overrideRate}
-                        onChange={(event) => setOverrideRate(event.target.value.replace(/[^\d.]/g, ""))}
+                        onChange={(event) =>
+                          setOverrideRate(event.target.value.replace(/[^\d.]/g, ""))
+                        }
                         className="ltr-iso h-11"
                         inputMode="decimal"
                       />
@@ -469,6 +562,7 @@ function SettingsPage() {
           {tab === "contact" && (
             <section className="grid gap-3 rounded-3xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabContact")}</h2>
+              <p className="text-[11px] text-muted-foreground">{t("settings.contactBody")}</p>
               <Field
                 label={t("settings.whatsapp")}
                 htmlFor="settings-whatsapp"
@@ -500,13 +594,30 @@ function SettingsPage() {
                   className="h-11"
                 />
               </Field>
-              <Field label={t("settings.hours")} htmlFor="settings-hours">
-                <Input
-                  id="settings-hours"
-                  value={draft.hours}
-                  onChange={(event) => patch({ hours: event.target.value })}
-                  className="h-11"
-                />
+              <Field label={t("settings.mapProvider")} hint={t("settings.mapProviderHint")}>
+                <div className="inline-flex rounded-xl border bg-surface p-0.5">
+                  {(
+                    [
+                      { value: "google", label: t("settings.mapGoogle") },
+                      { value: "openstreetmap", label: t("settings.mapOsm") },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => patch({ mapProvider: option.value })}
+                      aria-pressed={draft.mapProvider === option.value}
+                      className={cn(
+                        "min-h-9 rounded-lg px-3 text-xs font-black transition",
+                        draft.mapProvider === option.value
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
               </Field>
               <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
                 {t("settings.floatingButton")}
@@ -515,31 +626,139 @@ function SettingsPage() {
                   onCheckedChange={(checked) => patch({ floatingWhatsapp: checked })}
                 />
               </label>
-              <Field label={t("settings.messageTemplate")} htmlFor="settings-template">
-                <Textarea
-                  id="settings-template"
-                  value={draft.messageTemplate}
-                  onChange={(event) => patch({ messageTemplate: event.target.value })}
-                  rows={3}
-                />
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {["{product}", "{price}", "{link}", "{store}"].map((variable) => (
-                    <button
-                      key={variable}
-                      type="button"
-                      onClick={() =>
-                        patch({ messageTemplate: `${draft.messageTemplate} ${variable}`.trim() })
-                      }
-                      className="ltr-iso min-h-7 rounded-full bg-surface-muted px-2 text-[10px] font-bold"
-                    >
-                      {variable}
-                    </button>
-                  ))}
+
+              <div className="grid gap-2 border-t pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-black">{t("settings.social")}</p>
+                    <p className="text-[11px] text-muted-foreground">{t("settings.socialsBody")}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="h-9 shrink-0 rounded-xl px-2.5 text-xs"
+                    onClick={addSocial}
+                  >
+                    <Plus className="size-3.5" aria-hidden />
+                    {t("settings.addSocial")}
+                  </Button>
                 </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {t("settings.messageVars")}
-                </p>
+
+                <ul className="grid gap-2">
+                  {draft.socials.map((link) => {
+                    const label = link.label.trim() || t(socialLabelKey(link.channel));
+                    return (
+                      <li
+                        key={link.id}
+                        className={cn(
+                          "grid gap-2 rounded-2xl border bg-surface p-2.5",
+                          !link.visible && "opacity-60",
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl border bg-card">
+                            <SocialMark link={link} className="size-6" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-sm font-bold">{label}</span>
+                          <Switch
+                            checked={link.visible}
+                            onCheckedChange={(checked) =>
+                              patchSocial(link.id, { visible: checked })
+                            }
+                            aria-label={label}
+                          />
+                          {link.channel === "custom" && (
+                            <button
+                              type="button"
+                              onClick={() => removeSocial(link.id)}
+                              aria-label={`${t("common.remove")} ${label}`}
+                              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                            >
+                              <Trash2 className="size-4" aria-hidden />
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Input
+                            value={link.label}
+                            placeholder={t(socialLabelKey(link.channel))}
+                            aria-label={t("settings.socialLabel")}
+                            onChange={(event) =>
+                              patchSocial(link.id, { label: event.target.value })
+                            }
+                            className="h-10"
+                          />
+                          <Input
+                            value={link.url}
+                            placeholder="https://"
+                            aria-label={t("settings.socialUrl")}
+                            onChange={(event) => patchSocial(link.id, { url: event.target.value })}
+                            className="ltr-iso h-10"
+                          />
+                        </div>
+                        {link.channel === "custom" && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border bg-card px-2.5 text-xs font-bold hover:bg-muted">
+                              <Upload className="size-3.5" aria-hidden />
+                              {iconUploading === link.id
+                                ? t("editor.uploading")
+                                : t("settings.socialIcon")}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                className="sr-only"
+                                disabled={iconUploading === link.id}
+                                onChange={(event) =>
+                                  void uploadSocialIcon(link.id, event.target.files?.[0])
+                                }
+                              />
+                            </label>
+                            <span className="text-[11px] text-muted-foreground">
+                              {t("settings.socialIconHint")}
+                            </span>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          {tab === "hours" && (
+            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+              <h2 className="font-black">{t("settings.tabHours")}</h2>
+              <p className="text-[11px] text-muted-foreground">{t("settings.hoursBody")}</p>
+              <Field
+                label={t("settings.hours")}
+                htmlFor="settings-hours"
+                hint={t("settings.hoursHint")}
+              >
+                <Input
+                  id="settings-hours"
+                  value={draft.hours}
+                  onChange={(event) => patch({ hours: event.target.value })}
+                  className="h-11"
+                />
               </Field>
+              <Field
+                label={t("settings.hoursNote")}
+                htmlFor="settings-hours-note"
+                hint={t("settings.hoursNoteHint")}
+              >
+                <Input
+                  id="settings-hours-note"
+                  value={draft.hoursNote}
+                  onChange={(event) => patch({ hoursNote: event.target.value })}
+                  className="h-11"
+                />
+              </Field>
+              <div className="rounded-2xl border bg-surface p-3 text-sm">
+                <p className="font-bold">{draft.hours}</p>
+                {draft.hoursNote && (
+                  <p className="mt-1 text-xs text-muted-foreground">{draft.hoursNote}</p>
+                )}
+              </div>
             </section>
           )}
 
@@ -758,31 +977,30 @@ function SettingsPage() {
         {(tab === "invoice" || tab === "sharing") && (
           <aside className="grid content-start gap-3">
             {tab === "invoice" && (
-            <section className="rounded-3xl border bg-card p-3">
-              <p className="mb-2 text-sm font-black">{t("settings.invoicePreview")}</p>
-              <div className="rounded-xl bg-surface-muted p-2">
-                <A4Preview settings={draft} />
-              </div>
-            </section>
-          )}
-
-          {tab === "sharing" && (
-            <section className="rounded-3xl border bg-card p-3">
-              <p className="mb-2 text-sm font-black">{t("settings.whatsappPreview")}</p>
-              <div className="overflow-hidden rounded-xl border bg-surface">
-                <div className="h-20 bg-surface-muted" aria-hidden />
-                <div className="p-2.5">
-                  <p className="ltr-iso text-[10px] text-muted-foreground">fikra.store</p>
-                  <p className="line-clamp-2 text-sm font-bold">{draft.seoTitle}</p>
-                  <p className="line-clamp-2 text-[11px] text-muted-foreground">
-                    {draft.seoDescription}
-                  </p>
+              <section className="rounded-3xl border bg-card p-3">
+                <p className="mb-2 text-sm font-black">{t("settings.invoicePreview")}</p>
+                <div className="rounded-xl bg-surface-muted p-2">
+                  <A4Preview settings={draft} />
                 </div>
-              </div>
-            </section>
-          )}
+              </section>
+            )}
 
-        </aside>
+            {tab === "sharing" && (
+              <section className="rounded-3xl border bg-card p-3">
+                <p className="mb-2 text-sm font-black">{t("settings.whatsappPreview")}</p>
+                <div className="overflow-hidden rounded-xl border bg-surface">
+                  <div className="h-20 bg-surface-muted" aria-hidden />
+                  <div className="p-2.5">
+                    <p className="ltr-iso text-[10px] text-muted-foreground">fikra.store</p>
+                    <p className="line-clamp-2 text-sm font-bold">{draft.seoTitle}</p>
+                    <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                      {draft.seoDescription}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+          </aside>
         )}
       </div>
 
@@ -881,7 +1099,6 @@ function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </AdminShell>
   );
 }

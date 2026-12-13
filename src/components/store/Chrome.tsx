@@ -2,7 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Heart,
-  Instagram,
   Menu,
   MessageCircle,
   Moon,
@@ -14,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { SocialGlyph } from "./SocialIcons";
+import { SocialLinks } from "./SocialBar";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { STORE } from "@/lib/store-config";
@@ -373,9 +374,7 @@ export function CartContents({
                   <X className="size-4" aria-hidden />
                 </button>
               </div>
-              <p className="ltr-iso text-xs text-muted-foreground">
-                {app.money(lineUsd / qty)}
-              </p>
+              <p className="ltr-iso text-xs text-muted-foreground">{app.money(lineUsd / qty)}</p>
               {product.availability === "soldout" && (
                 <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
               )}
@@ -577,19 +576,8 @@ function Footer() {
         <div className="grid gap-3">
           <Logo />
           <p className="max-w-xs text-sm opacity-80">{STORE.tagline[app.lang]}</p>
-          <div className="flex gap-2">
-            <a
-              href={waLink(t("store.whatsapp"))}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t("store.whatsapp")}
-              className="grid size-11 place-items-center rounded-xl border border-current/20 transition hover:border-current/40"
-            >
-              <MessageCircle className="size-5" aria-hidden />
-            </a>
-            <span className="grid size-11 place-items-center rounded-xl border border-current/20 opacity-80">
-              <Instagram className="size-5" aria-hidden />
-            </span>
+          <div className="mt-1 text-ink-foreground dark:text-foreground">
+            <SocialLinks variant="footer" />
           </div>
         </div>
 
@@ -613,23 +601,21 @@ function Footer() {
         </nav>
 
         <div className="grid content-start gap-2 text-sm">
-          <p className="font-extrabold">{t("content.contactTitle")}</p>
-          <p className="ltr-iso opacity-80">{app.settings.phone}</p>
+          <p className="font-extrabold">{t("footer.locationHours")}</p>
           <p className="opacity-80">
-            {t("content.address")}: {app.settings.address}
+            {t("content.address")}:{" "}
+            <a
+              href={STORE.location.mapUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-current/30 underline-offset-4 hover:opacity-100 hover:decoration-current"
+            >
+              {app.settings.address}
+            </a>
           </p>
           <p className="opacity-80">
             {t("store.hours")}: {app.settings.hours}
           </p>
-          <a
-            href={waLink(t("store.whatsapp"))}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex w-fit items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs font-extrabold transition hover:border-current/40"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            {t("store.whatsapp")}
-          </a>
         </div>
 
         <div className="grid content-start gap-2 text-sm">
@@ -745,9 +731,12 @@ export function StoreChrome({ children }: { children: ReactNode }) {
           rel="noreferrer"
           aria-label={t("store.whatsappFab")}
           title={t("store.whatsappFab")}
-          className="fixed bottom-5 end-4 grid size-14 place-items-center rounded-full bg-success text-on-success shadow-lift transition hover:scale-105"
+          className="group fixed bottom-4 end-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:[animation-play-state:paused]"
         >
-          <MessageCircle className="size-6" aria-hidden />
+          <SocialGlyph
+            channel="whatsapp"
+            className="size-14 transition-transform duration-200 group-hover:scale-110"
+          />
         </a>
       )}
     </div>

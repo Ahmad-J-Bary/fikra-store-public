@@ -96,8 +96,8 @@ function AdminOrders() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="newest">{t("shop.sortNewest")}</SelectItem>
-              <SelectItem value="oldest">{t("shop.sortNewest")} ↑</SelectItem>
-              <SelectItem value="total">{t("common.total")}</SelectItem>
+              <SelectItem value="oldest">{t("shop.sortOldest")}</SelectItem>
+              <SelectItem value="total">{t("adminOrders.sortTotal")}</SelectItem>
             </SelectContent>
           </Select>
         </>

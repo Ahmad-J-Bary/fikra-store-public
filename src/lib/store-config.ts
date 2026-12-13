@@ -1,5 +1,8 @@
 import type { Banner } from "./mock";
 
+/** Which map the contact page shows. The admin picks it in the settings. */
+export type MapProvider = "google" | "openstreetmap";
+
 /** Static store details. Business data (products, orders, users) comes from the API. */
 export const STORE = {
   name: { ar: "متجر فكرة", en: "FIKRA Store" },
@@ -12,8 +15,18 @@ export const STORE = {
   phone: "+963 947 986 971",
   email: "hello@fikra.store",
   address: {
-    ar: "شارع الحمرا، بناء ١٢، الطابق الثاني — دمشق",
-    en: "Al-Hamra St, Building 12, 2nd floor — Damascus",
+    ar: "طريق الدانا الزراعي — شارع المولات، الدانا، إدلب",
+    en: "Al-Dana agricultural road — Al-Mallat St, Al-Dana, Idlib",
+  },
+  location: {
+    /** The pin on Google Maps for متجر فكرة. */
+    lat: 36.2059333,
+    lng: 36.7617075,
+    /** Short link the customer opens in the Maps app. */
+    mapUrl: "https://maps.app.goo.gl/A1yUMnnRFD3sX85V8",
+    /** Google embed: the same map, with its own zoom controls. */
+    embedUrl: "https://www.google.com/maps?q=36.2059333,36.7617075&z=17&hl=ar&output=embed",
+    zoom: 16,
   },
   hours: { ar: "كل يوم ١٠:٠٠ صباحاً — ٨:٠٠ مساءً", en: "Daily 10:00 — 20:00" },
   legalName: { ar: "فكرة للتجارة والتوزيع", en: "Fikra Trading & Distribution" },

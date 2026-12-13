@@ -1,15 +1,17 @@
 import {
-  Barcode,
+  Ban,
+  Boxes,
   Check,
-  ChevronDown,
+  CircleMinus,
   ImagePlus,
   Info,
   Package,
+  Play,
   Sparkles,
   Tags,
-  Trash2,
   Truck,
   Upload,
+  Video,
   Wallet,
   X,
 } from "lucide-react";
@@ -17,21 +19,16 @@ import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { mediaUrl } from "@/lib/api";
-import { convert, formatAmount } from "@/lib/format";
+import { currencySymbol, formatMoneyLabel } from "@/lib/format";
 import type { Availability, Discount, Product, ProductStatus } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, Field } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { PanelSection, SwitchRow } from "@/components/admin/panels";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -51,11 +48,18 @@ interface FormState {
   wholesalePrice: string;
   halfMinQty: string;
   wholesaleMinQty: string;
+  visibleToRetail: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
   discountOn: boolean;
   discountType: "amount" | "percent";
   discountValue: string;
+  halfDiscountOn: boolean;
+  halfDiscountType: "amount" | "percent";
+  halfDiscountValue: string;
+  wholesaleDiscountOn: boolean;
+  wholesaleDiscountType: "amount" | "percent";
+  wholesaleDiscountValue: string;
   availability: Availability;
   featured: boolean;
   isNew: boolean;
@@ -74,11 +78,18 @@ const emptyForm = (): FormState => ({
   wholesalePrice: "",
   halfMinQty: "",
   wholesaleMinQty: "",
+  visibleToRetail: true,
   visibleToHalf: true,
   visibleToWholesale: true,
   discountOn: false,
   discountType: "percent",
   discountValue: "",
+  halfDiscountOn: false,
+  halfDiscountType: "percent",
+  halfDiscountValue: "",
+  wholesaleDiscountOn: false,
+  wholesaleDiscountType: "percent",
+  wholesaleDiscountValue: "",
   availability: "available",
   featured: false,
   isNew: true,
@@ -97,34 +108,102 @@ const num = (value: string) => (Number.isFinite(Number(value)) ? Number(value) :
 
 /* ---------------- small pieces ---------------- */
 
-function Section({
+const availabilitySegments = [
+  {
+    value: "available",
+    Icon: Check,
+    thumb: "bg-success-soft ring-success/25",
+    text: "text-success",
+  },
+  {
+    value: "limited",
+    Icon: CircleMinus,
+    thumb: "bg-warning-soft ring-warning/25",
+    text: "text-warning",
+  },
+  {
+    value: "soldout",
+    Icon: Ban,
+    thumb: "bg-muted ring-border",
+    text: "text-foreground",
+  },
+] as const satisfies ReadonlyArray<{
+  value: Availability;
+  Icon: typeof Check;
+  thumb: string;
+  text: string;
+}>;
+
+/** Compact three-way switch: one track, one sliding thumb, no extra height. */
+function AvailabilitySegmented({
+  value,
+  onChange,
+  labels,
+}: {
+  value: Availability;
+  onChange: (next: Availability) => void;
+  labels: Record<Availability, string>;
+}) {
+  const index = Math.max(
+    0,
+    availabilitySegments.findIndex((option) => option.value === value),
+  );
+  const active = availabilitySegments[index];
+
+  return (
+    <div
+      role="radiogroup"
+      className="relative rounded-full bg-surface-muted p-1 ring-1 ring-border/60"
+    >
+      <div className="relative grid grid-cols-3">
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-0 w-1/3 rounded-full shadow-sm ring-1 transition-[inset-inline-start,background-color] duration-300 ease-out",
+            active?.thumb,
+          )}
+          style={{ insetInlineStart: `${index * (100 / 3)}%` }}
+        />
+        {availabilitySegments.map((option) => {
+          const selected = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                "relative z-10 flex items-center justify-center gap-1.5 rounded-full px-1 py-1.5 text-[11px] font-extrabold transition-colors",
+                selected ? option.text : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <option.Icon className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{labels[option.value]}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Small title that labels one block of a tab. */
+function BlockTitle({
   icon,
   title,
-  badge,
-  children,
+  hint,
 }: {
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   title: string;
-  badge?: string | undefined;
-  children: React.ReactNode;
+  hint?: string | undefined;
 }) {
   return (
-    <section className="rounded-2xl border bg-surface p-3.5">
-      <div className="flex items-center gap-2">
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
-          {icon}
-        </span>
-        <h3 className="text-xs font-black uppercase tracking-wide text-muted-foreground">
-          {title}
-        </h3>
-        {badge && (
-          <span className="ms-auto rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-            {badge}
-          </span>
-        )}
-      </div>
-      <div className="mt-3 grid gap-3">{children}</div>
-    </section>
+    <div className="flex items-center gap-1.5">
+      {icon && <span className="text-muted-foreground">{icon}</span>}
+      <h4 className="text-[11px] font-black text-muted-foreground">{title}</h4>
+      {hint && <span className="ms-auto text-[10px] text-muted-foreground">{hint}</span>}
+    </div>
   );
 }
 
@@ -155,7 +234,148 @@ function ToggleRow({
   );
 }
 
+/** Amount field with the currency symbol in its label. */
+function PriceField({
+  id,
+  label,
+  value,
+  onChange,
+  required = false,
+  error,
+  unit,
+  numeric = false,
+  placeholder = "0.00",
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  error?: string | undefined;
+  unit?: string | undefined;
+  numeric?: boolean;
+  placeholder?: string;
+}) {
+  return (
+    <div className="grid gap-1">
+      <label
+        htmlFor={id}
+        className="flex min-w-0 items-center gap-1 text-[11px] font-bold text-muted-foreground"
+      >
+        <span className="min-w-0">{label}</span>
+        {required && <span className="text-danger">*</span>}
+        {unit && (
+          <span className="ltr-iso ms-auto rounded bg-surface-muted px-1 text-[10px] font-black text-foreground">
+            {unit}
+          </span>
+        )}
+      </label>
+      <Input
+        id={id}
+        value={value}
+        inputMode={numeric ? "numeric" : "decimal"}
+        onChange={(event) =>
+          onChange(
+            numeric
+              ? event.target.value.replace(/[^\d]/g, "")
+              : event.target.value.replace(/[^\d.]/g, ""),
+          )
+        }
+        className={cn("ltr-iso h-9 text-xs font-black", error && "border-danger")}
+        placeholder={placeholder}
+      />
+      {error && (
+        <p role="alert" className="text-[10px] font-bold text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One discount for one price tier: amount or percent, with the final price. */
+function DiscountBlock({
+  label,
+  on,
+  type,
+  value,
+  error,
+  finalText,
+  onToggle,
+  onType,
+  onValue,
+}: {
+  label: string;
+  on: boolean;
+  type: "amount" | "percent";
+  value: string;
+  error?: string | undefined;
+  finalText: string;
+  onToggle: (on: boolean) => void;
+  onType: (type: "amount" | "percent") => void;
+  onValue: (value: string) => void;
+}) {
+  const { t } = useApp();
+  return (
+    <div
+      className={cn(
+        "rounded-xl border px-2 py-1.5 transition",
+        on ? "border-primary/40 bg-accent/40" : "bg-surface",
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 text-[11px] font-bold">{label}</span>
+        <Switch checked={on} onCheckedChange={onToggle} aria-label={label} className="scale-90" />
+      </div>
+      {on && (
+        <div className="mt-1.5 grid gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 rounded-lg border bg-surface-muted/60 p-0.5" role="group">
+              {(["amount", "percent"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => onType(option)}
+                  aria-pressed={type === option}
+                  className={cn(
+                    "h-7 rounded-md px-2 text-[10px] font-bold transition",
+                    type === option
+                      ? "bg-primary text-primary-foreground shadow-card"
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {option === "amount" ? t("editor.amount") : t("editor.percentage")}
+                </button>
+              ))}
+            </div>
+            <Input
+              value={value}
+              inputMode="decimal"
+              aria-label={t("editor.discountValue")}
+              placeholder={t("editor.discountValue")}
+              onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
+              className={cn("ltr-iso h-8 flex-1 text-xs", error && "border-danger")}
+            />
+          </div>
+          {error ? (
+            <p role="alert" className="text-[10px] font-bold text-danger">
+              {error}
+            </p>
+          ) : (
+            <p className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="text-muted-foreground">{t("editor.resultFinal")}</span>
+              <span className="ltr-iso font-black text-primary">{finalText}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ---------------- panel ---------------- */
+
+type TabKey = "basics" | "price" | "extra";
 
 export function ProductPanel({
   product = null,
@@ -170,6 +390,7 @@ export function ProductPanel({
 }) {
   const app = useApp();
   const { t } = app;
+  const [tab, setTab] = useState<TabKey>("basics");
   const [form, setForm] = useState<FormState>(() => {
     if (!product) return emptyForm();
     return {
@@ -184,11 +405,18 @@ export function ProductPanel({
       wholesalePrice: product.wholesalePrice != null ? String(product.wholesalePrice) : "",
       halfMinQty: product.halfWholesaleMinQty != null ? String(product.halfWholesaleMinQty) : "",
       wholesaleMinQty: product.wholesaleMinQty != null ? String(product.wholesaleMinQty) : "",
+      visibleToRetail: product.visibleToRetail ?? true,
       visibleToHalf: product.visibleToHalf ?? true,
       visibleToWholesale: product.visibleToWholesale ?? true,
       discountOn: Boolean(product.discount),
       discountType: product.discount?.type ?? "percent",
       discountValue: product.discount ? String(product.discount.value) : "",
+      halfDiscountOn: false,
+      halfDiscountType: "percent",
+      halfDiscountValue: "",
+      wholesaleDiscountOn: false,
+      wholesaleDiscountType: "percent",
+      wholesaleDiscountValue: "",
       availability: product.availability ?? "available",
       featured: product.featured ?? false,
       isNew: product.isNew ?? true,
@@ -200,7 +428,7 @@ export function ProductPanel({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [leaveDialog, setLeaveDialog] = useState(false);
-  const [categoryDialog, setCategoryDialog] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [uploading, setUploading] = useState(false);
   const imagesInput = useRef<HTMLInputElement | null>(null);
@@ -211,6 +439,23 @@ export function ProductPanel({
     setDirty(true);
   };
 
+  const addCategory = () => {
+    const name = newCategory.trim();
+    if (!name) return;
+    const slug = slugify(name) || `cat-${Date.now()}`;
+    app.saveCategory({
+      slug,
+      name: { ar: name, en: name },
+      active: true,
+      order: app.categories.length,
+    });
+    patch({ category: slug });
+    setErrors((prev) => ({ ...prev, category: undefined }));
+    setNewCategory("");
+    setCategoryOpen(false);
+    toast.success(t("common.done"));
+  };
+
   const mainCategoryName =
     app.categories.find((category) => category.slug === form.category)?.name.ar || form.category;
 
@@ -218,18 +463,32 @@ export function ProductPanel({
     ? { type: form.discountType, value: num(form.discountValue) }
     : null;
 
-  const preview = useMemo(() => {
+  const prices = useMemo(() => {
     const price = num(form.price);
-    const value = num(form.discountValue);
-    const type = form.discountType;
-    const finalPrice =
-      !form.discountOn || value <= 0
-        ? price
-        : type === "percent"
-          ? price - (price * value) / 100
-          : price - value;
-    return { price, final: Math.max(0, finalPrice) };
-  }, [form.price, form.discountOn, form.discountType, form.discountValue]);
+    const half = num(form.halfWholesalePrice);
+    const wholesale = num(form.wholesalePrice);
+    const compute = (base: number, on: boolean, type: "amount" | "percent", raw: string) => {
+      const value = num(raw);
+      if (!on || value <= 0) return base;
+      return Math.max(0, type === "percent" ? base - (base * value) / 100 : base - value);
+    };
+    return {
+      price,
+      final: compute(price, form.discountOn, form.discountType, form.discountValue),
+      half,
+      halfFinal: compute(half, form.halfDiscountOn, form.halfDiscountType, form.halfDiscountValue),
+      wholesale,
+      wholesaleFinal: compute(
+        wholesale,
+        form.wholesaleDiscountOn,
+        form.wholesaleDiscountType,
+        form.wholesaleDiscountValue,
+      ),
+    };
+  }, [form]);
+
+  const symbol = currencySymbol(app.settings.baseCurrency);
+  const money = (value: number) => formatMoneyLabel(value, app.settings.baseCurrency);
 
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {};
@@ -245,18 +504,28 @@ export function ProductPanel({
       num(form.wholesaleMinQty) <= num(form.halfMinQty)
     )
       next.wholesaleMinQty = t("editor.rangeError");
+    if (
+      form.halfDiscountOn &&
+      num(form.halfWholesalePrice) > 0 &&
+      num(form.halfDiscountValue) >= num(form.halfWholesalePrice)
+    )
+      next.halfDiscountValue = t("editor.discountError");
+    if (
+      form.wholesaleDiscountOn &&
+      num(form.wholesalePrice) > 0 &&
+      num(form.wholesaleDiscountValue) >= num(form.wholesalePrice)
+    )
+      next.wholesaleDiscountValue = t("editor.discountError");
     setErrors(next);
     return next;
   };
-
-  const halfFrom = num(form.halfMinQty) || 1;
-  const wholesaleFrom = num(form.wholesaleMinQty) || 10;
 
   const editingId = product && !duplicate ? product.id : undefined;
 
   const submit = async (status: ProductStatus) => {
     const next = validate();
     if (Object.keys(next).length > 0) {
+      setTab(next.price ? "price" : "basics");
       toast.error(t("editor.errorSummary"));
       return;
     }
@@ -271,11 +540,11 @@ export function ProductPanel({
       details: { ar: form.description, en: form.description },
       category: form.category,
       priceUsd: num(form.price),
-      halfWholesalePrice:
-        num(form.halfWholesalePrice) > 0 ? num(form.halfWholesalePrice) : undefined,
-      wholesalePrice: num(form.wholesalePrice) > 0 ? num(form.wholesalePrice) : undefined,
+      halfWholesalePrice: prices.halfFinal > 0 ? prices.halfFinal : undefined,
+      wholesalePrice: prices.wholesaleFinal > 0 ? prices.wholesaleFinal : undefined,
       halfWholesaleMinQty: num(form.halfMinQty) > 0 ? num(form.halfMinQty) : undefined,
       wholesaleMinQty: num(form.wholesaleMinQty) > 0 ? num(form.wholesaleMinQty) : undefined,
+      visibleToRetail: form.visibleToRetail,
       visibleToHalf: form.visibleToHalf,
       visibleToWholesale: form.visibleToWholesale,
       discount,
@@ -333,62 +602,102 @@ export function ProductPanel({
     }
   };
 
+  const tabs: Array<{ key: TabKey; label: string; Icon: typeof Info }> = [
+    { key: "basics", label: t("dock.sectionBasics"), Icon: Info },
+    { key: "price", label: t("dock.pricing"), Icon: Wallet },
+    { key: "extra", label: t("dock.other"), Icon: Sparkles },
+  ];
+
   return (
     <aside
       dir={app.isRtl ? "rtl" : "ltr"}
       className="order-1 flex w-full shrink-0 flex-col md:w-[25rem]"
     >
-      <div className="flex min-h-0 max-h-[70vh] flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-none md:flex-1 motion-safe:animate-[rise_280ms_ease-out_both]">
-        <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Package className="size-4" aria-hidden />
-          </span>
-          <p className="truncate text-sm font-black">{t("dock.title")}</p>
-          <button
-            type="button"
-            onClick={close}
-            aria-label={t("dock.close")}
-            title={t("dock.close")}
-            className="ms-auto grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as TabKey)}
+        dir={app.isRtl ? "rtl" : "ltr"}
+        className="flex min-h-0 max-h-[70vh] flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-none md:flex-1 motion-safe:animate-[rise_280ms_ease-out_both]"
+      >
+        <header className="shrink-0 border-b bg-surface-muted/60 px-3 py-2">
+          <div className="flex items-center gap-2">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <Package className="size-3.5" aria-hidden />
+            </span>
+            <p className="min-w-0 flex-1 truncate text-sm font-black">{t("dock.title")}</p>
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t("dock.close")}
+              title={t("dock.close")}
+              className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+
+          <TabsList className="mt-2 grid w-full grid-cols-3 gap-1 rounded-lg bg-surface p-1">
+            {tabs.map((item) => (
+              <TabsTrigger
+                key={item.key}
+                value={item.key}
+                className="h-8 gap-1.5 rounded-lg px-1.5 text-[11px] font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card"
+              >
+                <item.Icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{item.label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <div className="grid gap-3">
-            {Object.keys(errors).length > 0 && (
-              <p
-                role="alert"
-                className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-bold text-danger"
-              >
-                {t("editor.errorSummary")}
-              </p>
-            )}
+          {Object.keys(errors).length > 0 && (
+            <p
+              role="alert"
+              className="mb-3 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-bold text-danger"
+            >
+              {t("editor.errorSummary")}
+            </p>
+          )}
 
-            {/* details */}
-            <Section icon={<Info className="size-4" aria-hidden />} title={t("dock.basics")}>
-              <Field
-                label={t("editor.name")}
-                htmlFor="panel-name"
-                required
-                error={errors.name}
-                hint={`${form.name.length}/80`}
-              >
-                <Input
-                  id="panel-name"
-                  value={form.name}
-                  maxLength={80}
-                  onChange={(event) => {
-                    patch({ name: event.target.value });
-                    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-                  }}
-                  placeholder={t("editor.namePlaceholder")}
-                  className="h-11"
-                />
-              </Field>
+          {/* 1. basics */}
+          <TabsContent value="basics" className="mt-0 grid gap-2.5">
+            <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}>
+              <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
+                <Field label={t("editor.name")} htmlFor="panel-name" required error={errors.name}>
+                  <Input
+                    id="panel-name"
+                    value={form.name}
+                    maxLength={80}
+                    onChange={(event) => {
+                      patch({ name: event.target.value });
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                    }}
+                    placeholder={t("editor.namePlaceholder")}
+                    className="h-9 text-xs"
+                  />
+                </Field>
+                <Field
+                  label={t("editor.barcode")}
+                  htmlFor="panel-barcode"
+                  required
+                  error={errors.barcode}
+                >
+                  <Input
+                    id="panel-barcode"
+                    value={form.barcode}
+                    inputMode="numeric"
+                    onChange={(event) => {
+                      patch({ barcode: event.target.value });
+                      if (errors.barcode) setErrors((prev) => ({ ...prev, barcode: undefined }));
+                    }}
+                    className="ltr-iso h-9 text-xs"
+                    placeholder="6130000000000"
+                  />
+                </Field>
+              </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 items-start gap-2">
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-sm font-bold">
@@ -396,7 +705,8 @@ export function ProductPanel({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setCategoryDialog(true)}
+                      onClick={() => setCategoryOpen((open) => !open)}
+                      aria-expanded={categoryOpen}
                       className="text-[11px] font-bold text-primary hover:underline"
                     >
                       + {t("editor.createCategory")}
@@ -428,50 +738,55 @@ export function ProductPanel({
                       {errors.category}
                     </p>
                   )}
+                  {categoryOpen && (
+                    <div className="flex items-center gap-1 rounded-lg border border-dashed bg-surface-muted/60 p-1">
+                      <Input
+                        autoFocus
+                        value={newCategory}
+                        onChange={(event) => setNewCategory(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            addCategory();
+                          }
+                        }}
+                        placeholder={t("categories.namePlaceholder")}
+                        className="h-7 flex-1 border-0 bg-transparent px-1.5 text-xs shadow-none focus-visible:ring-0"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={!newCategory.trim()}
+                        onClick={addCategory}
+                        className="h-7 rounded-md px-2 text-[11px] font-bold"
+                      >
+                        {t("common.add")}
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
-                <Field
-                  label={t("editor.barcode")}
-                  htmlFor="panel-barcode"
-                  required
-                  error={errors.barcode}
-                >
-                  <Input
-                    id="panel-barcode"
-                    value={form.barcode}
-                    inputMode="numeric"
-                    onChange={(event) => {
-                      patch({ barcode: event.target.value });
-                      if (errors.barcode) setErrors((prev) => ({ ...prev, barcode: undefined }));
-                    }}
-                    className="ltr-iso h-11"
-                    placeholder="6130000000000"
+                <div className="grid gap-1.5">
+                  <label htmlFor="panel-description" className="text-sm font-bold">
+                    {t("editor.description")}
+                  </label>
+                  <Textarea
+                    id="panel-description"
+                    value={form.description}
+                    maxLength={500}
+                    rows={3}
+                    onChange={(event) => patch({ description: event.target.value })}
+                    placeholder={t("editor.descriptionPlaceholder")}
+                    className="min-h-[4.75rem] text-xs"
                   />
-                </Field>
-              </div>
-
-              <div className="grid gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold">{t("editor.description")}</span>
-                  <span className="ltr-iso text-[10px] text-muted-foreground">
-                    {form.description.length}/500
-                  </span>
                 </div>
-                <Textarea
-                  value={form.description}
-                  maxLength={500}
-                  rows={3}
-                  onChange={(event) => patch({ description: event.target.value })}
-                  placeholder={t("editor.descriptionPlaceholder")}
-                />
               </div>
-            </Section>
+            </PanelSection>
 
-            {/* media */}
-            <Section
-              icon={<ImagePlus className="size-4" aria-hidden />}
+            <PanelSection
+              icon={<ImagePlus className="size-3.5" aria-hidden />}
               title={t("editor.media")}
               badge={form.images.length > 0 ? String(form.images.length) : undefined}
+              defaultOpen={false}
             >
               <input
                 ref={imagesInput}
@@ -484,31 +799,64 @@ export function ProductPanel({
                   event.target.value = "";
                 }}
               />
-              <button
-                type="button"
-                onClick={() => imagesInput.current?.click()}
-                disabled={uploading}
-                className="group flex items-center gap-3 rounded-2xl border border-dashed bg-surface-muted/60 p-3 text-start transition hover:border-primary/50 hover:bg-accent/30 disabled:opacity-60"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
-                  <Upload className="size-4" aria-hidden />
-                </span>
-                <span className="grid min-w-0 gap-0.5">
-                  <span className="text-sm font-bold">
-                    {uploading ? t("editor.uploading") : t("editor.chooseFiles")}
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => imagesInput.current?.click()}
+                  disabled={uploading}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60"
+                >
+                  <Upload className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">
+                    {uploading ? t("editor.uploading") : t("dock.chooseImage")}
                   </span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">
-                    {t("dock.mediaBody")}
-                  </span>
-                </span>
-              </button>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => videoInput.current?.click()}
+                  disabled={uploading}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60"
+                >
+                  <Video className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{t("dock.chooseVideo")}</span>
+                </button>
+              </div>
 
-              {form.images.length === 0 ? (
-                <p className="rounded-xl bg-surface-muted px-3 py-2 text-center text-[11px] text-muted-foreground">
-                  {t("dock.noImages")}
-                </p>
-              ) : (
-                <ul className="grid grid-cols-3 gap-2">
+              <p className="text-[10px] leading-snug text-muted-foreground">
+                {form.images.length === 0 ? t("dock.noImages") : t("dock.mediaBody")}
+              </p>
+
+              {(form.images.length > 0 || form.videoUrl) && (
+                <ul className="grid grid-cols-4 gap-1.5">
+                  {form.videoUrl && (
+                    <li className="group relative overflow-hidden rounded-xl border bg-ink">
+                      <video
+                        src={mediaUrl(form.videoUrl)}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        aria-label={t("dock.videoTag")}
+                        className="aspect-square w-full bg-ink object-cover"
+                      />
+                      <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/40">
+                        <span className="grid size-7 place-items-center rounded-full bg-white/90 text-ink">
+                          <Play className="size-3.5 translate-x-px" aria-hidden />
+                        </span>
+                      </span>
+                      <span className="absolute start-1 top-1 inline-flex items-center gap-0.5 rounded bg-primary px-1 py-0.5 text-[8px] font-black text-primary-foreground">
+                        <Video className="size-2.5" aria-hidden />
+                        {t("dock.videoTag")}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={t("dock.removeVideo")}
+                        onClick={() => patch({ videoUrl: "" })}
+                        className="absolute end-1 top-1 grid size-6 place-items-center rounded-lg bg-danger text-on-danger opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                      >
+                        <X className="size-3" aria-hidden />
+                      </button>
+                    </li>
+                  )}
                   {form.images.map((url, index) => (
                     <li
                       key={`${url}-${index}`}
@@ -563,257 +911,166 @@ export function ProductPanel({
                   event.target.value = "";
                 }}
               />
-              {form.videoUrl ? (
-                <div className="flex items-center gap-2 rounded-xl border bg-surface-muted px-3 py-2">
-                  <span className="truncate text-[11px] font-bold text-muted-foreground">
-                    {t("editor.uploadVideo")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => patch({ videoUrl: "" })}
-                    className="ms-auto inline-flex items-center gap-1 text-[11px] font-bold text-danger"
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                    {t("common.delete")}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => videoInput.current?.click()}
-                  disabled={uploading}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold text-muted-foreground hover:bg-muted disabled:opacity-60"
-                >
-                  <Upload className="size-3.5" aria-hidden />
-                  {t("editor.uploadVideo")}
-                </button>
-              )}
-            </Section>
+            </PanelSection>
+          </TabsContent>
 
-            {/* pricing */}
-            <Section
-              icon={<Wallet className="size-4" aria-hidden />}
-              title={t("dock.pricing")}
-              badge={app.settings.baseCurrency}
+          {/* 2. price */}
+          <TabsContent value="price" className="mt-0 grid gap-2.5">
+            <PanelSection
+              icon={<Wallet className="size-3.5" aria-hidden />}
+              title={t("editor.tierRetail")}
+              badge={prices.price > 0 ? money(prices.final) : undefined}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label={t("editor.basePrice")}
-                  htmlFor="panel-price"
-                  required
-                  error={errors.price}
-                >
-                  <Input
-                    id="panel-price"
-                    value={form.price}
-                    inputMode="decimal"
-                    onChange={(event) => {
-                      patch({ price: event.target.value.replace(/[^\d.]/g, "") });
-                      setErrors((prev) => ({ ...prev, price: undefined }));
-                    }}
-                    className="ltr-iso h-11 text-base font-black"
-                    placeholder="0.00"
-                  />
-                </Field>
-                <div className="grid content-end gap-1 pb-1">
-                  <span className="text-[11px] font-bold text-muted-foreground">
-                    {t("editor.resultFinal")}
-                  </span>
-                  <span className="ltr-iso text-base font-black text-primary">
-                    {formatAmount(preview.final, app.settings.baseCurrency)}{" "}
-                    {app.settings.baseCurrency}
-                  </span>
-                </div>
-              </div>
+              <PriceField
+                id="panel-price"
+                label={t("editor.basePrice")}
+                unit={symbol}
+                required
+                error={errors.price}
+                value={form.price}
+                onChange={(value) => {
+                  patch({ price: value });
+                  if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
+                }}
+              />
+              <DiscountBlock
+                label={t("editor.discountToggle")}
+                on={form.discountOn}
+                type={form.discountType}
+                value={form.discountValue}
+                error={errors.discountValue}
+                finalText={money(prices.final)}
+                onToggle={(on) => patch({ discountOn: on })}
+                onType={(type) => patch({ discountType: type })}
+                onValue={(value) => {
+                  patch({ discountValue: value });
+                  if (errors.discountValue)
+                    setErrors((prev) => ({ ...prev, discountValue: undefined }));
+                }}
+              />
+              <SwitchRow
+                label={t("editor.showToRetail")}
+                checked={form.visibleToRetail}
+                onChange={(checked) => patch({ visibleToRetail: checked })}
+              />
+            </PanelSection>
 
-              <div className="rounded-xl border bg-surface-muted/60 p-2.5">
-                <label className="flex items-center justify-between gap-3 text-sm font-bold">
-                  {t("editor.discountToggle")}
-                  <Switch
-                    checked={form.discountOn}
-                    onCheckedChange={(checked) => patch({ discountOn: checked })}
-                  />
-                </label>
-                {form.discountOn && (
-                  <div className="mt-2.5 grid gap-2">
-                    <div className="flex gap-1 rounded-lg border bg-surface p-0.5" role="group">
-                      {(["amount", "percent"] as const).map((type) => (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => patch({ discountType: type })}
-                          aria-pressed={form.discountType === type}
-                          className={cn(
-                            "min-h-8 flex-1 rounded-md text-[11px] font-bold transition",
-                            form.discountType === type
-                              ? "bg-primary text-primary-foreground shadow-card"
-                              : "text-muted-foreground hover:bg-muted",
-                          )}
-                        >
-                          {type === "amount" ? t("editor.amount") : t("editor.percentage")}
-                        </button>
-                      ))}
-                    </div>
-                    <Input
-                      value={form.discountValue}
-                      inputMode="decimal"
-                      aria-label={t("editor.discountValue")}
-                      onChange={(event) => {
-                        patch({ discountValue: event.target.value.replace(/[^\d.]/g, "") });
-                        setErrors((prev) => ({ ...prev, discountValue: undefined }));
-                      }}
-                      className={cn(
-                        "ltr-iso h-10 bg-surface",
-                        errors.discountValue && "border-danger",
-                      )}
-                      placeholder={t("editor.discountValue")}
-                    />
-                    {errors.discountValue && (
-                      <p role="alert" className="text-[11px] font-bold text-danger">
-                        {errors.discountValue}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <p className="flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
-                {app.settings.enabledCurrencies.map((currency) => (
-                  <span key={currency} className="rounded-full bg-surface-muted px-2 py-0.5">
-                    <span className="ltr-iso">
-                      {formatAmount(convert(num(form.price), currency), currency)} {currency}
-                    </span>
-                  </span>
-                ))}
-              </p>
-            </Section>
-
-            {/* tier prices */}
-            <Section
-              icon={<Tags className="size-4" aria-hidden />}
-              title={t("dock.wholesale")}
-              badge={app.settings.baseCurrency}
+            <PanelSection
+              icon={<Tags className="size-3.5" aria-hidden />}
+              title={t("editor.tierHalf")}
+              badge={prices.half > 0 ? money(prices.halfFinal) : undefined}
+              defaultOpen={false}
             >
-              <p className="text-[11px] leading-snug text-muted-foreground">
-                {t("dock.wholesaleBody")}
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t("editor.halfWholesalePrice")} htmlFor="panel-half-price">
-                  <Input
-                    id="panel-half-price"
-                    value={form.halfWholesalePrice}
-                    inputMode="decimal"
-                    onChange={(event) =>
-                      patch({ halfWholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
-                    }
-                    className="ltr-iso h-11"
-                    placeholder="0.00"
-                  />
-                </Field>
-                <Field label={t("editor.wholesalePrice")} htmlFor="panel-wholesale-price">
-                  <Input
-                    id="panel-wholesale-price"
-                    value={form.wholesalePrice}
-                    inputMode="decimal"
-                    onChange={(event) =>
-                      patch({ wholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
-                    }
-                    className="ltr-iso h-11"
-                    placeholder="0.00"
-                  />
-                </Field>
-                <Field
+              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2">
+                <PriceField
+                  id="panel-half-price"
+                  label={t("editor.halfWholesalePrice")}
+                  unit={symbol}
+                  value={form.halfWholesalePrice}
+                  onChange={(value) => patch({ halfWholesalePrice: value })}
+                />
+                <PriceField
+                  id="panel-half-min-qty"
                   label={t("editor.halfMinQty")}
-                  htmlFor="panel-half-min-qty"
-                  hint={t("editor.halfMinQtyHint")}
-                >
-                  <Input
-                    id="panel-half-min-qty"
-                    value={form.halfMinQty}
-                    inputMode="numeric"
-                    onChange={(event) =>
-                      patch({ halfMinQty: event.target.value.replace(/[^\d]/g, "") })
-                    }
-                    className="ltr-iso h-11"
-                    placeholder="4"
-                  />
-                </Field>
-                <Field
-                  label={t("editor.wholesaleMinQty")}
-                  htmlFor="panel-wholesale-min-qty"
-                  error={errors.wholesaleMinQty}
-                  hint={t("editor.wholesaleMinQtyHint")}
-                >
-                  <Input
-                    id="panel-wholesale-min-qty"
-                    value={form.wholesaleMinQty}
-                    inputMode="numeric"
-                    onChange={(event) => {
-                      patch({ wholesaleMinQty: event.target.value.replace(/[^\d]/g, "") });
-                      if (errors.wholesaleMinQty)
-                        setErrors((prev) => ({ ...prev, wholesaleMinQty: undefined }));
-                    }}
-                    className="ltr-iso h-11"
-                    placeholder="9"
-                  />
-                </Field>
+                  numeric
+                  placeholder="4"
+                  value={form.halfMinQty}
+                  onChange={(value) => patch({ halfMinQty: value })}
+                />
               </div>
-
-              <div className="grid gap-1 rounded-xl bg-surface-muted px-3 py-2 text-[11px] font-bold text-muted-foreground">
-                {halfFrom > 1 && <span>{t("editor.rangeRetail", { to: halfFrom - 1 })}</span>}
-                <span>{t("editor.rangeHalf", { from: halfFrom, to: wholesaleFrom - 1 })}</span>
-                <span>{t("editor.rangeWholesale", { from: wholesaleFrom })}</span>
-                <span className="font-normal">{t("editor.rangeHint")}</span>
-              </div>
-
-              <ToggleRow
+              <DiscountBlock
+                label={t("editor.discountToggle")}
+                on={form.halfDiscountOn}
+                type={form.halfDiscountType}
+                value={form.halfDiscountValue}
+                error={errors.halfDiscountValue}
+                finalText={money(prices.halfFinal)}
+                onToggle={(on) => patch({ halfDiscountOn: on })}
+                onType={(type) => patch({ halfDiscountType: type })}
+                onValue={(value) => {
+                  patch({ halfDiscountValue: value });
+                  if (errors.halfDiscountValue)
+                    setErrors((prev) => ({ ...prev, halfDiscountValue: undefined }));
+                }}
+              />
+              <SwitchRow
                 label={t("editor.showToHalf")}
                 checked={form.visibleToHalf}
                 onChange={(checked) => patch({ visibleToHalf: checked })}
               />
-              <ToggleRow
+            </PanelSection>
+
+            <PanelSection
+              icon={<Boxes className="size-3.5" aria-hidden />}
+              title={t("editor.tierWholesale")}
+              badge={prices.wholesale > 0 ? money(prices.wholesaleFinal) : undefined}
+              defaultOpen={false}
+            >
+              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2">
+                <PriceField
+                  id="panel-wholesale-price"
+                  label={t("editor.wholesalePrice")}
+                  unit={symbol}
+                  value={form.wholesalePrice}
+                  onChange={(value) => patch({ wholesalePrice: value })}
+                />
+                <PriceField
+                  id="panel-wholesale-min-qty"
+                  label={t("editor.wholesaleMinQty")}
+                  numeric
+                  placeholder="9"
+                  error={errors.wholesaleMinQty}
+                  value={form.wholesaleMinQty}
+                  onChange={(value) => {
+                    patch({ wholesaleMinQty: value });
+                    if (errors.wholesaleMinQty)
+                      setErrors((prev) => ({ ...prev, wholesaleMinQty: undefined }));
+                  }}
+                />
+              </div>
+              <DiscountBlock
+                label={t("editor.discountToggle")}
+                on={form.wholesaleDiscountOn}
+                type={form.wholesaleDiscountType}
+                value={form.wholesaleDiscountValue}
+                error={errors.wholesaleDiscountValue}
+                finalText={money(prices.wholesaleFinal)}
+                onToggle={(on) => patch({ wholesaleDiscountOn: on })}
+                onType={(type) => patch({ wholesaleDiscountType: type })}
+                onValue={(value) => {
+                  patch({ wholesaleDiscountValue: value });
+                  if (errors.wholesaleDiscountValue)
+                    setErrors((prev) => ({ ...prev, wholesaleDiscountValue: undefined }));
+                }}
+              />
+              <SwitchRow
                 label={t("editor.showToWholesale")}
                 checked={form.visibleToWholesale}
                 onChange={(checked) => patch({ visibleToWholesale: checked })}
               />
-              <p className="px-1 text-[10px] text-muted-foreground">{t("editor.showTiersHint")}</p>
-            </Section>
+            </PanelSection>
+          </TabsContent>
 
-            {/* availability */}
-            <Section icon={<Truck className="size-4" aria-hidden />} title={t("dock.availability")}>
-              <div className="grid grid-cols-3 gap-1.5" role="group">
-                {(
-                  [
-                    { value: "available", label: t("status.available"), Icon: Check },
-                    { value: "limited", label: t("status.limited"), Icon: Sparkles },
-                    { value: "soldout", label: t("status.soldout"), Icon: X },
-                  ] as const
-                ).map(({ value, label, Icon }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => patch({ availability: value })}
-                    aria-pressed={form.availability === value}
-                    className={cn(
-                      "grid justify-items-center gap-1 rounded-xl border px-1 py-2.5 text-[11px] font-bold transition",
-                      form.availability === value
-                        ? value === "available"
-                          ? "border-success/40 bg-success-soft text-success"
-                          : value === "limited"
-                            ? "border-warning/40 bg-warning-soft text-warning"
-                            : "border-border bg-muted text-foreground"
-                        : "bg-surface text-muted-foreground hover:bg-muted/60",
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </Section>
+          {/* 3. extra */}
+          <TabsContent value="extra" className="mt-0 grid gap-3">
+            <div className="grid gap-1.5">
+              <BlockTitle
+                icon={<Truck className="size-3.5" aria-hidden />}
+                title={t("dock.availability")}
+              />
+              <AvailabilitySegmented
+                value={form.availability}
+                onChange={(value) => patch({ availability: value })}
+                labels={{
+                  available: t("status.available"),
+                  limited: t("status.limited"),
+                  soldout: t("status.soldout"),
+                }}
+              />
+            </div>
 
-            {/* extras */}
-            <Section icon={<Barcode className="size-4" aria-hidden />} title={t("dock.extras")}>
+            <div className="mt-1 grid gap-3 border-t pt-3">
+              <BlockTitle title={t("dock.extras")} />
               <ToggleRow
                 label={t("editor.featured")}
                 hint={t("editor.featuredHint")}
@@ -826,39 +1083,37 @@ export function ProductPanel({
                 checked={form.isNew}
                 onChange={(checked) => patch({ isNew: checked })}
               />
-            </Section>
-          </div>
+            </div>
+          </TabsContent>
         </div>
 
-        <footer className="grid gap-2 border-t bg-card/95 p-3">
-          <div className="flex gap-2">
-            <Button
-              onClick={() => void submit("active")}
-              disabled={saving || uploading}
-              className="h-11 flex-1 rounded-xl font-extrabold"
-            >
-              <Check className="size-4" aria-hidden />
-              {t("dock.publish")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void submit("draft")}
-              disabled={saving || uploading}
-              className="h-11 rounded-xl px-3"
-            >
-              {t("dock.saveDraft")}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={close}
-              disabled={saving}
-              className="h-11 rounded-xl px-3 text-muted-foreground"
-            >
-              {t("common.cancel")}
-            </Button>
-          </div>
+        <footer className="flex shrink-0 items-center gap-2 border-t bg-surface-muted/60 p-3">
+          <Button
+            variant="outline"
+            onClick={close}
+            disabled={saving}
+            className="h-10 rounded-lg px-3 text-xs font-bold text-muted-foreground"
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => void submit("draft")}
+            disabled={saving || uploading}
+            className="ms-auto h-10 rounded-lg px-3 text-xs font-bold"
+          >
+            {t("dock.saveDraft")}
+          </Button>
+          <Button
+            onClick={() => void submit("active")}
+            disabled={saving || uploading}
+            className="h-10 rounded-lg px-4 text-xs font-extrabold shadow-md shadow-primary/20"
+          >
+            <Check className="size-4" aria-hidden />
+            {t("dock.publish")}
+          </Button>
         </footer>
-      </div>
+      </Tabs>
 
       <ConfirmDialog
         open={leaveDialog}
@@ -869,52 +1124,6 @@ export function ProductPanel({
         destructive
         onConfirm={onClose}
       />
-
-      <Dialog
-        open={categoryDialog}
-        onOpenChange={(open) => {
-          setCategoryDialog(open);
-          if (!open) setNewCategory("");
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("editor.createCategory")}</DialogTitle>
-          </DialogHeader>
-          <Field label={t("categories.name")} htmlFor="panel-new-category" required>
-            <Input
-              id="panel-new-category"
-              value={newCategory}
-              onChange={(event) => setNewCategory(event.target.value)}
-              className="h-11"
-              placeholder={t("categories.namePlaceholder")}
-            />
-          </Field>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCategoryDialog(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              disabled={!newCategory.trim()}
-              onClick={() => {
-                const slug = slugify(newCategory) || `cat-${Date.now()}`;
-                app.saveCategory({
-                  slug,
-                  name: { ar: newCategory, en: newCategory },
-                  active: true,
-                  order: app.categories.length,
-                });
-                patch({ category: slug });
-                setNewCategory("");
-                setCategoryDialog(false);
-                toast.success(t("common.done"));
-              }}
-            >
-              {t("common.add")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </aside>
   );
 }

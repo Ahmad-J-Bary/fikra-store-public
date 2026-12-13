@@ -40,6 +40,8 @@ interface ApiProduct {
   halfWholesalePriceUsd: number | null;
   halfWholesaleMinQty: number;
   wholesaleMinQty: number;
+  /** Sent by the API only when the server stores the retail switch. */
+  visibleToRetail?: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
   discount: ApiDiscount;
@@ -223,6 +225,7 @@ function toProduct(p: ApiProduct): Product {
     halfWholesalePrice: p.halfWholesalePriceUsd ?? undefined,
     halfWholesaleMinQty: p.halfWholesaleMinQty || undefined,
     wholesaleMinQty: p.wholesaleMinQty || undefined,
+    visibleToRetail: p.visibleToRetail,
     visibleToHalf: p.visibleToHalf,
     visibleToWholesale: p.visibleToWholesale,
     discount:

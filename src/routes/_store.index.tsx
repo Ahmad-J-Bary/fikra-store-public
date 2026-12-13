@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { ProductCard } from "@/components/store/ProductCard";
 import { BannerArt, categoryIcon } from "@/components/store/ProductArt";
 import { ProductGridSkeleton, Skeleton, useSimulatedLoad } from "@/components/kit";
+import { SocialLinks } from "@/components/store/SocialBar";
 
 export const Route = createFileRoute("/_store/")({
   head: () => ({
@@ -226,6 +227,10 @@ function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
       {app.sections.hero && <HeroCarousel />}
+
+      <div className="mt-4 rounded-3xl border bg-surface-muted/60 p-2.5">
+        <SocialLinks variant="strip" />
+      </div>
 
       {app.sections.categories && (
         <section className="mt-9">
