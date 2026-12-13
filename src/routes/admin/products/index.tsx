@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
+  FileDown,
   FileUp,
   LayoutGrid,
   List,
@@ -9,16 +10,18 @@ import {
   Package,
   Pencil,
   Plus,
-  Search,
   Star,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import type { Availability, Product, ProductStatus } from "@/lib/mock";
+import { exportTablePdf, type PdfCell } from "@/lib/pdf-export";
+import { finalUsd, type Availability, type Product, type ProductStatus } from "@/lib/mock";
 import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminSearch } from "@/components/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/components/kit";
 import { ProductArt } from "@/components/store/ProductArt";
 import { ProductPanel } from "@/components/admin/ProductPanel";
@@ -60,6 +63,62 @@ export const Route = createFileRoute("/admin/products/")({
 });
 
 type ColKey = "category" | "barcode" | "price" | "availability" | "status" | "featured" | "updated";
+
+/** Admin-only filter on the wholesale prices and who may see the product. */
+type TierFilter =
+  "all" | "hasHalf" | "hasWholesale" | "noHalf" | "noWholesale" | "hiddenHalf" | "hiddenWholesale";
+
+const TIER_FILTERS: { value: TierFilter; key: string }[] = [
+  { value: "all", key: "adminProducts.tierAll" },
+  { value: "hasHalf", key: "adminProducts.tierHalf" },
+  { value: "hasWholesale", key: "adminProducts.tierWholesale" },
+  { value: "noHalf", key: "adminProducts.tierNoHalf" },
+  { value: "noWholesale", key: "adminProducts.tierNoWholesale" },
+  { value: "hiddenHalf", key: "adminProducts.tierHiddenHalf" },
+  { value: "hiddenWholesale", key: "adminProducts.tierHiddenWholesale" },
+];
+
+const matchesTier = (product: Product, filter: TierFilter): boolean => {
+  switch (filter) {
+    case "hasHalf":
+      return product.halfWholesalePrice != null;
+    case "hasWholesale":
+      return product.wholesalePrice != null;
+    case "noHalf":
+      return product.halfWholesalePrice == null;
+    case "noWholesale":
+      return product.wholesalePrice == null;
+    case "hiddenHalf":
+      return product.visibleToHalf === false;
+    case "hiddenWholesale":
+      return product.visibleToWholesale === false;
+    default:
+      return true;
+  }
+};
+
+type ExportCol =
+  | "name"
+  | "sku"
+  | "barcode"
+  | "category"
+  | "price"
+  | "availability"
+  | "status"
+  | "featured"
+  | "updated";
+
+const EXPORT_COLS: ExportCol[] = [
+  "name",
+  "sku",
+  "barcode",
+  "category",
+  "price",
+  "availability",
+  "status",
+  "featured",
+  "updated",
+];
 
 function QuickPrice({ product, onClose }: { product: Product; onClose: () => void }) {
   const app = useApp();
@@ -405,6 +464,183 @@ function BulkBar({
   );
 }
 
+function PdfDialog({
+  open,
+  onOpenChange,
+  products,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  products: Product[];
+}) {
+  const app = useApp();
+  const { t } = app;
+  const [cols, setCols] = useState<Record<ExportCol, boolean>>({
+    name: true,
+    sku: false,
+    barcode: true,
+    category: true,
+    price: true,
+    availability: true,
+    status: true,
+    featured: false,
+    updated: false,
+  });
+
+  const [busy, setBusy] = useState(false);
+
+  const labels: Record<ExportCol, string> = {
+    name: t("adminProducts.colName"),
+    sku: t("editor.sku"),
+    barcode: t("adminProducts.colBarcode"),
+    category: t("adminProducts.colCategory"),
+    price: t("adminProducts.colPrice"),
+    availability: t("adminProducts.colAvailability"),
+    status: t("adminProducts.colStatus"),
+    featured: t("adminProducts.colFeatured"),
+    updated: t("adminProducts.colUpdated"),
+  };
+
+  const cell = (product: Product, key: ExportCol): PdfCell => {
+    switch (key) {
+      case "name":
+        return {
+          kind: "product",
+          name: product.name[app.lang] || product.name.ar,
+          sub: product.sku ?? "",
+          image: mediaUrl(product.images?.[0]),
+          hue: product.hues[0] ?? 140,
+          hue2: product.hues[1] ?? (product.hues[0] ?? 140) + 40,
+        };
+      case "sku":
+        return { kind: "text", text: product.sku ?? "—", mono: true };
+      case "barcode":
+        return { kind: "text", text: product.barcode ?? "—", mono: true };
+      case "category":
+        return { kind: "text", text: app.categoryName(product.category) || "—" };
+      case "price":
+        return { kind: "strong", text: app.money(finalUsd(product)) };
+      case "availability":
+        return {
+          kind: "pill",
+          text: t(`status.${product.availability}`),
+          tone:
+            product.availability === "available"
+              ? "success"
+              : product.availability === "limited"
+                ? "warning"
+                : "danger",
+        };
+      case "status":
+        return {
+          kind: "pill",
+          text: t(`status.${product.status}`),
+          tone: product.status === "active" ? "success" : "muted",
+        };
+      case "featured":
+        return { kind: "center", text: product.featured ? "✓" : "—", muted: !product.featured };
+      case "updated":
+        return { kind: "text", text: app.date(product.updatedAt) };
+    }
+  };
+
+  const chosen = EXPORT_COLS.filter((key) => cols[key]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("adminProducts.pdfTitle")}</DialogTitle>
+          <DialogDescription>{t("adminProducts.pdfBody")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold">{t("adminProducts.pdfColumns")}</span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setCols(
+                    EXPORT_COLS.reduce(
+                      (acc, key) => ({ ...acc, [key]: true }),
+                      {} as Record<ExportCol, boolean>,
+                    ),
+                  )
+                }
+                className="min-h-8 rounded-lg border px-2 text-[11px] font-bold hover:bg-muted"
+              >
+                {t("adminProducts.pdfAll")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setCols(
+                    EXPORT_COLS.reduce(
+                      (acc, key) => ({ ...acc, [key]: false }),
+                      {} as Record<ExportCol, boolean>,
+                    ),
+                  )
+                }
+                className="min-h-8 rounded-lg border px-2 text-[11px] font-bold hover:bg-muted"
+              >
+                {t("adminProducts.pdfNone")}
+              </button>
+            </div>
+          </div>
+          <div className="grid gap-1 rounded-xl border p-2 sm:grid-cols-2">
+            {EXPORT_COLS.map((key) => (
+              <label key={key} className="flex min-h-9 items-center gap-2 text-xs font-bold">
+                <Checkbox
+                  checked={cols[key]}
+                  onCheckedChange={(checked) =>
+                    setCols((prev) => ({ ...prev, [key]: checked === true }))
+                  }
+                />
+                {labels[key]}
+              </label>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">{t("adminProducts.pdfHint")}</p>
+          <p className="text-xs font-bold">
+            <span className="ltr-iso">{products.length}</span> {t("adminProducts.pdfCount")}
+          </p>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            disabled={chosen.length === 0 || busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await exportTablePdf({
+                  title: t("adminProducts.title"),
+                  dir: app.isRtl ? "rtl" : "ltr",
+                  head: chosen.map((key) => labels[key]),
+                  rows: products.map((product) => chosen.map((key) => cell(product, key))),
+                  pageLabel: (page, total) => t("adminProducts.pdfPageOf", { page, total }),
+                  fileName: "fikra-products.pdf",
+                });
+                onOpenChange(false);
+              } catch {
+                toast.error(t("common.error"));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <FileDown className="size-4" aria-hidden />
+            {busy ? t("adminProducts.pdfBuilding") : t("adminProducts.pdfExport")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AdminProducts() {
   const app = useApp();
   const { t } = app;
@@ -416,6 +652,9 @@ function AdminProducts() {
   const [colsOpen, setColsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [availability, setAvailability] = useState<Availability | "all">("all");
@@ -448,6 +687,10 @@ function AdminProducts() {
         .filter((product) =>
           availability === "all" ? true : product.availability === availability,
         )
+        .filter((product) =>
+          categoryFilter === "all" ? true : product.category === categoryFilter,
+        )
+        .filter((product) => matchesTier(product, tierFilter))
         .filter((product) => {
           if (!q.trim()) return true;
           const needle = q.trim().toLowerCase();
@@ -457,22 +700,24 @@ function AdminProducts() {
             (product.sku ?? "").toLowerCase().includes(needle)
           );
         }),
-    [app.products, availability, q, status],
+    [app.products, app.lang, availability, categoryFilter, tierFilter, q, status],
   );
 
   const allSelected = list.length > 0 && list.every((product) => selected.includes(product.id));
 
   return (
-    <AdminShell
+    <AdminPage
       title={t("adminProducts.title")}
-      description={t("adminProducts.body")}
-      wide
       navCollapsed={panelOpen}
-      action={
+      actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setCsvOpen(true)} className="h-11 rounded-xl">
             <FileUp className="size-4" aria-hidden />
             {t("adminProducts.import")}
+          </Button>
+          <Button variant="outline" onClick={() => setPdfOpen(true)} className="h-11 rounded-xl">
+            <FileDown className="size-4" aria-hidden />
+            {t("adminProducts.exportPdf")}
           </Button>
           <Button
             onClick={() => {
@@ -488,8 +733,177 @@ function AdminProducts() {
           </Button>
         </div>
       }
+      toolbar={
+        <>
+          <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
+
+          <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
+              {t("common.filters")}
+              <ChevronDown className="size-4" aria-hidden />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64">
+              <div className="grid gap-3">
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-bold">{t("adminProducts.colStatus")}</span>
+                  <div className="flex gap-1.5">
+                    {([undefined, "active", "draft"] as const).map((value) => (
+                      <button
+                        key={value ?? "all"}
+                        type="button"
+                        onClick={() =>
+                          void navigate({
+                            to: "/admin/products",
+                            search: value ? { status: value } : {},
+                          })
+                        }
+                        className={cn(
+                          "min-h-9 flex-1 rounded-lg border px-2 text-[11px] font-bold",
+                          status === value
+                            ? "bg-primary text-primary-foreground"
+                            : "hover:bg-muted",
+                        )}
+                      >
+                        {value ? t(`status.${value}`) : t("common.all")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-bold">{t("adminProducts.colCategory")}</span>
+                  <Select
+                    value={categoryFilter}
+                    onValueChange={(value) => setCategoryFilter(value)}
+                  >
+                    <SelectTrigger className="h-10" aria-label={t("adminProducts.colCategory")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("common.all")}</SelectItem>
+                      {app.categories.map((category) => (
+                        <SelectItem key={category.slug} value={category.slug}>
+                          {category.name[app.lang]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-bold">{t("adminProducts.colAvailability")}</span>
+                  <Select
+                    value={availability}
+                    onValueChange={(value) => setAvailability(value as Availability | "all")}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("common.all")}</SelectItem>
+                      {(["available", "limited", "soldout"] as Availability[]).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {t(`status.${value}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-bold">{t("adminProducts.priceTier")}</span>
+                  <Select
+                    value={tierFilter}
+                    onValueChange={(value) => setTierFilter(value as TierFilter)}
+                  >
+                    <SelectTrigger className="h-10" aria-label={t("adminProducts.priceTier")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIER_FILTERS.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {t(item.key)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Popover open={colsOpen} onOpenChange={setColsOpen}>
+            <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
+              {t("adminProducts.columns")}
+              <ChevronDown className="size-4" aria-hidden />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-52">
+              <div className="grid gap-1">
+                {(Object.keys(cols) as ColKey[]).map((key) => (
+                  <label key={key} className="flex min-h-9 items-center gap-2 text-xs font-bold">
+                    <Checkbox
+                      checked={cols[key]}
+                      onCheckedChange={(checked) =>
+                        setCols((prev) => ({ ...prev, [key]: checked === true }))
+                      }
+                    />
+                    {key === "category"
+                      ? t("common.category")
+                      : key === "barcode"
+                        ? t("adminProducts.colBarcode")
+                        : key === "price"
+                          ? t("adminProducts.colPrice")
+                          : key === "availability"
+                            ? t("adminProducts.colAvailability")
+                            : key === "status"
+                              ? t("adminProducts.colStatus")
+                              : key === "featured"
+                                ? t("adminProducts.colFeatured")
+                                : t("adminProducts.colUpdated")}
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setDense((value) => !value)}
+                  aria-pressed={dense}
+                  className="mt-1 min-h-9 rounded-lg border px-2 text-[11px] font-bold hover:bg-muted"
+                >
+                  {t("adminProducts.density")}: {dense ? "S" : "M"}
+                </button>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <div
+            className="inline-flex rounded-xl border bg-surface p-0.5"
+            role="group"
+            aria-label={t("adminProducts.viewTable")}
+          >
+            <button
+              type="button"
+              onClick={() => setView("table")}
+              aria-pressed={view === "table"}
+              aria-label={t("adminProducts.viewTable")}
+              className={cn(
+                "grid size-9 place-items-center rounded-lg",
+                view === "table" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+              )}
+            >
+              <List className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("grid")}
+              aria-pressed={view === "grid"}
+              aria-label={t("adminProducts.viewGrid")}
+              className={cn(
+                "grid size-9 place-items-center rounded-lg",
+                view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+              )}
+            >
+              <LayoutGrid className="size-4" aria-hidden />
+            </button>
+          </div>
+        </>
+      }
     >
-      <div dir="ltr" className="flex flex-col gap-2 md:flex-row md:items-start">
+      <div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:items-stretch">
         {panelOpen && (
           <ProductPanel
             product={panelProduct}
@@ -506,529 +920,60 @@ function AdminProducts() {
             }}
           />
         )}
-        <div dir={app.isRtl ? "rtl" : "ltr"} className="order-2 min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-48 flex-1">
-          <span className="sr-only">{t("adminProducts.search")}</span>
-          <Search
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-            placeholder={t("adminProducts.search")}
-            className="h-11 ps-9"
-          />
-        </label>
-
-        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
-            {t("common.filters")}
-            <ChevronDown className="size-4" aria-hidden />
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-64">
-            <div className="grid gap-3">
-              <div className="grid gap-1.5">
-                <span className="text-xs font-bold">{t("adminProducts.colStatus")}</span>
-                <div className="flex gap-1.5">
-                  {([undefined, "active", "draft"] as const).map((value) => (
-                    <button
-                      key={value ?? "all"}
-                      type="button"
-                      onClick={() =>
-                        void navigate({
-                          to: "/admin/products",
-                          search: value ? { status: value } : {},
-                        })
-                      }
-                      className={cn(
-                        "min-h-9 flex-1 rounded-lg border px-2 text-[11px] font-bold",
-                        status === value ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-                      )}
-                    >
-                      {value ? t(`status.${value}`) : t("common.all")}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="grid gap-1.5">
-                <span className="text-xs font-bold">{t("adminProducts.colAvailability")}</span>
-                <Select
-                  value={availability}
-                  onValueChange={(value) => setAvailability(value as Availability | "all")}
-                >
-                  <SelectTrigger className="h-10">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("common.all")}</SelectItem>
-                    {(["available", "limited", "soldout"] as Availability[]).map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`status.${value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-
-        <Popover open={colsOpen} onOpenChange={setColsOpen}>
-          <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
-            {t("adminProducts.columns")}
-            <ChevronDown className="size-4" aria-hidden />
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-52">
-            <div className="grid gap-1">
-              {(Object.keys(cols) as ColKey[]).map((key) => (
-                <label key={key} className="flex min-h-9 items-center gap-2 text-xs font-bold">
-                  <Checkbox
-                    checked={cols[key]}
-                    onCheckedChange={(checked) =>
-                      setCols((prev) => ({ ...prev, [key]: checked === true }))
-                    }
-                  />
-                  {key === "category"
-                    ? t("common.category")
-                    : key === "barcode"
-                      ? t("adminProducts.colBarcode")
-                      : key === "price"
-                        ? t("adminProducts.colPrice")
-                        : key === "availability"
-                          ? t("adminProducts.colAvailability")
-                          : key === "status"
-                            ? t("adminProducts.colStatus")
-                            : key === "featured"
-                              ? t("adminProducts.colFeatured")
-                              : t("adminProducts.colUpdated")}
-                </label>
-              ))}
-              <button
-                type="button"
-                onClick={() => setDense((value) => !value)}
-                aria-pressed={dense}
-                className="mt-1 min-h-9 rounded-lg border px-2 text-[11px] font-bold hover:bg-muted"
-              >
-                {t("adminProducts.density")}: {dense ? "S" : "M"}
-              </button>
-            </div>
-          </PopoverContent>
-        </Popover>
-
         <div
-          className="inline-flex rounded-xl border bg-surface p-0.5"
-          role="group"
-          aria-label={t("adminProducts.viewTable")}
+          dir={app.isRtl ? "rtl" : "ltr"}
+          className="order-2 flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <button
-            type="button"
-            onClick={() => setView("table")}
-            aria-pressed={view === "table"}
-            aria-label={t("adminProducts.viewTable")}
-            className={cn(
-              "grid size-9 place-items-center rounded-lg",
-              view === "table" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-            )}
-          >
-            <List className="size-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("grid")}
-            aria-pressed={view === "grid"}
-            aria-label={t("adminProducts.viewGrid")}
-            className={cn(
-              "grid size-9 place-items-center rounded-lg",
-              view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-            )}
-          >
-            <LayoutGrid className="size-4" aria-hidden />
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          <span className="ltr-iso font-bold text-foreground">{list.length}</span>{" "}
-          {t("common.results")}
-        </span>
-      </div>
-
-      {list.length === 0 ? (
-        <div className="mt-4">
-          <EmptyState
-            icon={<Package className="size-6" />}
-            title={q ? t("adminProducts.filteredEmpty") : t("adminProducts.emptyTitle")}
-            body={t("adminProducts.emptyBody")}
-            action={
-              <Button
-                onClick={() => {
-                  setPanelProduct(null);
-                  setPanelDuplicate(false);
-                  setPanelOpen(true);
-                }}
-              >
-                {t("adminProducts.add")}
-              </Button>
-            }
-          />
-        </div>
-      ) : view === "grid" ? (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((product) => (
-            <article
-              key={product.id}
-              onClick={(event) => {
-                const target = event.target as HTMLElement;
-                if (target.closest("button, a, input, select, [role='combobox'], [role='menuitem']")) return;
-                setPanelProduct(product);
-                setPanelDuplicate(false);
-                setPanelOpen(true);
-              }}
-              className="flex cursor-pointer gap-3 rounded-2xl border bg-card p-2.5"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setPanelProduct(product);
-                  setPanelDuplicate(false);
-                  setPanelOpen(true);
-                }}
-                className="size-20 shrink-0 overflow-hidden rounded-xl"
-              >
-                <ProductArt product={product} className="size-full" iconClass="size-6" />
-              </button>
-              <div className="grid min-w-0 flex-1 content-start gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
+          {list.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState
+                icon={<Package className="size-6" />}
+                title={q ? t("adminProducts.filteredEmpty") : t("adminProducts.emptyTitle")}
+                body={t("adminProducts.emptyBody")}
+                action={
+                  <Button
+                    onClick={() => {
+                      setPanelProduct(null);
+                      setPanelDuplicate(false);
+                      setPanelOpen(true);
+                    }}
+                  >
+                    {t("adminProducts.add")}
+                  </Button>
+                }
+              />
+            </div>
+          ) : view === "grid" ? (
+            <div className="mt-3 grid min-h-0 flex-1 content-start grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+              {list.map((product) => (
+                <article
+                  key={product.id}
+                  onClick={(event) => {
+                    const target = event.target as HTMLElement;
+                    if (
+                      target.closest(
+                        "button, a, input, select, [role='combobox'], [role='menuitem']",
+                      )
+                    )
+                      return;
                     setPanelProduct(product);
                     setPanelDuplicate(false);
                     setPanelOpen(true);
                   }}
-                  className="line-clamp-2 text-start text-sm font-bold hover:underline"
+                  className="flex cursor-pointer gap-3 rounded-2xl border bg-card p-2.5"
                 >
-                  {product.name[app.lang]}
-                </button>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ProductStatusBadge status={product.status} />
-                  <span className="text-[10px] text-muted-foreground">
-                    {app.categoryName(product.category)}
-                  </span>
-                </div>
-                <PriceBlock product={product} />
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  aria-label={t("common.more")}
-                  className="grid size-9 shrink-0 self-start place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                >
-                  <MoreHorizontal className="size-4" aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onSelect={() => {
+                  <button
+                    type="button"
+                    onClick={() => {
                       setPanelProduct(product);
                       setPanelDuplicate(false);
                       setPanelOpen(true);
                     }}
+                    className="size-20 shrink-0 overflow-hidden rounded-xl"
                   >
-                    <Pencil className="size-4" aria-hidden />
-                    {t("common.edit")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setPanelProduct(product);
-                      setPanelDuplicate(true);
-                      setPanelOpen(true);
-                    }}
-                  >
-                    {t("adminProducts.duplicate")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/product/$" params={{ _splat: product.slug }}>
-                      {t("adminProducts.previewStore")}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-danger"
-                    onSelect={() => window.setTimeout(() => setDeleting(product), 0)}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                    {t("common.delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="mt-3 hidden overflow-x-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table w-full min-w-[1120px] text-sm">
-              <thead className="bg-surface-muted text-xs text-muted-foreground">
-                <tr>
-                  <th className="w-10 px-2 py-2">
-                    <Checkbox
-                      aria-label={t("common.all")}
-                      checked={allSelected}
-                      onCheckedChange={(checked) =>
-                        setSelected(checked === true ? list.map((product) => product.id) : [])
-                      }
-                    />
-                  </th>
-                  <th className="px-2 py-2 text-start font-bold">{t("adminProducts.colName")}</th>
-                  {cols.barcode && (
-                    <th className="px-2 py-2 text-start font-bold">
-                      {t("adminProducts.colBarcode")}
-                    </th>
-                  )}
-                  {cols.category && (
-                    <th className="px-2 py-2 text-start font-bold">{t("common.category")}</th>
-                  )}
-                  {cols.price && (
-                    <th className="px-2 py-2 text-start font-bold">
-                      {t("adminProducts.colPrice")}
-                    </th>
-                  )}
-                  {cols.availability && (
-                    <th className="px-2 py-2 text-start font-bold">
-                      {t("adminProducts.colAvailability")}
-                    </th>
-                  )}
-                  {cols.status && (
-                    <th className="px-2 py-2 text-start font-bold">
-                      {t("adminProducts.colStatus")}
-                    </th>
-                  )}
-                  {cols.featured && (
-                    <th className="px-2 py-2 text-center font-bold">
-                      {t("adminProducts.colFeatured")}
-                    </th>
-                  )}
-                  {cols.updated && (
-                    <th className="px-2 py-2 text-start font-bold">
-                      {t("adminProducts.colUpdated")}
-                    </th>
-                  )}
-                  <th className="w-10 px-2 py-2">
-                    <span className="sr-only">{t("common.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((product) => (
-                  <tr
-                    key={product.id}
-                    onClick={(event) => {
-                      const target = event.target as HTMLElement;
-                      if (target.closest("button, a, input, select, [role='combobox'], [role='menuitem']")) return;
-                      setPanelProduct(product);
-                      setPanelDuplicate(false);
-                      setPanelOpen(true);
-                    }}
-                    className={cn("cursor-pointer border-t hover:bg-surface-muted/50", dense ? "text-xs" : "")}
-                  >
-                    <td className="px-2 py-1.5">
-                      <Checkbox
-                        aria-label={product.name[app.lang]}
-                        checked={selected.includes(product.id)}
-                        onCheckedChange={(checked) =>
-                          setSelected((prev) =>
-                            checked === true
-                              ? [...prev, product.id]
-                              : prev.filter((id) => id !== product.id),
-                          )
-                        }
-                      />
-                    </td>
-                    <td className={cn("px-2", dense ? "py-1" : "py-2")}>
-                      <div className="flex items-center gap-2">
-                        <span className="size-9 shrink-0 overflow-hidden rounded-lg">
-                          <ProductArt product={product} className="size-full" iconClass="size-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPanelProduct(product);
-                              setPanelDuplicate(false);
-                              setPanelOpen(true);
-                            }}
-                            className="line-clamp-2 text-start font-bold hover:underline"
-                          >
-                            {product.name[app.lang]}
-                          </button>
-                          {product.sku && (
-                            <span className="ltr-iso block text-[10px] text-muted-foreground">
-                              {product.sku}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    {cols.barcode && (
-                      <td className="ltr-iso px-2 font-mono text-[11px] text-muted-foreground">
-                        {product.barcode ?? "—"}
-                      </td>
-                    )}
-                    {cols.category && (
-                      <td className="px-2 text-xs text-muted-foreground">
-                        {app.categoryName(product.category)}
-                      </td>
-                    )}
-                    {cols.price && (
-                      <td className="px-2">
-                        <Popover
-                          open={priceOpen === product.id}
-                          onOpenChange={(open) => setPriceOpen(open ? product.id : null)}
-                        >
-                          <PopoverTrigger className="rounded-lg px-1.5 py-1 text-start hover:bg-muted">
-                            <PriceBlock product={product} />
-                          </PopoverTrigger>
-                          <PopoverContent align="start" className="w-48">
-                            <QuickPrice product={product} onClose={() => setPriceOpen(null)} />
-                          </PopoverContent>
-                        </Popover>
-                      </td>
-                    )}
-                    {cols.availability && (
-                      <td className="px-2">
-                        <Select
-                          value={product.availability}
-                          onValueChange={(value) => {
-                            app.setAvailability(product.id, value as Availability);
-                            toast.success(t("common.done"));
-                          }}
-                        >
-                          <SelectTrigger
-                            className="h-8 w-32 text-[11px]"
-                            aria-label={t("adminProducts.availabilityInline")}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(["available", "limited", "soldout"] as Availability[]).map(
-                              (value) => (
-                                <SelectItem key={value} value={value}>
-                                  {t(`status.${value}`)}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                    )}
-                    {cols.status && (
-                      <td className="px-2">
-                        <div className="flex items-center gap-1.5">
-                          <Switch
-                            checked={product.status === "active"}
-                            onCheckedChange={(checked) =>
-                              app.setProductStatus(product.id, checked ? "active" : "draft")
-                            }
-                            aria-label={t(`status.${product.status}`)}
-                          />
-                          <span className="hidden text-[10px] text-muted-foreground lg:inline">
-                            {t(`status.${product.status}`)}
-                          </span>
-                        </div>
-                      </td>
-                    )}
-                    {cols.featured && (
-                      <td className="px-2 text-center">
-                        <button
-                          type="button"
-                          onClick={() => app.toggleFeatured(product.id)}
-                          aria-pressed={product.featured}
-                          aria-label={t("adminProducts.colFeatured")}
-                          className={cn(
-                            "grid size-8 place-items-center rounded-lg hover:bg-muted",
-                            product.featured ? "text-warning" : "text-muted-foreground/50",
-                          )}
-                        >
-                          <Star
-                            className={cn("size-4", product.featured && "fill-current")}
-                            aria-hidden
-                          />
-                        </button>
-                      </td>
-                    )}
-                    {cols.updated && (
-                      <td className="px-2 text-xs text-muted-foreground">
-                        {app.date(product.updatedAt)}
-                      </td>
-                    )}
-                    <td className="px-2">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label={t("common.more")}
-                          className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                        >
-                          <MoreHorizontal className="size-4" aria-hidden />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setPanelProduct(product);
-                              setPanelDuplicate(false);
-                              setPanelOpen(true);
-                            }}
-                          >
-                            <Pencil className="size-4" aria-hidden />
-                            {t("common.edit")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              app.duplicateProduct(product.id);
-                              toast.success(t("adminProducts.duplicate"));
-                            }}
-                          >
-                            {t("adminProducts.duplicate")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link to="/product/$" params={{ _splat: product.slug }}>
-                              {t("adminProducts.previewStore")}
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-danger"
-                            onSelect={() => window.setTimeout(() => setDeleting(product), 0)}
-                          >
-                            <Trash2 className="size-4" aria-hidden />
-                            {t("common.delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="mt-3 grid gap-2 md:hidden">
-            {list.map((product) => (
-              <li
-              key={product.id}
-              onClick={(event) => {
-                const target = event.target as HTMLElement;
-                if (target.closest("button, a, input, select, [role='combobox'], [role='menuitem']")) return;
-                setPanelProduct(product);
-                setPanelDuplicate(false);
-                setPanelOpen(true);
-              }}
-              className="cursor-pointer rounded-2xl border bg-card p-2.5"
-            >
-                <div className="flex gap-2.5">
-                  <span className="size-16 shrink-0 overflow-hidden rounded-xl">
-                    <ProductArt product={product} className="size-full" iconClass="size-5" />
-                  </span>
-                  <div className="grid min-w-0 flex-1 gap-1">
+                    <ProductArt product={product} className="size-full" iconClass="size-6" />
+                  </button>
+                  <div className="grid min-w-0 flex-1 content-start gap-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1036,17 +981,17 @@ function AdminProducts() {
                         setPanelDuplicate(false);
                         setPanelOpen(true);
                       }}
-                      className="line-clamp-2 text-start text-sm font-bold"
+                      className="line-clamp-2 text-start text-sm font-bold hover:underline"
                     >
                       {product.name[app.lang]}
                     </button>
-                    <PriceBlock product={product} />
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ProductStatusBadge status={product.status} />
                       <span className="text-[10px] text-muted-foreground">
-                        {t(`status.${product.availability}`)}
+                        {app.categoryName(product.category)}
                       </span>
                     </div>
+                    <PriceBlock product={product} />
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -1063,58 +1008,437 @@ function AdminProducts() {
                           setPanelOpen(true);
                         }}
                       >
+                        <Pencil className="size-4" aria-hidden />
                         {t("common.edit")}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => app.duplicateProduct(product.id)}>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setPanelProduct(product);
+                          setPanelDuplicate(true);
+                          setPanelOpen(true);
+                        }}
+                      >
                         {t("adminProducts.duplicate")}
                       </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/product/$" params={{ _splat: product.slug }}>
+                          {t("adminProducts.previewStore")}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-danger"
                         onSelect={() => window.setTimeout(() => setDeleting(product), 0)}
                       >
+                        <Trash2 className="size-4" aria-hidden />
                         {t("common.delete")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
+                <table className="admin-table sticky-head w-full min-w-[1120px] text-sm">
+                  <thead className="bg-surface-muted text-xs text-muted-foreground">
+                    <tr>
+                      <th className="w-10 px-2 py-2">
+                        <Checkbox
+                          aria-label={t("common.all")}
+                          checked={allSelected}
+                          onCheckedChange={(checked) =>
+                            setSelected(checked === true ? list.map((product) => product.id) : [])
+                          }
+                        />
+                      </th>
+                      <th className="px-2 py-2 text-start font-bold">
+                        {t("adminProducts.colName")}
+                      </th>
+                      {cols.barcode && (
+                        <th className="px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colBarcode")}
+                        </th>
+                      )}
+                      {cols.category && (
+                        <th className="px-2 py-2 text-start font-bold">{t("common.category")}</th>
+                      )}
+                      {cols.price && (
+                        <th className="px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colPrice")}
+                        </th>
+                      )}
+                      {cols.availability && (
+                        <th className="px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colAvailability")}
+                        </th>
+                      )}
+                      {cols.status && (
+                        <th className="px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colStatus")}
+                        </th>
+                      )}
+                      {cols.featured && (
+                        <th className="px-2 py-2 text-center font-bold">
+                          {t("adminProducts.colFeatured")}
+                        </th>
+                      )}
+                      {cols.updated && (
+                        <th className="px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colUpdated")}
+                        </th>
+                      )}
+                      <th className="w-10 px-2 py-2">
+                        <span className="sr-only">{t("common.actions")}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((product) => (
+                      <tr
+                        key={product.id}
+                        onClick={(event) => {
+                          const target = event.target as HTMLElement;
+                          if (
+                            target.closest(
+                              "button, a, input, select, [role='combobox'], [role='menuitem']",
+                            )
+                          )
+                            return;
+                          setPanelProduct(product);
+                          setPanelDuplicate(false);
+                          setPanelOpen(true);
+                        }}
+                        className={cn(
+                          "cursor-pointer border-t hover:bg-surface-muted/50",
+                          dense ? "text-xs" : "",
+                        )}
+                      >
+                        <td className="px-2 py-1.5">
+                          <Checkbox
+                            aria-label={product.name[app.lang]}
+                            checked={selected.includes(product.id)}
+                            onCheckedChange={(checked) =>
+                              setSelected((prev) =>
+                                checked === true
+                                  ? [...prev, product.id]
+                                  : prev.filter((id) => id !== product.id),
+                              )
+                            }
+                          />
+                        </td>
+                        <td className={cn("px-2", dense ? "py-1" : "py-2")}>
+                          <div className="flex items-center gap-2">
+                            <span className="size-9 shrink-0 overflow-hidden rounded-lg">
+                              <ProductArt
+                                product={product}
+                                className="size-full"
+                                iconClass="size-4"
+                              />
+                            </span>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPanelProduct(product);
+                                  setPanelDuplicate(false);
+                                  setPanelOpen(true);
+                                }}
+                                className="line-clamp-2 text-start font-bold hover:underline"
+                              >
+                                {product.name[app.lang]}
+                              </button>
+                              {product.sku && (
+                                <span className="ltr-iso block text-[10px] text-muted-foreground">
+                                  {product.sku}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        {cols.barcode && (
+                          <td className="ltr-iso px-2 font-mono text-[11px] text-muted-foreground">
+                            {product.barcode ?? "—"}
+                          </td>
+                        )}
+                        {cols.category && (
+                          <td className="px-2 text-xs text-muted-foreground">
+                            {app.categoryName(product.category)}
+                          </td>
+                        )}
+                        {cols.price && (
+                          <td className="px-2">
+                            <Popover
+                              open={priceOpen === product.id}
+                              onOpenChange={(open) => setPriceOpen(open ? product.id : null)}
+                            >
+                              <PopoverTrigger className="rounded-lg px-1.5 py-1 text-start hover:bg-muted">
+                                <PriceBlock product={product} />
+                                {(product.halfWholesalePrice != null ||
+                                  product.wholesalePrice != null ||
+                                  product.visibleToHalf === false ||
+                                  product.visibleToWholesale === false) && (
+                                  <span className="mt-0.5 flex flex-wrap gap-1 text-[10px]">
+                                    {product.halfWholesalePrice != null && (
+                                      <span className="rounded bg-secondary px-1 font-bold text-secondary-foreground">
+                                        {t("adminProducts.halfShort")}{" "}
+                                        <span className="ltr-iso">
+                                          {app.money(product.halfWholesalePrice)}
+                                        </span>
+                                      </span>
+                                    )}
+                                    {product.wholesalePrice != null && (
+                                      <span className="rounded bg-primary/10 px-1 font-bold text-primary">
+                                        {t("adminProducts.wholesaleShort")}{" "}
+                                        <span className="ltr-iso">
+                                          {app.money(product.wholesalePrice)}
+                                        </span>
+                                      </span>
+                                    )}
+                                    {(product.visibleToHalf === false ||
+                                      product.visibleToWholesale === false) && (
+                                      <span className="rounded bg-warning-soft px-1 font-bold text-warning">
+                                        {t("adminProducts.hiddenTierShort")}
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
+                              </PopoverTrigger>
+                              <PopoverContent align="start" className="w-48">
+                                <QuickPrice product={product} onClose={() => setPriceOpen(null)} />
+                              </PopoverContent>
+                            </Popover>
+                          </td>
+                        )}
+                        {cols.availability && (
+                          <td className="px-2">
+                            <Select
+                              value={product.availability}
+                              onValueChange={(value) => {
+                                app.setAvailability(product.id, value as Availability);
+                                toast.success(t("common.done"));
+                              }}
+                            >
+                              <div className="mx-auto w-32">
+                                <SelectTrigger
+                                  className="h-8 w-full text-[11px]"
+                                  aria-label={t("adminProducts.availabilityInline")}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </div>
+                              <SelectContent>
+                                {(["available", "limited", "soldout"] as Availability[]).map(
+                                  (value) => (
+                                    <SelectItem key={value} value={value}>
+                                      {t(`status.${value}`)}
+                                    </SelectItem>
+                                  ),
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </td>
+                        )}
+                        {cols.status && (
+                          <td className="px-2">
+                            <div className="flex items-center gap-1.5">
+                              <Switch
+                                checked={product.status === "active"}
+                                onCheckedChange={(checked) =>
+                                  app.setProductStatus(product.id, checked ? "active" : "draft")
+                                }
+                                aria-label={t(`status.${product.status}`)}
+                              />
+                              <span className="hidden text-[10px] text-muted-foreground lg:inline">
+                                {t(`status.${product.status}`)}
+                              </span>
+                            </div>
+                          </td>
+                        )}
+                        {cols.featured && (
+                          <td className="px-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => app.toggleFeatured(product.id)}
+                              aria-pressed={product.featured}
+                              aria-label={t("adminProducts.colFeatured")}
+                              className={cn(
+                                "grid size-8 place-items-center rounded-lg hover:bg-muted",
+                                product.featured ? "text-warning" : "text-muted-foreground/50",
+                              )}
+                            >
+                              <Star
+                                className={cn("size-4", product.featured && "fill-current")}
+                                aria-hidden
+                              />
+                            </button>
+                          </td>
+                        )}
+                        {cols.updated && (
+                          <td className="px-2 text-xs text-muted-foreground">
+                            {app.date(product.updatedAt)}
+                          </td>
+                        )}
+                        <td className="px-2">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              aria-label={t("common.more")}
+                              className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                            >
+                              <MoreHorizontal className="size-4" aria-hidden />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  setPanelProduct(product);
+                                  setPanelDuplicate(false);
+                                  setPanelOpen(true);
+                                }}
+                              >
+                                <Pencil className="size-4" aria-hidden />
+                                {t("common.edit")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  app.duplicateProduct(product.id);
+                                  toast.success(t("adminProducts.duplicate"));
+                                }}
+                              >
+                                {t("adminProducts.duplicate")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link to="/product/$" params={{ _splat: product.slug }}>
+                                  {t("adminProducts.previewStore")}
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-danger"
+                                onSelect={() => window.setTimeout(() => setDeleting(product), 0)}
+                              >
+                                <Trash2 className="size-4" aria-hidden />
+                                {t("common.delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-      {selected.length > 0 && (
-        <BulkBar
-          selected={selected}
-          clear={() => setSelected([])}
-          snapshot={snapshot}
-          restore={restore}
-          onDone={() => setSelected([])}
-        />
-      )}
+              <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
+                {list.map((product) => (
+                  <li
+                    key={product.id}
+                    onClick={(event) => {
+                      const target = event.target as HTMLElement;
+                      if (
+                        target.closest(
+                          "button, a, input, select, [role='combobox'], [role='menuitem']",
+                        )
+                      )
+                        return;
+                      setPanelProduct(product);
+                      setPanelDuplicate(false);
+                      setPanelOpen(true);
+                    }}
+                    className="cursor-pointer rounded-2xl border bg-card p-2.5"
+                  >
+                    <div className="flex gap-2.5">
+                      <span className="size-16 shrink-0 overflow-hidden rounded-xl">
+                        <ProductArt product={product} className="size-full" iconClass="size-5" />
+                      </span>
+                      <div className="grid min-w-0 flex-1 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPanelProduct(product);
+                            setPanelDuplicate(false);
+                            setPanelOpen(true);
+                          }}
+                          className="line-clamp-2 text-start text-sm font-bold"
+                        >
+                          {product.name[app.lang]}
+                        </button>
+                        <PriceBlock product={product} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <ProductStatusBadge status={product.status} />
+                          <span className="text-[10px] text-muted-foreground">
+                            {t(`status.${product.availability}`)}
+                          </span>
+                        </div>
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          aria-label={t("common.more")}
+                          className="grid size-9 shrink-0 self-start place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setPanelProduct(product);
+                              setPanelDuplicate(false);
+                              setPanelOpen(true);
+                            }}
+                          >
+                            {t("common.edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => app.duplicateProduct(product.id)}>
+                            {t("adminProducts.duplicate")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-danger"
+                            onSelect={() => window.setTimeout(() => setDeleting(product), 0)}
+                          >
+                            {t("common.delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
-      <CsvDialog open={csvOpen} onOpenChange={setCsvOpen} />
+          {selected.length > 0 && (
+            <BulkBar
+              selected={selected}
+              clear={() => setSelected([])}
+              snapshot={snapshot}
+              restore={restore}
+              onDone={() => setSelected([])}
+            />
+          )}
 
-      <ConfirmDialog
-        open={Boolean(deleting)}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title={t("adminProducts.deleteTitle")}
-        body={t("adminProducts.deleteBody")}
-        confirmLabel={t("common.delete")}
-        destructive
-        onConfirm={() => {
-          if (deleting) {
-            snapshot();
-            app.deleteProduct(deleting.id);
-            toast.success(t("common.done"), {
-              action: { label: t("common.undo"), onClick: restore },
-            });
-          }
-        }}
-      />
+          <CsvDialog open={csvOpen} onOpenChange={setCsvOpen} />
 
+          <PdfDialog open={pdfOpen} onOpenChange={setPdfOpen} products={list} />
+
+          <ConfirmDialog
+            open={Boolean(deleting)}
+            onOpenChange={(open) => !open && setDeleting(null)}
+            title={t("adminProducts.deleteTitle")}
+            body={t("adminProducts.deleteBody")}
+            confirmLabel={t("common.delete")}
+            destructive
+            onConfirm={() => {
+              if (deleting) {
+                snapshot();
+                app.deleteProduct(deleting.id);
+                toast.success(t("common.done"), {
+                  action: { label: t("common.undo"), onClick: restore },
+                });
+              }
+            }}
+          />
         </div>
       </div>
-    </AdminShell>
+    </AdminPage>
   );
 }

@@ -15,7 +15,13 @@ import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { AvailabilityBadge, EmptyState, PriceBlock, QtyStepper } from "@/components/kit";
+import {
+  AvailabilityBadge,
+  EmptyState,
+  PriceBlock,
+  QtyStepper,
+  WholesalePrices,
+} from "@/components/kit";
 import { ProductArt } from "@/components/store/ProductArt";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -210,13 +216,20 @@ function ProductPage() {
           <h1 className="text-2xl font-black leading-tight md:text-3xl">
             {product.name[app.lang]}
           </h1>
-          <PriceBlock product={product} large />
+          <PriceBlock product={product} large qty={qty} />
+          <WholesalePrices product={product} />
           <p className="text-sm text-muted-foreground">{product.description[app.lang]}</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">{t("product.quantity")}</span>
-            <QtyStepper value={qty} onChange={setQty} />
+            <QtyStepper value={qty} onChange={setQty} max={app.maxQty} />
           </div>
+
+          {Number.isFinite(app.maxQty) && (
+            <p className="text-xs text-muted-foreground">
+              {t("product.qtyLimit", { n: app.maxQty })}
+            </p>
+          )}
 
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <button
@@ -306,7 +319,7 @@ function ProductPage() {
       <div className="fixed inset-x-0 bottom-[52px] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-xs font-bold">{product.name[app.lang]}</p>
-          <PriceBlock product={product} />
+          <PriceBlock product={product} qty={qty} />
         </div>
         <button
           type="button"

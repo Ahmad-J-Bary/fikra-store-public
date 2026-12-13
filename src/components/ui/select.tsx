@@ -6,7 +6,11 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// The store is Arabic (RTL). Radix Select defaults to LTR, which left-aligns the
+// selected value and puts the chevron on the wrong side, so default to RTL.
+function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  return <SelectPrimitive.Root {...props} dir={props.dir ?? "rtl"} />;
+}
 
 const SelectGroup = SelectPrimitive.Group;
 

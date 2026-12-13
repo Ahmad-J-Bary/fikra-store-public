@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, Search } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/lib/app-state";
+import { useLive } from "@/lib/use-live";
 import { ORDER_STATUSES, orderTotalUsd, type OrderStatus } from "@/lib/mock";
-import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminDateRange } from "@/components/admin/AdminDateRange";
+import { AdminSearch } from "@/components/admin/AdminToolbar";
 import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/components/kit";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -37,8 +37,12 @@ function AdminOrders() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
+  // A new order or a status change shows up here without reloading the page.
+  useLive(() => app.reloadAdminOrders(), 10_000, { enabled: app.role === "admin" });
 
   const active = status ?? "all";
+  // Every row has the same status when a single status is chosen, so hide the column.
+  const showStatus = active === "all";
   const filtered = app.orders
     .filter((order) => (active === "all" ? true : order.status === active))
     .filter((order) => {
@@ -63,98 +67,44 @@ function AdminOrders() {
     });
 
   return (
-    <AdminShell
+    <AdminPage
       title={t("adminOrders.title")}
-      description={t("adminOrders.body")}
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <ChevronLeft className="size-3" aria-hidden />
-          <span className="font-bold text-foreground">{t("adminOrders.title")}</span>
-        </nav>
+      actions={<AdminDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />}
+      toolbar={
+        <>
+          <AdminSearch value={q} onChange={setQ} placeholder={t("adminOrders.search")} />
+          <Select
+            value={active}
+            onValueChange={(value) =>
+              void navigate({ search: value === "all" ? {} : { status: value as OrderStatus } })
+            }
+          >
+            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("common.status")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tabs.map((tab) => (
+                <SelectItem key={tab} value={tab}>
+                  {tab === "all" ? t("common.all") : t(`status.${tab}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
+            <SelectTrigger className="h-11 w-full sm:w-40" aria-label={t("common.sort")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">{t("shop.sortNewest")}</SelectItem>
+              <SelectItem value="oldest">{t("shop.sortNewest")} ↑</SelectItem>
+              <SelectItem value="total">{t("common.total")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </>
       }
-      wide
     >
-      <div className="flex gap-1 overflow-x-auto no-scrollbar rounded-2xl border bg-card p-1.5">
-        {tabs.map((tab) => {
-          const count =
-            tab === "all"
-              ? app.orders.length
-              : app.orders.filter((order) => order.status === tab).length;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => void navigate({ search: tab === "all" ? {} : { status: tab } })}
-              aria-pressed={active === tab}
-              className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition",
-                active === tab
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted",
-              )}
-            >
-              {tab === "all" ? t("common.all") : t(`status.${tab}`)}
-              <span className="ltr-iso rounded-full bg-black/10 px-1.5 text-[10px]">{count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-        <label className="relative">
-          <span className="sr-only">{t("adminOrders.search")}</span>
-          <Search
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-            placeholder={t("adminOrders.search")}
-            className="h-11 ps-9"
-          />
-        </label>
-        <label className="flex items-center gap-2 rounded-xl border bg-surface px-2 text-xs font-bold">
-          <span className="text-muted-foreground">{t("adminOrders.dateRange")}</span>
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-            aria-label={t("shop.min")}
-            className="ltr-iso h-9 bg-transparent text-xs outline-none"
-          />
-          <span aria-hidden>—</span>
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-            aria-label={t("shop.max")}
-            className="ltr-iso h-9 bg-transparent text-xs outline-none"
-          />
-        </label>
-        <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
-          <SelectTrigger className="h-11 w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="newest">{t("shop.sortNewest")}</SelectItem>
-            <SelectItem value="oldest">{t("shop.sortNewest")} ↑</SelectItem>
-            <SelectItem value="total">{t("common.total")}</SelectItem>
-          </SelectContent>
-        </Select>
-        <span className="inline-flex min-h-11 items-center justify-center rounded-xl bg-surface-muted px-3 text-xs font-bold text-muted-foreground">
-          {filtered.length} {t("common.results")}
-        </span>
-      </div>
-
       {filtered.length === 0 ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <EmptyState
             title={
               q || from || to || status
@@ -166,8 +116,8 @@ function AdminOrders() {
         </div>
       ) : (
         <>
-          <div className="mt-4 hidden overflow-x-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table w-full min-w-[900px] text-sm">
+          <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
+            <table className="admin-table sticky-head w-full min-w-[900px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
@@ -175,7 +125,7 @@ function AdminOrders() {
                     t("adminOrders.customer"),
                     t("adminOrders.items"),
                     t("adminOrders.total"),
-                    t("adminOrders.status"),
+                    ...(showStatus ? [t("adminOrders.status")] : []),
                     t("adminOrders.payment"),
                     t("adminOrders.invoice"),
                     t("adminOrders.created"),
@@ -210,9 +160,11 @@ function AdminOrders() {
                     <td className="ltr-iso px-3 py-2.5 font-bold">
                       {app.money(orderTotalUsd(order))}
                     </td>
-                    <td className="px-3 py-2.5">
-                      <StatusBadge status={order.status} />
-                    </td>
+                    {showStatus && (
+                      <td className="px-3 py-2.5">
+                        <StatusBadge status={order.status} />
+                      </td>
+                    )}
                     <td className="px-3 py-2.5">
                       <PaymentBadge status={order.paymentStatus} />
                     </td>
@@ -228,7 +180,7 @@ function AdminOrders() {
             </table>
           </div>
 
-          <ul className="mt-4 grid gap-2 md:hidden">
+          <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
             {filtered.map((order) => (
               <li key={order.no}>
                 <Link
@@ -238,7 +190,7 @@ function AdminOrders() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="ltr-iso text-sm font-black">{order.no}</span>
-                    <StatusBadge status={order.status} />
+                    {showStatus && <StatusBadge status={order.status} />}
                     <span className="ltr-iso ms-auto text-sm font-extrabold">
                       {app.money(orderTotalUsd(order))}
                     </span>
@@ -262,6 +214,6 @@ function AdminOrders() {
           </ul>
         </>
       )}
-    </AdminShell>
+    </AdminPage>
   );
 }

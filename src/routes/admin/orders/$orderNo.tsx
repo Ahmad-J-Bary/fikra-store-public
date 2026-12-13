@@ -121,6 +121,7 @@ function AdminOrderDetail() {
         </nav>
       }
       wide
+      fill
       action={
         <div className="flex flex-wrap items-center gap-2">
           {next && (
@@ -157,7 +158,7 @@ function AdminOrderDetail() {
         </div>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid shrink-0 gap-3">
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
           <StatusBadge status={order.status} />
           <span className="text-xs text-muted-foreground">
@@ -167,13 +168,12 @@ function AdminOrderDetail() {
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="grid content-start gap-3">
-          <section className="rounded-3xl border bg-card p-3">
-            <h2 className="px-1 pb-2 text-sm font-black">{t("adminOrders.lines")}</h2>
-            <div className="overflow-x-auto">
-              <table className="admin-table w-full text-sm">
-                <thead className="text-xs text-muted-foreground">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <div className="flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:shrink">
+          <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card lg:flex-1">
+            <div className="max-h-[60vh] overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1">
+              <table className="admin-table sticky-head w-full min-w-[520px] text-sm">
+                <thead className="bg-surface-muted text-xs text-muted-foreground">
                   <tr>
                     {[
                       t("invoice.item"),
@@ -183,7 +183,7 @@ function AdminOrderDetail() {
                       t("common.discount"),
                       t("invoice.lineTotal"),
                     ].map((label) => (
-                      <th key={label} className="px-2 py-1.5 text-start font-bold">
+                      <th key={label} className="px-3 py-2.5 text-start font-bold">
                         {label}
                       </th>
                     ))}
@@ -193,8 +193,11 @@ function AdminOrderDetail() {
                   {order.lines.map((line) => {
                     const product = app.productById(line.productId);
                     return (
-                      <tr key={line.productId} className="border-t">
-                        <td className="px-2 py-2">
+                      <tr
+                        key={line.productId}
+                        className="border-t transition hover:bg-surface-muted/60"
+                      >
+                        <td className="px-3 py-2.5">
                           <span className="flex items-center gap-2">
                             <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
                               {product?.hues[0] !== undefined && product && (
@@ -208,13 +211,13 @@ function AdminOrderDetail() {
                             <span className="line-clamp-2 font-bold">{line.name[app.lang]}</span>
                           </span>
                         </td>
-                        <td className="ltr-iso px-2 py-2 text-xs">{product?.barcode ?? "—"}</td>
-                        <td className="ltr-iso px-2 py-2">{line.qty}</td>
-                        <td className="ltr-iso px-2 py-2">{app.money(line.unitUsd)}</td>
-                        <td className="ltr-iso px-2 py-2">
+                        <td className="ltr-iso px-3 py-2.5 text-xs">{product?.barcode ?? "—"}</td>
+                        <td className="ltr-iso px-3 py-2.5">{line.qty}</td>
+                        <td className="ltr-iso px-3 py-2.5">{app.money(line.unitUsd)}</td>
+                        <td className="ltr-iso px-3 py-2.5">
                           {line.discountPct > 0 ? `-${line.discountPct}%` : "—"}
                         </td>
-                        <td className="ltr-iso px-2 py-2 font-bold">
+                        <td className="ltr-iso px-3 py-2.5 font-bold">
                           {app.money(line.unitUsd * line.qty)}
                         </td>
                       </tr>
@@ -223,20 +226,19 @@ function AdminOrderDetail() {
                 </tbody>
               </table>
             </div>
-            <div className="mt-2 flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold">
+            <div className="flex items-center justify-between border-t bg-surface-muted px-3 py-2.5 text-sm font-bold">
               <span>{t("common.total")}</span>
               <span className="ltr-iso text-lg font-black">{app.money(total)}</span>
             </div>
             {order.note && (
-              <p className="mt-2 rounded-xl border p-2.5 text-xs">
+              <p className="m-3 rounded-xl border p-2.5 text-xs">
                 <span className="font-bold">{t("adminOrders.customerNote")}:</span> {order.note}
               </p>
             )}
           </section>
-
         </div>
 
-        <div className="grid content-start gap-3">
+        <div className="grid content-start gap-3 lg:min-h-0 lg:overflow-y-auto lg:pe-1">
           <section className="rounded-3xl border bg-card p-4">
             <h2 className="text-sm font-black">{t("adminOrders.customerCard")}</h2>
             <p className="mt-1 font-bold">{order.customerName}</p>
@@ -344,23 +346,6 @@ function AdminOrderDetail() {
           </section>
         </div>
       </div>
-
-      <section className="mt-3 rounded-3xl border bg-card p-4">
-        <h2 className="text-sm font-black">{t("adminOrders.timeline")}</h2>
-        <ol className="mt-3 grid gap-3">
-          {order.timeline.map((entry) => (
-            <li key={entry.id} className="flex gap-3">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
-              <div>
-                <p className="text-sm font-bold">{entry.label[app.lang]}</p>
-                <p className="text-xs text-muted-foreground">
-                  {entry.actor[app.lang]} — {app.date(entry.at, true)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       <Dialog open={statusDialog} onOpenChange={setStatusDialog}>
         <DialogContent className="max-w-md">

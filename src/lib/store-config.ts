@@ -44,6 +44,12 @@ export function setDemoUsdToSyp(value: number) {
 export const DEMO_RATE_SOURCE = RATE_SOURCE;
 export const DEMO_RATE_UPDATED = RATE_UPDATED;
 export const DEMO_OTP = "123456";
+/**
+ * Admin account created by the API seed. The prototype role switch runs in the
+ * browser only, so the app signs in with this account to get a real session
+ * cookie for the media endpoints.
+ */
+export const DEMO_ADMIN = { email: "admin@fikra.store", password: "admin12345" } as const;
 export const DEMO_QUOTA = { usedGb: 0, totalGb: 5 };
 
 /** Home page banner content. */

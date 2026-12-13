@@ -58,6 +58,7 @@ function AdminHome() {
     <AdminShell
       title={t("admin.navHome")}
       description={t("admin.greetingBody")}
+      fill
       action={
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -83,8 +84,8 @@ function AdminHome() {
         </div>
       }
     >
-      <div className="grid gap-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 lg:overflow-hidden">
+        <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
           <Link
             to="/admin/orders"
             search={{ status: "new" }}
@@ -135,8 +136,8 @@ function AdminHome() {
           </Link>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid gap-4">
+        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
+          <div className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto">
             <section className="rounded-3xl border bg-card">
               <div className="flex items-center justify-between gap-2 border-b p-4">
                 <h2 className="font-black">{t("admin.recentOrders")}</h2>
@@ -226,7 +227,7 @@ function AdminHome() {
             </section>
           </div>
 
-          <aside className="grid content-start gap-4">
+          <aside className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pe-1">
             <section className="rounded-3xl border bg-card p-4">
               <h2 className="font-black">{t("admin.quickActions")}</h2>
               <div className="mt-3 grid gap-2">

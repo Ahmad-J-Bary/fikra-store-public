@@ -1,10 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
-import { orderTotalUsd } from "@/lib/mock";
+import { orderTotalUsd, type PriceTier } from "@/lib/mock";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { EmptyState, StatusBadge } from "@/components/kit";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/admin/customers/$id")({
   head: () => ({ meta: [{ title: "ملف العميل | إدارة المتجر" }] }),
@@ -26,11 +34,13 @@ function CustomerDetail() {
   }
 
   const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
+  const tier = app.priceTiers[customer.phone] ?? "retail";
 
   return (
     <AdminShell
       title={customer.name}
       description={t("customers.detail")}
+      fill
       breadcrumb={
         <nav
           aria-label={t("admin.area")}
@@ -48,12 +58,34 @@ function CustomerDetail() {
         </nav>
       }
     >
-      <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <section className="rounded-3xl border bg-card p-4">
+      <div className="grid gap-3 overflow-y-auto pe-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <section className="rounded-3xl border bg-card p-4 lg:min-h-0 lg:overflow-y-auto">
           <p className="ltr-iso text-sm font-bold">{customer.phone}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {t("customers.title")}: {app.date(customer.createdAt)}
           </p>
+          <div className="mt-3 grid gap-1">
+            <label className="grid gap-1 text-xs font-bold">
+              {t("customers.tier")}
+              <Select
+                value={tier}
+                onValueChange={(value) => {
+                  app.setCustomerTier(customer.phone, value as PriceTier);
+                  toast.success(t("common.done"));
+                }}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="retail">{t("customers.tierRetail")}</SelectItem>
+                  <SelectItem value="half">{t("customers.tierHalf")}</SelectItem>
+                  <SelectItem value="wholesale">{t("customers.tierWholesale")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            <p className="text-[11px] text-muted-foreground">{t("customers.tierHint")}</p>
+          </div>
           <div className="mt-3 grid gap-2">
             <a
               href={waLink(`${t("customers.detail")} — ${customer.name}`)}
@@ -84,7 +116,7 @@ function CustomerDetail() {
           )}
         </section>
 
-        <section className="rounded-3xl border bg-card p-4">
+        <section className="rounded-3xl border bg-card p-4 lg:min-h-0 lg:overflow-y-auto">
           <h2 className="font-black">{t("customers.ordersHistory")}</h2>
           {orders.length === 0 ? (
             <p className="mt-2 rounded-xl bg-surface-muted p-3 text-xs text-muted-foreground">

@@ -20,6 +20,18 @@ export interface Product {
   details: Localized;
   category: string;
   priceUsd: number;
+  /** Unit price in USD for approved wholesale customers. */
+  wholesalePrice?: number | undefined;
+  /** Unit price in USD while the quantity stays at or below the threshold. */
+  halfWholesalePrice?: number | undefined;
+  /** First quantity where the half-wholesale price applies. Below it the retail price applies. */
+  halfWholesaleMinQty?: number | undefined;
+  /** First quantity where the wholesale price applies. Below it the half-wholesale price applies. */
+  wholesaleMinQty?: number | undefined;
+  /** The admin can hide the product from the half-wholesale tier. */
+  visibleToHalf?: boolean | undefined;
+  /** The admin can hide the product from the wholesale tier. */
+  visibleToWholesale?: boolean | undefined;
   discount: Discount | null;
   availability: Availability;
   status: ProductStatus;
@@ -44,6 +56,10 @@ export interface Category {
   order: number;
   /** Uploaded image path from the media library. */
   image?: string | undefined;
+  /** The admin can hide the category and its products from the half-wholesale tier. */
+  visibleToHalf?: boolean | undefined;
+  /** The admin can hide the category and its products from the wholesale tier. */
+  visibleToWholesale?: boolean | undefined;
 }
 
 export interface Address {
@@ -53,10 +69,17 @@ export interface Address {
   address: string;
 }
 
+/** Which prices a customer may see. The admin sets this per customer. */
+export type PriceTier = "retail" | "half" | "wholesale";
+
+export const PRICE_TIERS: PriceTier[] = ["retail", "half", "wholesale"];
+
 export interface Customer {
   id: string;
   name: string;
   phone: string;
+  /** Wholesale access granted by the admin. Retail customers see normal prices only. */
+  priceTier: PriceTier;
   createdAt: string;
   addresses: Address[];
 }
@@ -76,13 +99,6 @@ export interface Invoice {
   issuedAt: string;
 }
 
-export interface TimelineEntry {
-  id: string;
-  at: string;
-  label: Localized;
-  actor: { ar: string; en: string };
-}
-
 export interface Order {
   no: string;
   customerId?: string | undefined;
@@ -99,7 +115,6 @@ export interface Order {
   invoice?: Invoice | undefined;
   internalNotes: string;
   createdAt: string;
-  timeline: TimelineEntry[];
 }
 
 export interface Banner {
@@ -143,6 +158,39 @@ export function finalUsd(p: Product): number {
   if (!p.discount) return p.priceUsd;
   if (p.discount.type === "percent") return Math.max(0, p.priceUsd * (1 - p.discount.value / 100));
   return Math.max(0, p.priceUsd - p.discount.value);
+}
+
+/**
+ * Unit price for a wholesale tier at a given quantity.
+ * Returns null when the customer has no wholesale access or no price is set.
+ */
+export function tierUnitUsd(p: Product, tier: PriceTier, qty = 1): number | null {
+  if (tier === "retail") return null;
+  const half = p.halfWholesalePrice;
+  const whole = p.wholesalePrice;
+  const halfFrom = p.halfWholesaleMinQty ?? 1;
+  const wholesaleFrom = p.wholesaleMinQty ?? 10;
+  if (qty >= wholesaleFrom && whole != null) return whole;
+  if (qty >= halfFrom) return half ?? whole ?? null;
+  return null;
+}
+
+/**
+ * True when the tier may see this product or category.
+ * Retail customers see everything; the admin hides items from the two wholesale tiers.
+ */
+export function tierVisible(
+  item: { visibleToHalf?: boolean | undefined; visibleToWholesale?: boolean | undefined },
+  tier: PriceTier,
+): boolean {
+  if (tier === "half") return item.visibleToHalf ?? true;
+  if (tier === "wholesale") return item.visibleToWholesale ?? true;
+  return true;
+}
+
+/** The unit price a customer pays: the tier price when it exists, else the retail price. */
+export function unitUsdFor(p: Product, tier: PriceTier, qty = 1): number {
+  return tierUnitUsd(p, tier, qty) ?? finalUsd(p);
 }
 
 export function discountPct(p: Product): number {

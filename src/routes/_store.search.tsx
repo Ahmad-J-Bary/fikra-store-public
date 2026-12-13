@@ -62,13 +62,13 @@ function SearchPage() {
           normalizeArabic(`${product.name.ar} ${product.name.en}`).includes(normalizedTerm),
         )
         .slice(0, 6),
-      categories: app.categories
+      categories: app.storeCategories
         .filter((category) =>
           normalizeArabic(`${category.name.ar} ${category.name.en}`).includes(normalizedTerm),
         )
         .slice(0, 4),
     };
-  }, [app.activeProducts, app.categories, term]);
+  }, [app.activeProducts, app.storeCategories, term]);
 
   const results = useMemo(
     () =>

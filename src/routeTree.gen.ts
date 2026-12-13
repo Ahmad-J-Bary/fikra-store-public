@@ -32,6 +32,7 @@ import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminSecurityRouteImport } from './routes/admin/security'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as WebhooksAgentmailRouteImport } from './routes/webhooks.agentmail'
 import { Route as StoreInvoiceOrderNoRouteImport } from './routes/_store.invoice.$orderNo'
 import { Route as StoreOrderConfirmationOrderNoRouteImport } from './routes/_store.order-confirmation.$orderNo'
 import { Route as StoreProductSplatRouteImport } from './routes/_store.product.$'
@@ -159,6 +160,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/admin/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WebhooksAgentmailRoute = WebhooksAgentmailRouteImport.update({
+  id: '/webhooks/agentmail',
+  path: '/webhooks/agentmail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreInvoiceOrderNoRoute = StoreInvoiceOrderNoRouteImport.update({
   id: '/invoice/$orderNo',
   path: '/invoice/$orderNo',
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/admin/': typeof AdminIndexRoute
   '/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
   '/order-confirmation/$orderNo': typeof StoreOrderConfirmationOrderNoRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/': typeof StoreIndexRoute
   '/admin': typeof AdminIndexRoute
   '/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/_store/': typeof StoreIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/_store/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/security'
     | '/admin/settings'
+    | '/webhooks/agentmail'
     | '/admin/'
     | '/invoice/$orderNo'
     | '/order-confirmation/$orderNo'
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/security'
     | '/admin/settings'
+    | '/webhooks/agentmail'
     | '/'
     | '/admin'
     | '/invoice/$orderNo'
@@ -428,6 +439,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/security'
     | '/admin/settings'
+    | '/webhooks/agentmail'
     | '/_store/'
     | '/admin/'
     | '/_store/invoice/$orderNo'
@@ -453,6 +465,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  WebhooksAgentmailRoute: typeof WebhooksAgentmailRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
   AdminInvoicesOrderNoRoute: typeof AdminInvoicesOrderNoRoute
@@ -627,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/webhooks/agentmail': {
+      id: '/webhooks/agentmail'
+      path: '/webhooks/agentmail'
+      fullPath: '/webhooks/agentmail'
+      preLoaderRoute: typeof WebhooksAgentmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_store/invoice/$orderNo': {
       id: '/_store/invoice/$orderNo'
       path: '/invoice/$orderNo'
@@ -777,6 +797,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  WebhooksAgentmailRoute: WebhooksAgentmailRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,
   AdminInvoicesOrderNoRoute: AdminInvoicesOrderNoRoute,

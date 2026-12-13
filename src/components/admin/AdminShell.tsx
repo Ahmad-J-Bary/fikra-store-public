@@ -58,8 +58,8 @@ const navGroups: { labelKey?: string; items: NavItem[] }[] = [
   {
     labelKey: "admin.groupCatalog",
     items: [
-      { to: "/admin/products", labelKey: "admin.navProducts", Icon: Package },
       { to: "/admin/categories", labelKey: "admin.navCategories", Icon: Tags },
+      { to: "/admin/products", labelKey: "admin.navProducts", Icon: Package },
     ],
   },
   {
@@ -195,6 +195,7 @@ export function AdminShell({
   children,
   wide,
   navCollapsed,
+  fill,
 }: {
   title: string;
   description?: string;
@@ -204,6 +205,11 @@ export function AdminShell({
   wide?: boolean;
   /** Compress the navigation to an icon rail, e.g. while a side panel is open. */
   navCollapsed?: boolean;
+  /**
+   * Keep the title, actions and filters in place and let the page body scroll
+   * in its own box. The page must fill the viewport to do this.
+   */
+  fill?: boolean;
 }) {
   const app = useApp();
   const { t } = app;
@@ -225,7 +231,13 @@ export function AdminShell({
 
   return (
     <StoreTheme>
-      <div data-surface="admin" className="flex min-h-screen flex-col bg-background text-foreground">
+      <div
+        data-surface="admin"
+        className={cn(
+          "flex flex-col bg-background text-foreground",
+          fill ? "h-dvh overflow-hidden" : "min-h-screen",
+        )}
+      >
         {/* The header spans the full viewport width; the sidebar starts below it. */}
         <header
           data-chrome
@@ -240,12 +252,18 @@ export function AdminShell({
             <Menu className="size-5" aria-hidden />
           </button>
 
-          <Link to="/admin" aria-label={t("admin.area")} className="flex min-w-0 items-center gap-2">
+          <Link
+            to="/admin"
+            aria-label={t("admin.area")}
+            className="flex min-w-0 items-center gap-2"
+          >
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-card">
               <Store className="size-5" aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-black leading-tight">{t("app.name")}</span>
+              <span className="block truncate text-sm font-black leading-tight">
+                {t("app.name")}
+              </span>
               <span className="hidden truncate text-[10px] font-bold text-muted-foreground sm:block">
                 {t("admin.area")}
               </span>
@@ -265,32 +283,62 @@ export function AdminShell({
 
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label={`${t("admin.notifications")} (${newOrders.length})`}
+                aria-label={`${t("admin.notifications")} (${app.notificationsUnread})`}
                 className="relative grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted"
               >
                 <Bell className="size-5" aria-hidden />
-                {newOrders.length > 0 && (
+                {app.notificationsUnread > 0 && (
                   <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-on-danger">
-                    {newOrders.length}
+                    {app.notificationsUnread}
                   </span>
                 )}
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-64">
-                <DropdownMenuLabel>{t("admin.newOrders")}</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="min-w-72">
+                <DropdownMenuLabel className="flex items-center justify-between gap-3">
+                  <span>{t("admin.notifications")}</span>
+                  {app.notificationsUnread > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void app.markNotificationsRead().catch(() => {})}
+                      className="text-[11px] font-bold text-primary hover:underline"
+                    >
+                      {t("admin.markAllRead")}
+                    </button>
+                  )}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {newOrders.length === 0 && (
-                  <p className="px-2 py-3 text-xs text-muted-foreground">{t("admin.noNewOrders")}</p>
+                {app.notifications.length === 0 && (
+                  <p className="px-2 py-3 text-xs text-muted-foreground">
+                    {t("admin.noNotifications")}
+                  </p>
                 )}
-                {newOrders.slice(0, 5).map((order) => (
-                  <DropdownMenuItem key={order.no} asChild>
-                    <Link to="/admin/orders/$orderNo" params={{ orderNo: order.no }}>
-                      <span className="ltr-iso font-bold">{order.no}</span>
-                      <span className="ms-auto text-xs text-muted-foreground">
-                        {order.customerName}
+                {app.notifications.slice(0, 6).map((item) => {
+                  const orderNo = item.link.split("/").filter(Boolean).pop() ?? "";
+                  const markRead = () => {
+                    if (!item.read) void app.markNotificationsRead([item.id]).catch(() => {});
+                  };
+                  const label = (
+                    <span className="grid gap-0.5">
+                      <span className={cn("text-xs", item.read ? "font-bold" : "font-black")}>
+                        {item.title[app.lang]}
                       </span>
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
+                      <span className="text-[11px] text-muted-foreground">
+                        {item.body[app.lang]}
+                      </span>
+                    </span>
+                  );
+                  return orderNo ? (
+                    <DropdownMenuItem key={item.id} asChild onSelect={markRead}>
+                      <Link to="/admin/orders/$orderNo" params={{ orderNo }}>
+                        {label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={item.id} onSelect={markRead}>
+                      {label}
+                    </DropdownMenuItem>
+                  );
+                })}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link to="/admin/orders">{t("admin.viewAllOrders")}</Link>
@@ -370,9 +418,20 @@ export function AdminShell({
             </button>
           </aside>
 
-          <main className="w-full min-w-0 flex-1 px-2 py-3 sm:px-3">
-            <div className={cn("w-full", wide ? "max-w-none" : "mx-auto max-w-6xl")}>
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <main
+            className={cn(
+              "w-full min-w-0 flex-1 px-2 py-3 sm:px-3",
+              fill && "flex min-h-0 flex-col",
+            )}
+          >
+            <div
+              className={cn(
+                "w-full",
+                wide ? "max-w-none" : "mx-auto max-w-6xl",
+                fill && "flex min-h-0 flex-1 flex-col",
+              )}
+            >
+              <div className="mb-3 flex shrink-0 flex-wrap items-start justify-between gap-2">
                 <div className="grid gap-1">
                   {breadcrumb}
                   <h1 className="text-2xl font-black tracking-tight">{title}</h1>
@@ -382,7 +441,7 @@ export function AdminShell({
                 </div>
                 {action}
               </div>
-              {children}
+              <div className={cn(fill && "flex min-h-0 flex-1 flex-col")}>{children}</div>
             </div>
           </main>
         </div>

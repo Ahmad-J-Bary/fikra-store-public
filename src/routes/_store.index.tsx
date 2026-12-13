@@ -231,7 +231,7 @@ function HomePage() {
         <section className="mt-9">
           <RailHeading title={t("home.categories")} search={{}} to="/categories" />
           <div className={categoryRail}>
-            {app.categories.map((category) => {
+            {app.storeCategories.map((category) => {
               const Icon = categoryIcon(category.slug);
               return (
                 <Link

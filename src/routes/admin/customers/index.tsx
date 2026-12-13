@@ -1,61 +1,86 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, Search, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { PRICE_TIERS, type PriceTier } from "@/lib/mock";
 import { useState } from "react";
 import { useApp } from "@/lib/app-state";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminSearch } from "@/components/admin/AdminToolbar";
 import { EmptyState } from "@/components/kit";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/admin/customers/")({
-  head: () => ({ meta: [{ title: "العملاء | إدارة المتجر" }] }),
+  head: () => ({ meta: [{ title: "الزبائن | إدارة المتجر" }] }),
   component: CustomersPage,
 });
+
+function tierLabel(t: (key: string) => string, tier: PriceTier) {
+  return tier === "wholesale"
+    ? t("customers.tierWholesale")
+    : tier === "half"
+      ? t("customers.tierHalf")
+      : t("customers.tierRetail");
+}
+
+function TierBadge({ tier }: { tier: PriceTier }) {
+  const { t } = useApp();
+  const tone =
+    tier === "wholesale"
+      ? "bg-success-soft text-success"
+      : tier === "half"
+        ? "bg-accent text-accent-foreground"
+        : "bg-muted text-muted-foreground";
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>
+      {tierLabel(t, tier)}
+    </span>
+  );
+}
 
 function CustomersPage() {
   const app = useApp();
   const { t } = app;
   const [q, setQ] = useState("");
+  const [tier, setTier] = useState<PriceTier | "all">("all");
 
-  const customers = app.customers.filter((customer) => {
-    if (!q.trim()) return true;
-    const needle = q.trim().toLowerCase();
-    return customer.name.toLowerCase().includes(needle) || customer.phone.includes(needle);
-  });
+  const customers = app.customers
+    .filter((customer) => {
+      if (tier === "all") return true;
+      return (app.priceTiers[customer.phone] ?? "retail") === tier;
+    })
+    .filter((customer) => {
+      if (!q.trim()) return true;
+      const needle = q.trim().toLowerCase();
+      return customer.name.toLowerCase().includes(needle) || customer.phone.includes(needle);
+    });
 
   return (
-    <AdminShell
+    <AdminPage
       title={t("customers.title")}
-      description={t("customers.body")}
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <ChevronLeft className="size-3" aria-hidden />
-          <span className="font-bold text-foreground">{t("customers.title")}</span>
-        </nav>
-      }
-      wide
-      action={
-        <label className="relative w-full min-w-56 sm:w-72">
-          <span className="sr-only">{t("customers.search")}</span>
-          <Search
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-            placeholder={t("customers.search")}
-            className="h-11 ps-9"
-          />
-        </label>
+      toolbar={
+        <>
+          <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
+          <Select value={tier} onValueChange={(value) => setTier(value as PriceTier | "all")}>
+            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("customers.tier")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              {PRICE_TIERS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {tierLabel(t, value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
       }
     >
-
       {customers.length === 0 ? (
         <div className="mt-3">
           <EmptyState
@@ -66,13 +91,15 @@ function CustomersPage() {
         </div>
       ) : (
         <>
-          <div className="mt-3 hidden overflow-x-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table w-full min-w-[640px] text-sm">
+          <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
+            <table className="admin-table sticky-head w-full min-w-[640px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
                     t("common.name"),
                     t("common.phone"),
+                    // The filter already shows the type, so the column is not needed.
+                    ...(tier === "all" ? [t("customers.tier")] : []),
                     t("customers.ordersCount"),
                     t("customers.lastOrder"),
                   ].map((label) => (
@@ -88,6 +115,7 @@ function CustomersPage() {
                     (order) => order.customerPhone === customer.phone,
                   );
                   const last = orders[0];
+                  const customerTier = app.priceTiers[customer.phone] ?? "retail";
                   return (
                     <tr key={customer.id} className="border-t hover:bg-surface-muted/60">
                       <td className="px-3 py-2.5">
@@ -102,6 +130,11 @@ function CustomersPage() {
                       <td className="ltr-iso px-3 py-2.5 text-muted-foreground">
                         {customer.phone}
                       </td>
+                      {tier === "all" && (
+                        <td className="px-3 py-2.5">
+                          <TierBadge tier={customerTier} />
+                        </td>
+                      )}
                       <td className="ltr-iso px-3 py-2.5">{orders.length}</td>
                       <td className="px-3 py-2.5 text-xs text-muted-foreground">
                         {last ? app.date(last.createdAt) : "—"}
@@ -113,9 +146,10 @@ function CustomersPage() {
             </table>
           </div>
 
-          <ul className="mt-3 grid gap-2 md:hidden">
+          <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
             {customers.map((customer) => {
               const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
+              const customerTier = app.priceTiers[customer.phone] ?? "retail";
               return (
                 <li key={customer.id}>
                   <Link
@@ -130,8 +164,12 @@ function CustomersPage() {
                       <p className="truncate text-sm font-bold">{customer.name}</p>
                       <p className="ltr-iso text-xs text-muted-foreground">{customer.phone}</p>
                     </div>
-                    <span className="text-xs font-bold text-muted-foreground">
-                      <span className="ltr-iso">{orders.length}</span> {t("customers.ordersCount")}
+                    <span className="grid justify-items-end gap-1 text-xs font-bold text-muted-foreground">
+                      {tier === "all" && <TierBadge tier={customerTier} />}
+                      <span>
+                        <span className="ltr-iso">{orders.length}</span>{" "}
+                        {t("customers.ordersCount")}
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -140,6 +178,6 @@ function CustomersPage() {
           </ul>
         </>
       )}
-    </AdminShell>
+    </AdminPage>
   );
 }

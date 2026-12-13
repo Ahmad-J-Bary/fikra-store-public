@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { useApp } from "@/lib/app-state";
+import { tierVisible } from "@/lib/mock";
 import { mediaUrl } from "@/lib/api";
 import { categoryIcon } from "@/components/store/ProductArt";
 import { EmptyState, Skeleton, useSimulatedLoad } from "@/components/kit";
@@ -27,9 +28,11 @@ function CategoriesPage() {
       counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
     }
     return app.categories
-      .filter((category) => category.active !== false)
+      .filter(
+        (category) => category.active !== false && tierVisible(category, app.customerTier),
+      )
       .map((category) => ({ ...category, count: counts.get(category.slug) ?? 0 }));
-  }, [app.activeProducts, app.categories]);
+  }, [app.activeProducts, app.categories, app.customerTier]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-5">

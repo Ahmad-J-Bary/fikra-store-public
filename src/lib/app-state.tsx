@@ -11,6 +11,8 @@ import {
   finalUsd,
   nextStatus,
   orderTotalUsd,
+  tierUnitUsd,
+  tierVisible,
   type ActivityEntry,
   type Address,
   type Banner,
@@ -25,9 +27,10 @@ import {
   type Product,
   type ProductStatus,
   type Availability,
+  type PriceTier,
 } from "./mock";
 import { HERO_BANNERS, STORE, USD_TO_SYP, setUsdToSyp, setDemoUsdToSyp } from "./store-config";
-import { api } from "./api";
+import { api, type ApiUser, type NotificationItem } from "./api";
 import { translate, type Lang } from "./i18n";
 import { formatDate, formatMoney } from "./format";
 import { paletteColors, type Mode, type Palette, type ThemeColors } from "./palettes";
@@ -65,6 +68,10 @@ export interface StoreSettings {
   invoicePrefix: string;
   invoiceFooter: string;
   orderingMessage: string;
+  /** Highest cart quantity for a retail customer. */
+  retailMaxQty: number;
+  /** Highest cart quantity for a half-wholesale customer. Wholesale has no limit. */
+  halfMaxQty: number;
   baseCurrency: Currency;
   enabledCurrencies: Currency[];
   seoTitle: string;
@@ -89,6 +96,8 @@ const DEFAULT_SETTINGS: StoreSettings = {
   invoicePrefix: STORE.invoicePrefix,
   invoiceFooter: STORE.invoiceFooter.ar,
   orderingMessage: "",
+  retailMaxQty: 20,
+  halfMaxQty: 500,
   baseCurrency: "USD",
   enabledCurrencies: ["USD", "SYP"],
   seoTitle: "متجر فكرة — منتجات ذكية",
@@ -102,6 +111,13 @@ const DEFAULT_SETTINGS: StoreSettings = {
   rateMode: "live",
   manualRate: USD_TO_SYP,
 };
+
+/** Highest quantity a customer of this tier may order. Wholesale has no limit. */
+export function maxQtyForTier(settings: StoreSettings, tier: PriceTier): number {
+  if (tier === "wholesale") return Number.POSITIVE_INFINITY;
+  if (tier === "half") return settings.halfMaxQty ?? 500;
+  return settings.retailMaxQty ?? 20;
+}
 
 export interface CartLine {
   productId: string;
@@ -137,6 +153,8 @@ interface PersistedState {
   cartNote: string;
   favorites: string[];
   addresses: Address[];
+  /** Wholesale access per customer phone. The admin sets it; retail is the default. */
+  priceTiers: Record<string, PriceTier>;
   customer: CustomerSession | null;
   settings: StoreSettings;
   twoStep: boolean;
@@ -169,6 +187,7 @@ const initialState: PersistedState = {
   cartNote: "",
   favorites: [],
   addresses: [],
+  priceTiers: {},
   customer: null,
   settings: DEFAULT_SETTINGS,
   twoStep: false,
@@ -191,10 +210,16 @@ interface AppContextValue extends PersistedState {
   cartCount: number;
   cartTotalUsd: number;
   cartHasSoldOut: boolean;
+  /** Wholesale tier of the signed-in customer. Guests always get retail. */
+  customerTier: PriceTier;
+  /** Highest quantity the signed-in customer may order. Infinity for wholesale. */
+  maxQty: number;
   t: (key: string, vars?: Record<string, string | number>) => string;
   money: (usd: number, currency?: Currency) => string;
   date: (iso: string, withTime?: boolean) => string;
   activeProducts: Product[];
+  /** Categories the signed-in customer may see. Hidden ones are left out for their tier. */
+  storeCategories: Category[];
   categoryName: (slug: string) => string;
   productById: (id: string) => Product | undefined;
   cartQty: (productId: string) => number;
@@ -216,6 +241,7 @@ interface AppContextValue extends PersistedState {
   removeLine: (productId: string) => void;
   clearCart: () => void;
   setCartNote: (note: string) => void;
+  setCustomerTier: (phone: string, tier: PriceTier) => void;
   toggleFavorite: (productId: string) => void;
   addAddress: (address: Omit<Address, "id">) => void;
   updateAddress: (address: Address) => void;
@@ -253,6 +279,13 @@ interface AppContextValue extends PersistedState {
   deleteBanner: (id: string) => void;
   setSection: (key: SectionKey, value: boolean) => void;
   logActivity: (entry: Omit<ActivityEntry, "id" | "at">) => void;
+  /** Bell items. They live in the API, so a read item stays read after a reload. */
+  notifications: NotificationItem[];
+  notificationsUnread: number;
+  refreshNotifications: () => Promise<void>;
+  markNotificationsRead: (ids?: string[]) => Promise<void>;
+  /** Reload orders and customers from the API without reloading the page. */
+  reloadAdminOrders: () => Promise<void>;
   resetDemo: () => void;
 }
 
@@ -284,6 +317,8 @@ function mergeCategories(fromApi: Category[], saved: Category[]): Category[] {
       active: local.active ?? category.active,
       order: local.order ?? category.order,
       image: local.image,
+      visibleToHalf: local.visibleToHalf ?? category.visibleToHalf,
+      visibleToWholesale: local.visibleToWholesale ?? category.visibleToWholesale,
     };
   });
   return [...merged, ...savedBySlug.values()];
@@ -296,6 +331,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(initialState);
   const [device, setDevice] = useState<DeviceWidth>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationsUnread, setNotificationsUnread] = useState(0);
   const [mediaQuota, setMediaQuota] = useState<MediaQuota>({
     usedBytes: 0,
     totalBytes: 0,
@@ -488,30 +525,98 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [state.role, refreshMedia]);
 
-  // Admins see every order from the API.
+  // Orders and customers come from the API. This can run again on a timer, so a
+  // new order shows up without reloading the whole admin page.
+  const reloadAdminOrders = useCallback(async () => {
+    const [orders, users] = await Promise.all([
+      api.adminOrders(),
+      api.adminCustomers().catch(() => [] as ApiUser[]),
+    ]);
+    setState((prev) => {
+      const priceTiers = { ...prev.priceTiers };
+      // Registered customers carry their price tier. Merge them with the ones from orders.
+      const byPhone = new Map(
+        customersFromOrders(orders).map((customer) => [customer.phone, customer]),
+      );
+      for (const user of users) {
+        if (!user.phone) continue;
+        const tier = (user.priceTier as PriceTier) ?? "retail";
+        priceTiers[user.phone] = tier;
+        const existing = byPhone.get(user.phone);
+        byPhone.set(user.phone, {
+          id: user.id,
+          name: user.fullName || existing?.name || "",
+          phone: user.phone,
+          priceTier: tier,
+          createdAt: user.createdAt ?? existing?.createdAt ?? new Date().toISOString(),
+          addresses: existing?.addresses ?? [],
+        });
+      }
+      return { ...prev, orders, priceTiers, customers: [...byPhone.values()] };
+    });
+  }, []);
+
+  const reloadActivity = useCallback(async () => {
+    const entries = await api.activity();
+    setState((prev) => ({ ...prev, activity: entries }));
+  }, []);
+
+  const refreshNotifications = useCallback(async () => {
+    const data = await api.notifications();
+    setNotifications(data.items);
+    setNotificationsUnread(data.unread);
+  }, []);
+
+  const markNotificationsRead = useCallback(async (ids?: string[]) => {
+    const summary = await api.markNotificationsRead(ids);
+    setNotifications((prev) =>
+      prev.map((item) => (!ids || ids.includes(item.id) ? { ...item, read: true } : item)),
+    );
+    setNotificationsUnread(summary.unread);
+  }, []);
+
   useEffect(() => {
-    if (state.role !== "admin") return;
-    let cancelled = false;
-    api
-      .adminOrders()
-      .then((orders) => {
-        if (cancelled) return;
-        setState((prev) => ({ ...prev, orders, customers: customersFromOrders(orders) }));
-      })
-      .catch(() => {
-        /* not signed in or API offline */
-      });
-    return () => {
-      cancelled = true;
+    if (state.role !== "admin") {
+      setNotifications([]);
+      setNotificationsUnread(0);
+      return;
+    }
+    void reloadAdminOrders().catch(() => {
+      /* not signed in or API offline */
+    });
+    void reloadActivity().catch(() => {
+      /* not signed in or API offline */
+    });
+    void refreshNotifications().catch(() => {
+      /* not signed in or API offline */
+    });
+    // Only the bell and the pages that ask for it re-render on each tick.
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshNotifications().catch(() => {});
     };
-  }, [state.role]);
+    const timer = window.setInterval(tick, 10_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [state.role, reloadAdminOrders, reloadActivity, refreshNotifications]);
 
   const logActivity = useCallback((entry: Omit<ActivityEntry, "id" | "at">) => {
     setState((prev) => ({
       ...prev,
       activity: [{ ...entry, id: uid("act"), at: new Date().toISOString() }, ...prev.activity],
     }));
+    // The log lives in the database, so it survives a reload and a browser change.
+    void api.logActivity(entry).catch(() => {
+      /* API offline: the entry stays in this session only */
+    });
   }, []);
+
+  const customerTier: PriceTier = state.customer
+    ? (state.priceTiers[state.customer.phone] ?? "retail")
+    : "retail";
 
   const cartDetails = useMemo<CartDetail[]>(
     () =>
@@ -519,11 +624,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .map((line) => {
           const product = state.products.find((p) => p.id === line.productId);
           if (!product) return null;
-          const unit = finalUsd(product);
+          const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
           return { product, qty: line.qty, lineUsd: unit * line.qty };
         })
         .filter((x): x is CartDetail => x !== null),
-    [state.cart, state.products],
+    [state.cart, state.products, customerTier],
+  );
+
+  // A category the admin hides from a tier hides its products too.
+  const storeCategories = useMemo(
+    () =>
+      state.categories.filter(
+        (category) => category.active !== false && tierVisible(category, customerTier),
+      ),
+    [state.categories, customerTier],
+  );
+
+  const visibleCategorySlugs = useMemo(
+    () => new Set(storeCategories.map((category) => category.slug)),
+    [storeCategories],
   );
 
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
@@ -553,6 +672,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 id: order.customerId ?? uid("cus"),
                 name: input.name,
                 phone: input.phone,
+                priceTier: "retail",
                 createdAt: now,
                 addresses: [
                   { id: uid("addr"), label: "المنزل", city: input.city, address: input.address },
@@ -584,36 +704,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      orders: prev.orders.map((o) =>
-        o.no === no
-          ? {
-              ...o,
-              status,
-              timeline: [
-                ...o.timeline,
-                {
-                  id: uid("tl"),
-                  at: now,
-                  label: {
-                    ar: `تغيّرت الحالة إلى: ${translate(`status.${status}`)}`,
-                    en: `تغيّرت الحالة إلى: ${translate(`status.${status}`)}`,
-                  },
-                  actor: { ar: "أنت", en: "You" },
-                },
-                ...(note
-                  ? [
-                      {
-                        id: uid("tl"),
-                        at: now,
-                        label: { ar: `ملاحظة: ${note}`, en: `Note: ${note}` },
-                        actor: { ar: "أنت", en: "You" },
-                      },
-                    ]
-                  : []),
-              ],
-            }
-          : o,
-      ),
+      orders: prev.orders.map((o) => (o.no === no ? { ...o, status } : o)),
       activity: [
         {
           id: uid("act"),
@@ -647,18 +738,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 ...o,
                 invoice,
                 status: o.status === "new" ? "confirmed" : o.status,
-                timeline: [
-                  ...o.timeline,
-                  {
-                    id: uid("tl"),
-                    at: now,
-                    label: {
-                      ar: `أُصدرت الفاتورة ${invoice.no}`,
-                      en: `Invoice ${invoice.no} issued`,
-                    },
-                    actor: { ar: "أنت", en: "You" },
-                  },
-                ],
               }
             : o,
         ),
@@ -690,10 +769,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartCount,
       cartTotalUsd,
       cartHasSoldOut,
+      customerTier,
+      maxQty: maxQtyForTier(state.settings, customerTier),
+      storeCategories,
       t,
       money,
       date,
-      activeProducts: state.products.filter((p) => p.status === "active"),
+      activeProducts: state.products.filter(
+        (p) =>
+          p.status === "active" &&
+          tierVisible(p, customerTier) &&
+          (visibleCategorySlugs.size === 0 || !p.category || visibleCategorySlugs.has(p.category)),
+      ),
       categoryName: (slug: string) =>
         state.categories.find((c) => c.slug === slug)?.name[state.lang] ?? "",
       productById: (id: string) => state.products.find((p) => p.id === id),
@@ -736,28 +823,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signInAdmin: () => setState((prev) => ({ ...prev, role: "admin" })),
       addToCart: (productId, qty = 1) =>
         setState((prev) => {
+          const cap = maxQtyForTier(prev.settings, customerTier);
           const existing = prev.cart.find((l) => l.productId === productId);
           return {
             ...prev,
             cart: existing
               ? prev.cart.map((l) =>
-                  l.productId === productId ? { ...l, qty: Math.min(20, l.qty + qty) } : l,
+                  l.productId === productId
+                    ? { ...l, qty: Math.max(1, Math.min(cap, l.qty + qty)) }
+                    : l,
                 )
-              : [...prev.cart, { productId, qty }],
+              : [...prev.cart, { productId, qty: Math.max(1, Math.min(cap, qty)) }],
           };
         }),
       setQty: (productId, qty) =>
-        setState((prev) => ({
-          ...prev,
-          cart: prev.cart.map((l) =>
-            l.productId === productId ? { ...l, qty: Math.max(1, Math.min(20, qty)) } : l,
-          ),
-        })),
+        setState((prev) => {
+          const cap = maxQtyForTier(prev.settings, customerTier);
+          return {
+            ...prev,
+            cart: prev.cart.map((l) =>
+              l.productId === productId ? { ...l, qty: Math.max(1, Math.min(cap, qty)) } : l,
+            ),
+          };
+        }),
       removeLine: (productId) => {
         setState((prev) => ({ ...prev, cart: prev.cart.filter((l) => l.productId !== productId) }));
       },
       clearCart: () => patch({ cart: [] }),
       setCartNote: (cartNote) => patch({ cartNote }),
+      setCustomerTier: (phone, tier) => {
+        setState((prev) => ({ ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier } }));
+        // Registered customers get the new tier on the server too.
+        const customer = state.customers.find((item) => item.phone === phone);
+        if (
+          customer &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(customer.id)
+        ) {
+          void api.setCustomerTier(customer.id, tier).catch(() => {
+            /* API offline: the local tier stays visible */
+          });
+        }
+      },
       toggleFavorite: (productId) =>
         setState((prev) => ({
           ...prev,
@@ -798,18 +904,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   paymentStatus: status,
                   paymentCurrency: currency ?? o.paymentCurrency,
                   paidAt: status === "paid" ? now : o.paidAt,
-                  timeline: [
-                    ...o.timeline,
-                    {
-                      id: uid("tl"),
-                      at: now,
-                      label: {
-                        ar: `حالة الدفع: ${translate(`status.${status}`)}`,
-                        en: `حالة الدفع: ${translate(`status.${status}`)}`,
-                      },
-                      actor: { ar: "أنت", en: "You" },
-                    },
-                  ],
                 }
               : o,
           ),
@@ -987,6 +1081,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSection: (key, value2) =>
         setState((prev) => ({ ...prev, sections: { ...prev.sections, [key]: value2 } })),
       logActivity,
+      notifications,
+      notificationsUnread,
+      refreshNotifications,
+      markNotificationsRead,
+      reloadAdminOrders,
       resetDemo: () => {
         if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
         setState(initialState);
@@ -1001,6 +1100,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartCount,
       cartTotalUsd,
       cartHasSoldOut,
+      customerTier,
+      storeCategories,
       t,
       money,
       date,
@@ -1009,6 +1110,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateOrderStatus,
       issueInvoice,
       logActivity,
+      notifications,
+      notificationsUnread,
+      refreshNotifications,
+      markNotificationsRead,
+      reloadAdminOrders,
     ],
   );
 
@@ -1034,10 +1140,19 @@ function customersFromOrders(orders: Order[]): Customer[] {
       id: order.customerId ?? `cus-${order.customerPhone}`,
       name: order.customerName,
       phone: order.customerPhone,
+      priceTier: "retail",
       createdAt: order.createdAt,
-      addresses: order.city || order.address
-        ? [{ id: `addr-${order.customerPhone}`, label: "—", city: order.city, address: order.address }]
-        : [],
+      addresses:
+        order.city || order.address
+          ? [
+              {
+                id: `addr-${order.customerPhone}`,
+                label: "—",
+                city: order.city,
+                address: order.address,
+              },
+            ]
+          : [],
     });
   }
   return [...map.values()];

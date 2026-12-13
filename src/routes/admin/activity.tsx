@@ -1,8 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Activity } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/lib/app-state";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { api } from "@/lib/api";
+import { useLive } from "@/lib/use-live";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminSearch } from "@/components/admin/AdminToolbar";
 import { EmptyState } from "@/components/kit";
 import {
   Select,
@@ -17,62 +20,71 @@ export const Route = createFileRoute("/admin/activity")({
   component: ActivityPage,
 });
 
-const kinds = ["all", "price", "order", "invoice", "settings", "security", "product"] as const;
+const kinds = [
+  { value: "all", key: "activity.allActions" },
+  { value: "price", key: "activity.kindPrice" },
+  { value: "order", key: "activity.kindOrder" },
+  { value: "invoice", key: "activity.kindInvoice" },
+  { value: "settings", key: "activity.kindSettings" },
+  { value: "security", key: "activity.kindSecurity" },
+  { value: "product", key: "activity.kindProduct" },
+] as const;
+
+type Kind = (typeof kinds)[number]["value"];
 
 function ActivityPage() {
   const app = useApp();
   const { t } = app;
-  const [kind, setKind] = useState<(typeof kinds)[number]>("all");
+  const [kind, setKind] = useState<Kind>("all");
+  const [q, setQ] = useState("");
+  // The log lives in the database. This part of the page refreshes on its own.
+  const live = useLive(() => api.activity(), 10_000, { enabled: app.role === "admin" });
+  const source = live.data ?? app.activity;
 
-  const entries = app.activity.filter((entry) => (kind === "all" ? true : entry.kind === kind));
+  const entries = source
+    .filter((entry) => (kind === "all" ? true : entry.kind === kind))
+    .filter((entry) => {
+      if (!q.trim()) return true;
+      const needle = q.trim().toLowerCase();
+      return (
+        entry.action[app.lang].toLowerCase().includes(needle) ||
+        entry.target[app.lang].toLowerCase().includes(needle)
+      );
+    });
 
   return (
-    <AdminShell
+    <AdminPage
       title={t("activity.title")}
-      description={t("activity.body")}
-      wide
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <span aria-hidden>›</span>
-          <span className="font-bold text-foreground">{t("activity.title")}</span>
-        </nav>
-      }
-      action={
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-surface-muted px-3 py-1.5 text-[11px] font-bold text-muted-foreground">
-            {t("activity.readOnly")}
-          </span>
-          <Select value={kind} onValueChange={(value) => setKind(value as (typeof kinds)[number])}>
-            <SelectTrigger className="h-10 w-40" aria-label={t("activity.action")}>
+      toolbar={
+        <>
+          <AdminSearch value={q} onChange={setQ} placeholder={t("activity.search")} />
+          <Select value={kind} onValueChange={(value) => setKind(value as Kind)}>
+            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("activity.filterLabel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {kinds.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {item === "all" ? t("activity.allActions") : item}
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.key)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </>
       }
     >
       {entries.length === 0 ? (
-        <EmptyState
-          icon={<Activity className="size-6" />}
-          title={t("activity.empty")}
-          body={t("activity.emptyBody")}
-        />
+        <div className="mt-3">
+          <EmptyState
+            icon={<Activity className="size-6" />}
+            title={t("activity.empty")}
+            body={t("activity.emptyBody")}
+          />
+        </div>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table w-full min-w-[640px] text-sm">
+          <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
+            <table className="admin-table sticky-head w-full min-w-[640px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
@@ -104,7 +116,7 @@ function ActivityPage() {
             </table>
           </div>
 
-          <ul className="grid gap-2 md:hidden">
+          <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
             {entries.map((entry) => (
               <li key={entry.id} className="grid gap-1 rounded-2xl border bg-card p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
@@ -120,6 +132,6 @@ function ActivityPage() {
           </ul>
         </>
       )}
-    </AdminShell>
+    </AdminPage>
   );
 }

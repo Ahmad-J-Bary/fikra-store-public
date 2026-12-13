@@ -99,7 +99,7 @@ function FiltersPanel({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("common.all")}</SelectItem>
-            {app.categories.map((category) => (
+            {app.storeCategories.map((category) => (
               <SelectItem key={category.slug} value={category.slug}>
                 {category.name[app.lang]}
               </SelectItem>

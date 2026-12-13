@@ -6,6 +6,7 @@ import {
   Info,
   Package,
   Sparkles,
+  Tags,
   Trash2,
   Truck,
   Upload,
@@ -46,6 +47,12 @@ interface FormState {
   description: string;
   category: string;
   price: string;
+  halfWholesalePrice: string;
+  wholesalePrice: string;
+  halfMinQty: string;
+  wholesaleMinQty: string;
+  visibleToHalf: boolean;
+  visibleToWholesale: boolean;
   discountOn: boolean;
   discountType: "amount" | "percent";
   discountValue: string;
@@ -63,6 +70,12 @@ const emptyForm = (): FormState => ({
   description: "",
   category: "",
   price: "",
+  halfWholesalePrice: "",
+  wholesalePrice: "",
+  halfMinQty: "",
+  wholesaleMinQty: "",
+  visibleToHalf: true,
+  visibleToWholesale: true,
   discountOn: false,
   discountType: "percent",
   discountValue: "",
@@ -166,6 +179,13 @@ export function ProductPanel({
       description: product.description?.ar ?? product.description?.[app.lang] ?? "",
       category: product.category ?? "",
       price: product.priceUsd != null ? String(product.priceUsd) : "",
+      halfWholesalePrice:
+        product.halfWholesalePrice != null ? String(product.halfWholesalePrice) : "",
+      wholesalePrice: product.wholesalePrice != null ? String(product.wholesalePrice) : "",
+      halfMinQty: product.halfWholesaleMinQty != null ? String(product.halfWholesaleMinQty) : "",
+      wholesaleMinQty: product.wholesaleMinQty != null ? String(product.wholesaleMinQty) : "",
+      visibleToHalf: product.visibleToHalf ?? true,
+      visibleToWholesale: product.visibleToWholesale ?? true,
       discountOn: Boolean(product.discount),
       discountType: product.discount?.type ?? "percent",
       discountValue: product.discount ? String(product.discount.value) : "",
@@ -176,9 +196,7 @@ export function ProductPanel({
       barcode: product.barcode ?? "",
     };
   });
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof FormState, string | undefined>>
-  >({});
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string | undefined>>>({});
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [leaveDialog, setLeaveDialog] = useState(false);
@@ -213,13 +231,6 @@ export function ProductPanel({
     return { price, final: Math.max(0, finalPrice) };
   }, [form.price, form.discountOn, form.discountType, form.discountValue]);
 
-  const missing = 4 - [
-    form.name.trim().length > 0,
-    form.category.length > 0,
-    form.images.length > 0,
-    num(form.price) > 0,
-  ].filter(Boolean).length;
-
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {};
     if (!form.name.trim()) next.name = t("checkout.requiredField");
@@ -228,9 +239,18 @@ export function ProductPanel({
     if (num(form.price) <= 0) next.price = t("checkout.requiredField");
     if (form.discountOn && num(form.discountValue) >= num(form.price))
       next.discountValue = t("editor.discountError");
+    if (
+      num(form.halfMinQty) > 0 &&
+      num(form.wholesaleMinQty) > 0 &&
+      num(form.wholesaleMinQty) <= num(form.halfMinQty)
+    )
+      next.wholesaleMinQty = t("editor.rangeError");
     setErrors(next);
     return next;
   };
+
+  const halfFrom = num(form.halfMinQty) || 1;
+  const wholesaleFrom = num(form.wholesaleMinQty) || 10;
 
   const editingId = product && !duplicate ? product.id : undefined;
 
@@ -242,12 +262,22 @@ export function ProductPanel({
     }
     const nextProduct: Product = {
       id: editingId ?? `p-${Date.now().toString(36)}`,
-      slug: editingId && product?.slug ? product.slug : [mainCategoryName, form.name].map(slugify).filter(Boolean).join("/") || "product",
+      slug:
+        editingId && product?.slug
+          ? product.slug
+          : [mainCategoryName, form.name].map(slugify).filter(Boolean).join("/") || "product",
       name: { ar: form.name, en: form.name },
       description: { ar: form.description, en: form.description },
       details: { ar: form.description, en: form.description },
       category: form.category,
       priceUsd: num(form.price),
+      halfWholesalePrice:
+        num(form.halfWholesalePrice) > 0 ? num(form.halfWholesalePrice) : undefined,
+      wholesalePrice: num(form.wholesalePrice) > 0 ? num(form.wholesalePrice) : undefined,
+      halfWholesaleMinQty: num(form.halfMinQty) > 0 ? num(form.halfMinQty) : undefined,
+      wholesaleMinQty: num(form.wholesaleMinQty) > 0 ? num(form.wholesaleMinQty) : undefined,
+      visibleToHalf: form.visibleToHalf,
+      visibleToWholesale: form.visibleToWholesale,
       discount,
       availability: form.availability,
       status,
@@ -306,38 +336,23 @@ export function ProductPanel({
   return (
     <aside
       dir={app.isRtl ? "rtl" : "ltr"}
-      className="order-1 w-full shrink-0 md:sticky md:top-20 md:w-[25rem] md:self-start"
+      className="order-1 flex w-full shrink-0 flex-col md:w-[25rem]"
     >
-      <div className="flex max-h-none flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-[calc(100vh-6.5rem)] motion-safe:animate-[rise_280ms_ease-out_both]">
-        <header className="relative overflow-hidden border-b bg-gradient-to-br from-primary/15 via-accent/50 to-card p-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-card">
-              <Package className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-base font-black">{t("dock.title")}</p>
-              <p className="text-[11px] leading-snug text-muted-foreground">
-                {t("dock.subtitle")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={close}
-              aria-label={t("dock.close")}
-              title={t("dock.close")}
-              className="ms-auto grid size-9 shrink-0 place-items-center rounded-xl border bg-surface/80 text-muted-foreground hover:bg-surface hover:text-foreground"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <div className="mt-3 flex items-center gap-2 text-[10px] font-bold">
-            <span className="rounded-full bg-surface/80 px-2 py-0.5 text-muted-foreground">
-              <span className="ltr-iso">{missing}</span> {t("dock.requiredCount")}
-            </span>
-            <span className="rounded-full bg-surface/80 px-2 py-0.5 text-muted-foreground">
-              <span className="ltr-iso">{form.images.length}</span> {t("editor.imageCount")}
-            </span>
-          </div>
+      <div className="flex min-h-0 max-h-[70vh] flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-none md:flex-1 motion-safe:animate-[rise_280ms_ease-out_both]">
+        <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Package className="size-4" aria-hidden />
+          </span>
+          <p className="truncate text-sm font-black">{t("dock.title")}</p>
+          <button
+            type="button"
+            onClick={close}
+            aria-label={t("dock.close")}
+            title={t("dock.close")}
+            className="ms-auto grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -513,9 +528,7 @@ export function ProductPanel({
                       <button
                         type="button"
                         aria-label={t("editor.removeImage")}
-                        onClick={() =>
-                          patch({ images: form.images.filter((_, i) => i !== index) })
-                        }
+                        onClick={() => patch({ images: form.images.filter((_, i) => i !== index) })}
                         className="absolute end-1 top-1 grid size-6 place-items-center rounded-lg bg-danger text-on-danger opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         <X className="size-3" aria-hidden />
@@ -675,11 +688,99 @@ export function ProductPanel({
               </p>
             </Section>
 
-            {/* availability */}
+            {/* tier prices */}
             <Section
-              icon={<Truck className="size-4" aria-hidden />}
-              title={t("dock.availability")}
+              icon={<Tags className="size-4" aria-hidden />}
+              title={t("dock.wholesale")}
+              badge={app.settings.baseCurrency}
             >
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {t("dock.wholesaleBody")}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t("editor.halfWholesalePrice")} htmlFor="panel-half-price">
+                  <Input
+                    id="panel-half-price"
+                    value={form.halfWholesalePrice}
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      patch({ halfWholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
+                    }
+                    className="ltr-iso h-11"
+                    placeholder="0.00"
+                  />
+                </Field>
+                <Field label={t("editor.wholesalePrice")} htmlFor="panel-wholesale-price">
+                  <Input
+                    id="panel-wholesale-price"
+                    value={form.wholesalePrice}
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      patch({ wholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
+                    }
+                    className="ltr-iso h-11"
+                    placeholder="0.00"
+                  />
+                </Field>
+                <Field
+                  label={t("editor.halfMinQty")}
+                  htmlFor="panel-half-min-qty"
+                  hint={t("editor.halfMinQtyHint")}
+                >
+                  <Input
+                    id="panel-half-min-qty"
+                    value={form.halfMinQty}
+                    inputMode="numeric"
+                    onChange={(event) =>
+                      patch({ halfMinQty: event.target.value.replace(/[^\d]/g, "") })
+                    }
+                    className="ltr-iso h-11"
+                    placeholder="4"
+                  />
+                </Field>
+                <Field
+                  label={t("editor.wholesaleMinQty")}
+                  htmlFor="panel-wholesale-min-qty"
+                  error={errors.wholesaleMinQty}
+                  hint={t("editor.wholesaleMinQtyHint")}
+                >
+                  <Input
+                    id="panel-wholesale-min-qty"
+                    value={form.wholesaleMinQty}
+                    inputMode="numeric"
+                    onChange={(event) => {
+                      patch({ wholesaleMinQty: event.target.value.replace(/[^\d]/g, "") });
+                      if (errors.wholesaleMinQty)
+                        setErrors((prev) => ({ ...prev, wholesaleMinQty: undefined }));
+                    }}
+                    className="ltr-iso h-11"
+                    placeholder="9"
+                  />
+                </Field>
+              </div>
+
+              <div className="grid gap-1 rounded-xl bg-surface-muted px-3 py-2 text-[11px] font-bold text-muted-foreground">
+                {halfFrom > 1 && <span>{t("editor.rangeRetail", { to: halfFrom - 1 })}</span>}
+                <span>{t("editor.rangeHalf", { from: halfFrom, to: wholesaleFrom - 1 })}</span>
+                <span>{t("editor.rangeWholesale", { from: wholesaleFrom })}</span>
+                <span className="font-normal">{t("editor.rangeHint")}</span>
+              </div>
+
+              <ToggleRow
+                label={t("editor.showToHalf")}
+                checked={form.visibleToHalf}
+                onChange={(checked) => patch({ visibleToHalf: checked })}
+              />
+              <ToggleRow
+                label={t("editor.showToWholesale")}
+                checked={form.visibleToWholesale}
+                onChange={(checked) => patch({ visibleToWholesale: checked })}
+              />
+              <p className="px-1 text-[10px] text-muted-foreground">{t("editor.showTiersHint")}</p>
+            </Section>
+
+            {/* availability */}
+            <Section icon={<Truck className="size-4" aria-hidden />} title={t("dock.availability")}>
               <div className="grid grid-cols-3 gap-1.5" role="group">
                 {(
                   [
@@ -712,10 +813,7 @@ export function ProductPanel({
             </Section>
 
             {/* extras */}
-            <Section
-              icon={<Barcode className="size-4" aria-hidden />}
-              title={t("dock.extras")}
-            >
+            <Section icon={<Barcode className="size-4" aria-hidden />} title={t("dock.extras")}>
               <ToggleRow
                 label={t("editor.featured")}
                 hint={t("editor.featuredHint")}

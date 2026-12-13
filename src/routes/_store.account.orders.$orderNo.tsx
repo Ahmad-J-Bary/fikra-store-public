@@ -51,23 +51,6 @@ function CustomerOrderPage() {
       </div>
       <p className="text-xs text-muted-foreground">{app.date(order.createdAt, true)}</p>
 
-      <section className="mt-4 rounded-3xl border bg-card p-4">
-        <h2 className="text-sm font-black">{t("adminOrders.timeline")}</h2>
-        <ol className="mt-3 grid gap-3">
-          {order.timeline.map((entry) => (
-            <li key={entry.id} className="flex gap-3">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
-              <div>
-                <p className="text-sm font-bold">{entry.label[app.lang]}</p>
-                <p className="text-xs text-muted-foreground">
-                  {entry.actor[app.lang]} — {app.date(entry.at, true)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       <section className="mt-3 rounded-3xl border bg-card p-4">
         <h2 className="text-sm font-black">{t("adminOrders.lines")}</h2>
         <ul className="mt-3 grid gap-2">

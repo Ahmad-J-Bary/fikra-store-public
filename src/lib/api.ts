@@ -1,4 +1,13 @@
-import type { Category, MediaItem, Order, OrderStatus, PaymentStatus, Product } from "./mock";
+import type {
+  ActivityEntry,
+  Category,
+  MediaItem,
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  Product,
+} from "./mock";
+import { DEMO_ADMIN } from "./store-config";
 
 // In development the dev server proxies `/api` and `/media` to the backend, so a
 // relative path keeps the call same-origin and the cookie works on any host.
@@ -27,6 +36,12 @@ interface ApiProduct {
   details: ApiLocalized;
   category: string;
   priceUsd: number;
+  wholesalePriceUsd: number | null;
+  halfWholesalePriceUsd: number | null;
+  halfWholesaleMinQty: number;
+  wholesaleMinQty: number;
+  visibleToHalf: boolean;
+  visibleToWholesale: boolean;
   discount: ApiDiscount;
   availability: string;
   status: string;
@@ -56,13 +71,18 @@ interface ApiOrder {
   city: string;
   address: string;
   note: string;
-  lines: { productId: string; name: ApiLocalized; unitUsd: number; qty: number; discountPct: number }[];
+  lines: {
+    productId: string;
+    name: ApiLocalized;
+    unitUsd: number;
+    qty: number;
+    discountPct: number;
+  }[];
   status: string;
   paymentStatus: string;
   paymentCurrency: string;
   totalUsd: number;
   createdAt: string;
-  timeline: { id: string; at: string; label: ApiLocalized; actor: ApiLocalized }[];
 }
 
 export interface ApiUser {
@@ -72,6 +92,9 @@ export interface ApiUser {
   phone: string;
   role: string;
   isActive: boolean;
+  /** retail, half or wholesale. Set by the admin. */
+  priceTier?: string;
+  createdAt?: string;
 }
 
 export interface CreateOrderInput {
@@ -106,6 +129,23 @@ export interface MediaLibrary {
   quota: ApiMediaQuota;
 }
 
+export interface NotificationItem {
+  id: string;
+  kind: string;
+  title: { ar: string; en: string };
+  body: { ar: string; en: string };
+  /** Admin path of the related record, e.g. /admin/orders/FK-1024. */
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationSummary {
+  unread: number;
+  unreadOrders: number;
+  latestAt: string;
+}
+
 export interface StoreBranding {
   storeName: string;
   /** Also the browser tab icon. */
@@ -113,6 +153,35 @@ export interface StoreBranding {
 }
 
 export class ApiError extends Error {}
+
+let adminSession: Promise<void> | null = null;
+
+async function openAdminSession() {
+  try {
+    const me = await request<{ success: boolean; user: ApiUser }>("/auth/me");
+    if (me.user.role === "admin") return;
+  } catch {
+    /* no session cookie yet */
+  }
+  await request<{ success: boolean; user: ApiUser }>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(DEMO_ADMIN),
+  });
+}
+
+/**
+ * The admin area can be opened from the demo role switch without a login form.
+ * The media endpoints need a real session, so open one with the seed admin.
+ */
+export function ensureAdminSession(): Promise<void> {
+  if (!adminSession) {
+    adminSession = openAdminSession().catch((error: unknown) => {
+      adminSession = null;
+      throw error;
+    });
+  }
+  return adminSession;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isForm = init?.body instanceof FormData;
@@ -150,6 +219,12 @@ function toProduct(p: ApiProduct): Product {
     details: p.details,
     category: p.category,
     priceUsd: p.priceUsd,
+    wholesalePrice: p.wholesalePriceUsd ?? undefined,
+    halfWholesalePrice: p.halfWholesalePriceUsd ?? undefined,
+    halfWholesaleMinQty: p.halfWholesaleMinQty || undefined,
+    wholesaleMinQty: p.wholesaleMinQty || undefined,
+    visibleToHalf: p.visibleToHalf,
+    visibleToWholesale: p.visibleToWholesale,
     discount:
       p.discount && (p.discount.type === "percent" || p.discount.type === "amount")
         ? { type: p.discount.type, value: p.discount.value }
@@ -190,6 +265,12 @@ function productPayload(p: Product) {
     details_en: p.details.en,
     category: p.category,
     price_usd: p.priceUsd,
+    wholesale_price_usd: p.wholesalePrice ?? null,
+    half_wholesale_price_usd: p.halfWholesalePrice ?? null,
+    half_wholesale_min_qty: p.halfWholesaleMinQty ?? 1,
+    wholesale_min_qty: p.wholesaleMinQty ?? 10,
+    visible_to_half: p.visibleToHalf ?? true,
+    visible_to_wholesale: p.visibleToWholesale ?? true,
     discount: p.discount ? { type: p.discount.type, value: p.discount.value } : null,
     availability: p.availability,
     status: p.status,
@@ -223,12 +304,6 @@ function toOrder(o: ApiOrder): Order {
     paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
     internalNotes: "",
     createdAt: o.createdAt,
-    timeline: o.timeline.map((entry) => ({
-      id: entry.id,
-      at: entry.at,
-      label: entry.label,
-      actor: entry.actor,
-    })),
   };
 }
 
@@ -252,8 +327,7 @@ export const api = {
       }),
     ),
 
-  myOrders: async (): Promise<Order[]> =>
-    (await request<ApiOrder[]>("/orders")).map(toOrder),
+  myOrders: async (): Promise<Order[]> => (await request<ApiOrder[]>("/orders")).map(toOrder),
 
   adminOrders: async (): Promise<Order[]> =>
     (await request<ApiOrder[]>("/admin/orders")).map(toOrder),
@@ -278,7 +352,10 @@ export const api = {
       body: JSON.stringify({ email, password, full_name: fullName, phone }),
     }),
 
-  logout: () => request<{ success: boolean }>("/auth/logout", { method: "POST" }),
+  logout: () => {
+    adminSession = null;
+    return request<{ success: boolean }>("/auth/logout", { method: "POST" });
+  },
 
   me: () => request<{ success: boolean; user: ApiUser }>("/auth/me"),
 
@@ -287,10 +364,7 @@ export const api = {
   rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string }> =>
     request<{ usdToSyp: number; source: string; updatedAt: string }>("/rate"),
 
-  saveBranding: (input: {
-    storeName: string;
-    logoUrl: string | null;
-  }): Promise<StoreBranding> =>
+  saveBranding: (input: { storeName: string; logoUrl: string | null }): Promise<StoreBranding> =>
     request<StoreBranding>("/admin/settings", {
       method: "PUT",
       body: JSON.stringify({
@@ -300,11 +374,13 @@ export const api = {
     }),
 
   media: async (): Promise<MediaLibrary> => {
+    await ensureAdminSession();
     const data = await request<{ items: ApiMedia[]; quota: ApiMediaQuota }>("/admin/media");
     return { items: data.items.map(toMedia), quota: data.quota };
   },
 
   uploadMedia: async (files: File[]): Promise<MediaItem[]> => {
+    await ensureAdminSession();
     const form = new FormData();
     for (const file of files) form.append("file", file, file.name);
     const data = await request<{ items: ApiMedia[] }>("/admin/media/upload", {
@@ -314,13 +390,63 @@ export const api = {
     return data.items.map(toMedia);
   },
 
-  deleteMedia: (id: string) =>
-    request<{ items: ApiMedia[] }>(`/admin/media/${encodeURIComponent(id)}`, {
+  deleteMedia: async (id: string) => {
+    await ensureAdminSession();
+    return request<{ items: ApiMedia[] }>(`/admin/media/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    });
+  },
+  adminCustomers: (): Promise<ApiUser[]> => request<ApiUser[]>("/admin/customers"),
+
+  notifications: async (): Promise<{ items: NotificationItem[]; unread: number }> => {
+    await ensureAdminSession();
+    return request<{ items: NotificationItem[]; unread: number }>("/admin/notifications");
+  },
+
+  notificationSummary: async (): Promise<NotificationSummary> => {
+    await ensureAdminSession();
+    return request<NotificationSummary>("/admin/notifications/summary");
+  },
+
+  /** No ids marks every notification read. */
+  markNotificationsRead: async (ids?: string[]): Promise<NotificationSummary> => {
+    await ensureAdminSession();
+    return request<NotificationSummary>("/admin/notifications/read", {
+      method: "POST",
+      body: JSON.stringify({ ids: ids ?? [] }),
+    });
+  },
+
+  activity: async (): Promise<ActivityEntry[]> => {
+    await ensureAdminSession();
+    return request<ActivityEntry[]>("/admin/activity");
+  },
+
+  logActivity: async (entry: Omit<ActivityEntry, "id" | "at">): Promise<ActivityEntry> => {
+    await ensureAdminSession();
+    return request<ActivityEntry>("/admin/activity", {
+      method: "POST",
+      body: JSON.stringify({
+        actor: entry.actor,
+        kind: entry.kind,
+        action_ar: entry.action.ar,
+        action_en: entry.action.en,
+        target_ar: entry.target.ar,
+        target_en: entry.target.en,
+      }),
+    });
+  },
+
+  setCustomerTier: async (id: string, tier: string): Promise<ApiUser> =>
+    request<ApiUser>(`/admin/customers/${encodeURIComponent(id)}/tier`, {
+      method: "POST",
+      body: JSON.stringify({ tier }),
     }),
 
   saveProduct: async (product: Product): Promise<Product> => {
-    const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.id);
+    const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      product.id,
+    );
     const path = isSaved ? `/products/${encodeURIComponent(product.id)}` : "/products";
     return toProduct(
       await request<ApiProduct>(path, {

@@ -374,13 +374,18 @@ export function CartContents({
                 </button>
               </div>
               <p className="ltr-iso text-xs text-muted-foreground">
-                {app.money(product.discount ? lineUsd / qty : product.priceUsd)}
+                {app.money(lineUsd / qty)}
               </p>
               {product.availability === "soldout" && (
                 <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
               )}
               <div className="mt-1 flex items-center justify-between gap-2">
-                <QtyStepper compact value={qty} onChange={(next) => app.setQty(product.id, next)} />
+                <QtyStepper
+                  compact
+                  value={qty}
+                  max={app.maxQty}
+                  onChange={(next) => app.setQty(product.id, next)}
+                />
                 <span className="ltr-iso text-sm font-extrabold">{app.money(lineUsd)}</span>
               </div>
             </div>
