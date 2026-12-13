@@ -12,7 +12,6 @@ import {
   Package,
   Settings,
   ShoppingBag,
-  Store,
   Sun,
   Tags,
   Users,
@@ -21,6 +20,7 @@ import { useState, type ReactNode } from "react";
 import { useApp } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { StoreTheme } from "@/components/theme/StoreTheme";
+import { BrandMark } from "@/components/store/Chrome";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -257,9 +257,7 @@ export function AdminShell({
             aria-label={t("admin.area")}
             className="flex min-w-0 items-center gap-2"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-card">
-              <Store className="size-5" aria-hidden />
-            </span>
+            <BrandMark className="size-10 shrink-0" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-black leading-tight">
                 {t("app.name")}
@@ -452,9 +450,7 @@ export function AdminShell({
             className="w-[86%] max-w-xs overflow-y-auto p-0"
           >
             <SheetHeader className="flex-row items-center gap-2 p-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <Store className="size-4" aria-hidden />
-              </span>
+              <BrandMark className="size-9 shrink-0" />
               <SheetTitle className="truncate">{t("admin.area")}</SheetTitle>
             </SheetHeader>
             <Sidebar onNavigate={() => setMobileNav(false)} />

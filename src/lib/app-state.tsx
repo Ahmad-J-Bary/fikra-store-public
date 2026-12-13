@@ -460,16 +460,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // The tab icon is the store logo, so both change together.
   useEffect(() => {
-    const href = state.settings.logo || "/favicon.svg";
+    const href = state.settings.logo || "/favicon.png";
     for (const rel of ["icon", "apple-touch-icon"]) {
-      let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
-      if (!link) {
-        link = document.createElement("link");
+      let links = [...document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`)];
+      if (!links.length) {
+        const link = document.createElement("link");
         link.rel = rel;
         document.head.appendChild(link);
+        links = [link];
       }
-      link.removeAttribute("type");
-      link.href = href;
+      for (const link of links) {
+        link.removeAttribute("type");
+        link.href = href;
+      }
     }
   }, [state.settings.logo]);
 

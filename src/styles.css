@@ -55,6 +55,7 @@
   --color-info-soft: var(--info-soft);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
+  --color-logo-tile: var(--logo-tile);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -116,6 +117,9 @@
   --on-danger: #f7f8f2;
   --ink: #1d2825;
   --ink-foreground: #d8e34f;
+  /* Near-black tile under the logo. It never follows the palette, so the lime
+     bag keeps the same dark frame on every theme. */
+  --logo-tile: #101713;
 
   --card: var(--surface);
   --card-foreground: var(--foreground);

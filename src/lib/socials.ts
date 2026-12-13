@@ -52,7 +52,7 @@ export function defaultSocials(): SocialLink[] {
       id: "social-tiktok",
       channel: "tiktok",
       label: "",
-      url: "https://www.tiktok.com/@fikra.store",
+      url: "https://www.tiktok.com/@._.fikra.store",
       icon: null,
       visible: true,
     },

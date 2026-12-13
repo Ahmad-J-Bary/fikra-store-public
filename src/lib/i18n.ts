@@ -728,7 +728,7 @@ export const dict = {
   "categories.edit": "تعديل القسم",
   "categories.name": "اسم القسم",
   "categories.image": "صورة القسم (اختياري)",
-  "categories.active": "ظاهر في المتجر",
+  "categories.active": "ظاهر لزبائن المفرق",
   "categories.products": "منتج",
   "categories.reorder": "ترتيب القسم",
   "categories.moveUp": "تحريك للأعلى",
@@ -886,8 +886,6 @@ export const dict = {
   "settings.storeName": "اسم المتجر",
   "settings.shortDescription": "وصف قصير",
   "settings.logo": "الشعار وأيقونة الموقع",
-  "settings.logoHint":
-    "صورة واحدة تظهر في الهيدر وفي تبويب المتصفح. مربع PNG أو JPG أو WebP، 512×512 بكسل على الأقل.",
   "settings.uploadLogo": "رفع شعار",
   "settings.imageType": "استخدم صورة PNG أو JPG أو WebP.",
   "settings.baseCurrency": "العملة الأساسية",

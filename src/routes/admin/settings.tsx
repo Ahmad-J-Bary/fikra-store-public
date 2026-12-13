@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ImagePlus, Plus, Save, Trash2, Upload } from "lucide-react";
+import { Check, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp, type StoreSettings } from "@/lib/app-state";
@@ -20,6 +20,7 @@ import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
 import { Field } from "@/components/kit";
 import { SocialMark } from "@/components/store/SocialIcons";
+import { LOGO_SRC } from "@/components/store/Chrome";
 import { socialLabelKey, type SocialLink } from "@/lib/socials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -323,16 +324,12 @@ function SettingsPage() {
                 <div className="grid gap-1.5">
                   <span className="text-sm font-bold">{t("settings.logo")}</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-surface">
-                      {draft.logo ? (
-                        <img
-                          src={draft.logo}
-                          alt={t("settings.logo")}
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
-                      )}
+                    <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-logo-tile shadow-card ring-1 ring-black/10 dark:ring-white/20">
+                      <img
+                        src={draft.logo ?? LOGO_SRC}
+                        alt={t("settings.logo")}
+                        className="size-[78%] object-contain"
+                      />
                     </span>
                     <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted">
                       <Upload className="size-3.5" aria-hidden />
@@ -355,7 +352,6 @@ function SettingsPage() {
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">{t("settings.logoHint")}</p>
                 </div>
               </div>
             </section>

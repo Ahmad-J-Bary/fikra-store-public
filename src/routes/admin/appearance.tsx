@@ -73,9 +73,7 @@ function DraftPreview({
     >
       <div style={{ maxWidth: width }} className="mx-auto">
         <div className="flex items-center gap-2 border-b bg-surface px-3 py-2">
-          <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <BrandMark className="size-4" />
-          </span>
+          <BrandMark className="size-8" />
           <span className="text-xs font-black">{t("app.name")}</span>
           <span className="ms-auto flex gap-1 overflow-hidden">
             {app.categories.slice(0, 4).map((category) => (

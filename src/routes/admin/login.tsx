@@ -13,10 +13,7 @@ import { StoreTheme } from "@/components/theme/StoreTheme";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
-    meta: [
-      { title: "دخول الإدارة | متجر فكرة" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "دخول الإدارة | متجر فكرة" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: AdminLogin,
 });
@@ -77,9 +74,7 @@ function AdminLogin() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
         <div className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-card">
           <div className="flex items-center justify-between">
-            <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <BrandMark />
-            </span>
+            <BrandMark className="size-12" />
             <Link
               to="/"
               className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground"

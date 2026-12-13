@@ -26,23 +26,25 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
-export function BrandMark({ className = "size-7" }: { className?: string }) {
+/** The store logo. One file in `public/` so the header, the admin pages and the
+ * invoice all show the same brand. */
+export const LOGO_SRC = "/logo.png";
+
+/** Dark tile behind the logo, so the lime bag reads the same on light and dark
+ * pages. `--ink` is the store's near-black green and never follows the palette. */
+export const LOGO_TILE = "bg-logo-tile shadow-card ring-1 ring-black/10 dark:ring-white/20";
+
+export function BrandMark({ className = "size-9" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden fill="none">
-      <path
-        d="M11 11V9a5 5 0 0 1 10 0v2"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <rect x="5" y="11" width="22" height="17" rx="4" fill="currentColor" />
-      <path
-        d="M11 18.5h5m-5 4h8"
-        stroke="var(--color-background)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    </svg>
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center overflow-hidden rounded-[30%]",
+        LOGO_TILE,
+        className,
+      )}
+    >
+      <img src={LOGO_SRC} alt="" aria-hidden className="size-[78%] object-contain" />
+    </span>
   );
 }
 
@@ -55,16 +57,17 @@ export function Logo({ compact }: { compact?: boolean }) {
       className="flex items-center gap-2.5 rounded-xl"
       aria-label={app.settings.storeName}
     >
-      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-card">
-        {app.settings.logo ? (
-          <img
-            src={app.settings.logo}
-            alt={app.settings.storeName}
-            className="size-full object-cover"
-          />
-        ) : (
-          <BrandMark />
+      <span
+        className={cn(
+          "grid size-11 shrink-0 place-items-center overflow-hidden rounded-[30%]",
+          LOGO_TILE,
         )}
+      >
+        <img
+          src={app.settings.logo || LOGO_SRC}
+          alt={app.settings.storeName}
+          className="size-[78%] object-contain"
+        />
       </span>
       {!compact && (
         <span className="min-w-0 leading-tight">

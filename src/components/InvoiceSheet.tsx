@@ -54,9 +54,7 @@ export function InvoiceSheet({
           style={{ borderColor: "#e5e7eb" }}
         >
           <div className="flex items-start gap-3">
-            <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <BrandMark />
-            </span>
+            <BrandMark className="size-12" />
             <div>
               <p className="text-lg font-black">{app.settings.storeName}</p>
               <p className="text-xs text-gray-600">{app.settings.legalName}</p>
