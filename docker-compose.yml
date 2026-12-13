@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: store
-      POSTGRES_PASSWORD: store
-      POSTGRES_DB: store
+      POSTGRES_USER: fikra_app
+      POSTGRES_PASSWORD: 12345678
+      POSTGRES_DB: fikra_store
     ports:
       - "5433:5432"
     volumes:
       - store-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U store -d store"]
+      test: ["CMD-SHELL", "pg_isready -U fikra_app -d fikra_store"]
       interval: 3s
       timeout: 3s
       retries: 20

@@ -23,7 +23,14 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 #[tokio::main]
 async fn main() {
     let settings = Settings::load().expect("Failed to load configuration");
-    tracing_subscriber::fmt::init();
+
+    // RUST_LOG controls the log level; "info" is the default.
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .init();
 
     // Docker needs a few seconds to accept connections, so retry before giving up.
     let mut pool = None;
