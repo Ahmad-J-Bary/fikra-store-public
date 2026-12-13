@@ -130,7 +130,7 @@ async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<Au
 async fn load_user(state: &AppState, id: Uuid) -> Result<UserRow, AppError> {
     let pool = state.db()?;
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT id, email, full_name, phone, role, is_active FROM users WHERE id = $1",
+        "SELECT id, email, full_name, phone, role, is_active, price_tier FROM users WHERE id = $1",
     )
     .bind(id)
     .fetch_one(pool)

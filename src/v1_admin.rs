@@ -16,6 +16,7 @@ struct UserListRow {
     full_name: String,
     phone: String,
     role: String,
+    price_tier: String,
     is_active: bool,
     created_at: DateTime<Utc>,
 }
@@ -28,6 +29,7 @@ pub struct AdminUserResponse {
     pub full_name: String,
     pub phone: String,
     pub role: String,
+    pub price_tier: String,
     pub is_active: bool,
     pub created_at: String,
 }
@@ -43,7 +45,7 @@ async fn list_users(
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
     let rows = sqlx::query_as::<_, UserListRow>(
-        "SELECT id, email, full_name, phone, role, is_active, created_at FROM users ORDER BY created_at DESC",
+        "SELECT id, email, full_name, phone, role, price_tier, is_active, created_at FROM users ORDER BY created_at DESC",
     )
     .fetch_all(pool)
     .await?;
@@ -56,6 +58,7 @@ async fn list_users(
                 full_name: row.full_name,
                 phone: row.phone,
                 role: row.role,
+                price_tier: row.price_tier,
                 is_active: row.is_active,
                 created_at: row.created_at.to_rfc3339(),
             })

@@ -2,6 +2,7 @@ use crate::state::AppState;
 use crate::v1_admin;
 use crate::v1_auth;
 use crate::v1_media;
+use crate::v1_notifications;
 use crate::v1_orders;
 use crate::v1_products;
 use crate::v1_settings;
@@ -23,8 +24,11 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/customers", crate::v1_customers::router())
         .nest("/v1/admin", v1_admin::router())
         .nest("/v1/admin/orders", v1_orders::admin_router())
+        .nest("/v1/admin/customers", crate::v1_customers::admin_router())
         .nest("/v1/admin/media", v1_media::router())
-        .nest("/v1/admin/settings", v1_settings::admin_router());
+        .nest("/v1/admin/settings", v1_settings::admin_router())
+        .nest("/v1/admin/notifications", v1_notifications::router())
+        .nest("/v1/admin/activity", v1_notifications::activity_router());
 
     // Uploaded files are served from disk. Names are random, so they can be cached for good.
     let media_dir = v1_media::media_dir();

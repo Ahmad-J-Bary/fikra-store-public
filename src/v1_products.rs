@@ -33,6 +33,12 @@ pub struct ProductDto {
     pub details: Localized,
     pub category: String,
     pub price_usd: f64,
+    pub wholesale_price_usd: Option<f64>,
+    pub half_wholesale_price_usd: Option<f64>,
+    pub half_wholesale_min_qty: i32,
+    pub wholesale_min_qty: i32,
+    pub visible_to_half: bool,
+    pub visible_to_wholesale: bool,
     pub discount: Option<DiscountDto>,
     pub availability: String,
     pub status: String,
@@ -59,6 +65,12 @@ struct ProductRow {
     details_en: String,
     category_slug: String,
     price_usd: f64,
+    wholesale_price_usd: Option<f64>,
+    half_wholesale_price_usd: Option<f64>,
+    half_wholesale_min_qty: i32,
+    wholesale_min_qty: i32,
+    visible_to_half: bool,
+    visible_to_wholesale: bool,
     discount_type: Option<String>,
     discount_value: Option<f64>,
     availability: String,
@@ -74,7 +86,7 @@ struct ProductRow {
     updated_at: DateTime<Utc>,
 }
 
-const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
+const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
 
 impl From<ProductRow> for ProductDto {
     fn from(row: ProductRow) -> Self {
@@ -86,6 +98,12 @@ impl From<ProductRow> for ProductDto {
             details: Localized { ar: row.details_ar, en: row.details_en },
             category: row.category_slug,
             price_usd: row.price_usd,
+            wholesale_price_usd: row.wholesale_price_usd,
+            half_wholesale_price_usd: row.half_wholesale_price_usd,
+            half_wholesale_min_qty: row.half_wholesale_min_qty,
+            wholesale_min_qty: row.wholesale_min_qty,
+            visible_to_half: row.visible_to_half,
+            visible_to_wholesale: row.visible_to_wholesale,
             discount: match (row.discount_type, row.discount_value) {
                 (Some(kind), Some(value)) => Some(DiscountDto { kind, value }),
                 _ => None,
@@ -131,6 +149,18 @@ pub struct SaveProductRequest {
     pub name_en: String,
     pub category: String,
     pub price_usd: f64,
+    #[serde(default)]
+    pub wholesale_price_usd: Option<f64>,
+    #[serde(default)]
+    pub half_wholesale_price_usd: Option<f64>,
+    #[serde(default)]
+    pub half_wholesale_min_qty: Option<i32>,
+    #[serde(default)]
+    pub wholesale_min_qty: Option<i32>,
+    #[serde(default)]
+    pub visible_to_half: Option<bool>,
+    #[serde(default)]
+    pub visible_to_wholesale: Option<bool>,
     #[serde(default)]
     pub description_ar: String,
     #[serde(default)]
@@ -246,6 +276,38 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
     if body.price_usd <= 0.0 {
         return Err(AppError::validation_error("Price must be greater than zero"));
     }
+    if let Some(value) = body.wholesale_price_usd {
+        if value < 0.0 {
+            return Err(AppError::validation_error("Wholesale price must not be negative"));
+        }
+    }
+    if let Some(value) = body.half_wholesale_price_usd {
+        if value < 0.0 {
+            return Err(AppError::validation_error("Half-wholesale price must not be negative"));
+        }
+    }
+    if let (Some(whole), Some(half)) = (body.wholesale_price_usd, body.half_wholesale_price_usd) {
+        if whole > half {
+            return Err(AppError::validation_error(
+                "Wholesale price must not be higher than the half-wholesale price",
+            ));
+        }
+    }
+    let half_from = body.half_wholesale_min_qty.unwrap_or(1);
+    let wholesale_from = body.wholesale_min_qty.unwrap_or(10);
+    if half_from < 1 {
+        return Err(AppError::validation_error(
+            "The half-wholesale quantity must be at least 1",
+        ));
+    }
+    if wholesale_from < 1 {
+        return Err(AppError::validation_error("The wholesale quantity must be at least 1"));
+    }
+    if wholesale_from <= half_from {
+        return Err(AppError::validation_error(
+            "The wholesale quantity must be higher than the half-wholesale quantity",
+        ));
+    }
     if let Some(discount) = &body.discount {
         if discount.kind != "percent" && discount.kind != "amount" {
             return Err(AppError::validation_error("Discount type must be percent or amount"));
@@ -289,8 +351,9 @@ async fn create_product(
     sqlx::query(
         "INSERT INTO products (id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en,
             category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new,
-            hues, image_url, images, video_url, stock)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)",
+            hues, image_url, images, video_url, stock, wholesale_price_usd, half_wholesale_price_usd,
+            half_wholesale_min_qty, wholesale_min_qty, visible_to_half, visible_to_wholesale)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)",
     )
     .bind(id)
     .bind(&slug)
@@ -313,6 +376,12 @@ async fn create_product(
     .bind(&body.images)
     .bind(&body.video_url)
     .bind(body.stock)
+    .bind(body.wholesale_price_usd)
+    .bind(body.half_wholesale_price_usd)
+    .bind(body.half_wholesale_min_qty.unwrap_or(1))
+    .bind(body.wholesale_min_qty.unwrap_or(10))
+    .bind(body.visible_to_half.unwrap_or(true))
+    .bind(body.visible_to_wholesale.unwrap_or(true))
     .execute(pool)
     .await?;
 
@@ -342,7 +411,9 @@ async fn update_product(
             discount_type = $10, discount_value = $11, availability = COALESCE($12, availability),
             status = COALESCE($13, status), featured = COALESCE($14, featured),
             is_new = COALESCE($15, is_new), hues = $16, image_url = $17,
-            images = $18, video_url = $19, stock = $20, updated_at = now()
+            images = $18, video_url = $19, stock = $20, wholesale_price_usd = $21,
+            half_wholesale_price_usd = $22, half_wholesale_min_qty = $23, wholesale_min_qty = $24,
+            visible_to_half = $25, visible_to_wholesale = $26, updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -365,6 +436,12 @@ async fn update_product(
     .bind(&body.images)
     .bind(&body.video_url)
     .bind(body.stock)
+    .bind(body.wholesale_price_usd)
+    .bind(body.half_wholesale_price_usd)
+    .bind(body.half_wholesale_min_qty.unwrap_or(1))
+    .bind(body.wholesale_min_qty.unwrap_or(10))
+    .bind(body.visible_to_half.unwrap_or(true))
+    .bind(body.visible_to_wholesale.unwrap_or(true))
     .execute(pool)
     .await?;
 

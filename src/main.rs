@@ -9,6 +9,7 @@ mod v1_admin;
 mod v1_auth;
 mod v1_customers;
 mod v1_media;
+mod v1_notifications;
 mod v1_orders;
 mod v1_products;
 mod v1_settings;

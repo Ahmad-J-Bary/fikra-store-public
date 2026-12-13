@@ -39,14 +39,6 @@ pub struct OrderLineDto {
 }
 
 #[derive(Serialize)]
-pub struct TimelineDto {
-    pub id: String,
-    pub at: String,
-    pub label: Localized,
-    pub actor: Localized,
-}
-
-#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrderDto {
     pub no: String,
@@ -63,7 +55,6 @@ pub struct OrderDto {
     pub payment_method: String,
     pub total_usd: f64,
     pub created_at: String,
-    pub timeline: Vec<TimelineDto>,
 }
 
 #[derive(FromRow)]
@@ -150,22 +141,53 @@ async fn create_order(
 
     let mut lines: Vec<OrderLineDto> = Vec::new();
     let mut total = 0.0_f64;
+    let tier = user
+        .as_ref()
+        .map(|u| u.price_tier.clone())
+        .unwrap_or_else(|| "retail".to_string());
 
     for item in &body.items {
         if item.qty < 1 {
             return Err(AppError::validation_error("Quantity must be at least 1"));
         }
-        let product: Option<(Uuid, String, String, f64, Option<String>, Option<f64>, String)> =
-            sqlx::query_as(
-                "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability
-                 FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
-            )
-            .bind(&item.product_id)
-            .fetch_optional(&mut *tx)
-            .await?;
+        type ProductPick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, i32, i32, bool, bool);
+        let product: Option<ProductPick> = sqlx::query_as(
+            "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
+                    wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty,
+                    wholesale_min_qty, visible_to_half, visible_to_wholesale
+             FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
+        )
+        .bind(&item.product_id)
+        .fetch_optional(&mut *tx)
+        .await?;
 
-        let (id, name_ar, name_en, price, discount_type, discount_value, availability) =
-            product.ok_or_else(|| AppError::validation_error("A product in the cart was not found"))?;
+        let (
+            id,
+            name_ar,
+            name_en,
+            price,
+            discount_type,
+            discount_value,
+            availability,
+            wholesale_price,
+            half_wholesale_price,
+            half_from,
+            wholesale_from,
+            visible_to_half,
+            visible_to_wholesale,
+        ) = product.ok_or_else(|| AppError::validation_error("A product in the cart was not found"))?;
+
+        // A product can be hidden from the half or the wholesale tier.
+        let allowed = match tier.as_str() {
+            "half" => visible_to_half,
+            "wholesale" => visible_to_wholesale,
+            _ => true,
+        };
+        if !allowed {
+            return Err(AppError::validation_error(&format!(
+                "{name_en} is not available for your account"
+            )));
+        }
 
         if availability == "soldout" {
             return Err(AppError::validation_error(&format!(
@@ -173,10 +195,24 @@ async fn create_order(
             )));
         }
 
-        let unit = match (discount_type.as_deref(), discount_value) {
+        let retail_unit = match (discount_type.as_deref(), discount_value) {
             (Some("percent"), Some(value)) => price * (1.0 - value / 100.0),
             (Some(_), Some(value)) => (price - value).max(0.0),
             _ => price,
+        };
+        // The admin sets a quantity range per product for each tier.
+        // From wholesale_min_qty the wholesale price applies, before it the half price.
+        let unit = match tier.as_str() {
+            "retail" => retail_unit,
+            _ => {
+                if item.qty >= wholesale_from {
+                    wholesale_price.or(half_wholesale_price).unwrap_or(retail_unit)
+                } else if item.qty >= half_from {
+                    half_wholesale_price.or(wholesale_price).unwrap_or(retail_unit)
+                } else {
+                    retail_unit
+                }
+            }
         };
         let pct = if price > 0.0 {
             ((1.0 - unit / price) * 100.0).round() as i32
@@ -232,6 +268,28 @@ async fn create_order(
         .await?;
     }
 
+    crate::v1_notifications::push(
+        &mut *tx,
+        "order",
+        "طلب جديد",
+        "New order",
+        &format!("{} · {}", body.name.trim(), order_no),
+        &format!("{} · {}", body.name.trim(), order_no),
+        &format!("/admin/orders/{}", order_no),
+    )
+    .await?;
+
+    crate::v1_notifications::log(
+        &mut *tx,
+        body.name.trim(),
+        "order",
+        "أنشأ طلباً",
+        "Placed an order",
+        &order_no,
+        &order_no,
+    )
+    .await?;
+
     tx.commit().await?;
 
     let orders = load_orders(&state, None).await?;
@@ -248,7 +306,7 @@ async fn update_status(
     Path(no): Path<String>,
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
-    crate::auth::current_admin(&state, &headers).await?;
+    let admin = crate::auth::current_admin(&state, &headers).await?;
     const ALLOWED: [&str; 6] = ["new", "confirmed", "preparing", "ready", "completed", "cancelled"];
     if !ALLOWED.contains(&body.status.as_str()) {
         return Err(AppError::validation_error("Unknown order status"));
@@ -264,6 +322,19 @@ async fn update_status(
     if affected == 0 {
         return Err(AppError::not_found("Order not found"));
     }
+
+    let mut conn = pool.acquire().await?;
+    crate::v1_notifications::log(
+        &mut conn,
+        &admin.email,
+        "order",
+        "غيّر حالة الطلب",
+        "Changed order status",
+        &no,
+        &no,
+    )
+    .await?;
+    drop(conn);
 
     let orders = load_orders(&state, None).await?;
     orders
@@ -326,12 +397,6 @@ pub async fn load_orders(state: &AppState, user: Option<Uuid>) -> Result<Vec<Ord
             payment_currency: "USD".to_string(),
             payment_method: "cod".to_string(),
             total_usd: row.total_usd,
-            timeline: vec![TimelineDto {
-                id: format!("{}-created", row.id),
-                at: created_at.clone(),
-                label: Localized { ar: "تم إنشاء الطلب".into(), en: "Order created".into() },
-                actor: Localized { ar: "المتجر".into(), en: "Store".into() },
-            }],
             created_at,
         });
     }

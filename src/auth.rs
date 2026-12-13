@@ -18,6 +18,8 @@ pub struct UserRow {
     pub phone: String,
     pub role: String,
     pub is_active: bool,
+    /// retail, half or wholesale. The admin grants wholesale access.
+    pub price_tier: String,
 }
 
 /// Read the session token from the Cookie header.
@@ -58,7 +60,7 @@ pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Result<UserR
     let token = session_token(headers).ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
     let pool = state.db()?;
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT u.id, u.email, u.full_name, u.phone, u.role, u.is_active
+        "SELECT u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token = $1 AND s.expires_at > now() AND u.is_active = TRUE",
     )
@@ -76,7 +78,7 @@ pub async fn optional_user(state: &AppState, headers: &HeaderMap) -> Result<Opti
     };
     let pool = state.db()?;
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT u.id, u.email, u.full_name, u.phone, u.role, u.is_active
+        "SELECT u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token = $1 AND s.expires_at > now() AND u.is_active = TRUE",
     )
