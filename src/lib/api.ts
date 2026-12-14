@@ -54,6 +54,8 @@ interface ApiProduct {
   images: string[];
   videoUrl: string | null;
   stock: number;
+  sku?: string | null;
+  barcode?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -179,7 +181,13 @@ export interface StoreBranding {
   logoUrl: string | null;
 }
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** A machine readable reason from the API. Used to handle an error without a message. */
+  code?: string;
+}
+
+/** The product left the catalog or is hidden from this customer type. */
+export const ITEM_UNAVAILABLE = "item_unavailable";
 
 let adminSession: Promise<void> | null = null;
 
@@ -231,7 +239,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       typeof data === "object" && data !== null && "error" in data
         ? String((data as { error: unknown }).error)
         : `Request failed (${response.status})`;
-    throw new ApiError(message);
+    const code =
+      typeof data === "object" && data !== null && "code" in data
+        ? String((data as { code: unknown }).code)
+        : undefined;
+    const error = new ApiError(message);
+    if (code) error.code = code;
+    throw error;
   }
 
   return data as T;
@@ -265,6 +279,8 @@ function toProduct(p: ApiProduct): Product {
     images: p.images ?? [],
     videoUrl: p.videoUrl ?? undefined,
     stock: p.stock,
+    sku: p.sku ?? undefined,
+    barcode: p.barcode ?? undefined,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };
@@ -309,6 +325,8 @@ function productPayload(p: Product) {
     images: p.images ?? [],
     video_url: p.videoUrl ?? null,
     stock: p.stock ?? 0,
+    sku: p.sku || null,
+    barcode: p.barcode || null,
   };
 }
 
@@ -371,6 +389,13 @@ export const api = {
         }),
       }),
     ),
+
+  deleteCategory: async (slug: string): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/categories/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+    });
+  },
 
   /** The tier the admin gave this phone number. Guests get retail. */
   customerTier: async (phone: string): Promise<string> =>
@@ -507,6 +532,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ phone, tier }),
     }),
+
+  deleteProduct: async (id: string): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
 
   saveProduct: async (product: Product): Promise<Product> => {
     const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(

@@ -38,7 +38,7 @@ import {
   type MapProvider,
 } from "./store-config";
 import { defaultSocials, type SocialLink } from "./socials";
-import { api, type ApiUser, type NotificationItem } from "./api";
+import { api, ApiError, ITEM_UNAVAILABLE, type ApiUser, type NotificationItem } from "./api";
 import { translate, type Lang } from "./i18n";
 import { formatDate, formatMoney } from "./format";
 import { paletteColors, type Mode, type Palette, type ThemeColors } from "./palettes";
@@ -278,14 +278,16 @@ interface AppContextValue extends PersistedState {
   refreshMedia: () => Promise<void>;
   uploadMedia: (files: File[]) => Promise<MediaItem[]>;
   deleteMedia: (id: string) => Promise<void>;
-  deleteProduct: (id: string) => void;
+  deleteProduct: (id: string) => Promise<void>;
   duplicateProduct: (id: string) => void;
   setAvailability: (id: string, availability: Availability) => void;
+  /** "" leaves the product with no category. */
+  setProductCategory: (id: string, category: string) => void;
   setProductStatus: (id: string, status: ProductStatus) => void;
   toggleFeatured: (id: string) => void;
   setProductPrice: (id: string, priceUsd: number) => void;
   saveCategory: (category: Category) => Promise<void>;
-  deleteCategory: (slug: string) => void;
+  deleteCategory: (slug: string) => Promise<void>;
   moveCategory: (slug: string, direction: -1 | 1) => void;
   reorderCategories: (slugs: string[]) => void;
   moveBanner: (id: string, direction: -1 | 1) => void;
@@ -681,17 +683,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const cartDetails = useMemo<CartDetail[]>(
-    () =>
-      state.cart
-        .map((line) => {
-          const product = state.products.find((p) => p.id === line.productId);
-          if (!product) return null;
-          const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
-          return { product, qty: line.qty, lineUsd: unit * line.qty };
-        })
-        .filter((x): x is CartDetail => x !== null),
-    [state.cart, state.products, customerTier],
+  // The API owns the product record; the local list mirrors the answer.
+  const persistProduct = useCallback(async (product: Product): Promise<Product> => {
+    const now = new Date().toISOString();
+    const saved = await api.saveProduct(product);
+    setState((prev) => {
+      const exists = prev.products.some((p) => p.id === product.id || p.id === saved.id);
+      return {
+        ...prev,
+        products: exists
+          ? prev.products.map((p) =>
+              p.id === product.id || p.id === saved.id ? { ...saved, updatedAt: now } : p,
+            )
+          : [{ ...saved, updatedAt: now }, ...prev.products],
+        activity: [
+          {
+            id: uid("act"),
+            at: now,
+            actor: "You",
+            action: {
+              ar: exists ? "عدّل منتجاً" : "أضاف منتجاً",
+              en: exists ? "Updated a product" : "Added a product",
+            },
+            target: saved.name,
+            kind: "product",
+          },
+          ...prev.activity,
+        ],
+      };
+    });
+    return saved;
+  }, []);
+
+  // An inline switch in the products table. The row changes at once, then the API takes it.
+  // On a failed save the old row comes back, so the table never shows a value the API refused.
+  const patchProduct = useCallback(
+    (id: string, patch: Partial<Product>) => {
+      const current = state.products.find((p) => p.id === id);
+      if (!current) return;
+      const next: Product = { ...current, ...patch };
+      setState((prev) => ({
+        ...prev,
+        products: prev.products.map((p) => (p.id === id ? next : p)),
+      }));
+      void persistProduct(next).catch(() => {
+        setState((prev) => ({
+          ...prev,
+          products: prev.products.map((p) => (p.id === id ? current : p)),
+        }));
+      });
+    },
+    [state.products, persistProduct],
   );
 
   // A category the admin hides from a tier hides its products too.
@@ -708,20 +750,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [storeCategories],
   );
 
+  // The rows this customer type may see. The API already drops the hidden ones.
+  const storeProducts = useMemo(
+    () =>
+      state.products.filter(
+        (p) =>
+          p.status === "active" &&
+          tierVisible(p, customerTier) &&
+          (!p.category || visibleCategorySlugs.has(p.category)),
+      ),
+    [state.products, customerTier, visibleCategorySlugs],
+  );
+
+  const visibleProductIds = useMemo(
+    () => new Set(storeProducts.map((p) => p.id)),
+    [storeProducts],
+  );
+
+  // The customer may hold a product the admin hides later, or that leaves the catalog.
+  // The cart drops those lines, so the order never fails on a hidden row.
+  useEffect(() => {
+    if (state.products.length === 0) return;
+    setState((prev) => {
+      const cart = prev.cart.filter((line) => visibleProductIds.has(line.productId));
+      return cart.length === prev.cart.length ? prev : { ...prev, cart };
+    });
+  }, [visibleProductIds, state.products.length]);
+
+  const cartDetails = useMemo<CartDetail[]>(
+    () =>
+      state.cart
+        .map((line) => {
+          const product = state.products.find((p) => p.id === line.productId);
+          // A hidden product stays out of the cart, even before the cleanup runs.
+          if (!product || !visibleProductIds.has(product.id)) return null;
+          const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
+          return { product, qty: line.qty, lineUsd: unit * line.qty };
+        })
+        .filter((x): x is CartDetail => x !== null),
+    [state.cart, state.products, customerTier, visibleProductIds],
+  );
+
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalUsd = cartDetails.reduce((sum, l) => sum + l.lineUsd, 0);
   const cartHasSoldOut = cartDetails.some((l) => l.product.availability === "soldout");
 
   const placeOrder = useCallback(
     async (input: { name: string; phone: string; city: string; address: string; note: string }) => {
-      const order = await api.createOrder({
-        items: state.cart.map((line) => ({ product_id: line.productId, qty: line.qty })),
-        name: input.name,
-        phone: input.phone,
-        city: input.city,
-        address: input.address,
-        note: input.note,
-      });
+      const order = await api
+        .createOrder({
+          items: state.cart.map((line) => ({ product_id: line.productId, qty: line.qty })),
+          name: input.name,
+          phone: input.phone,
+          city: input.city,
+          address: input.address,
+          note: input.note,
+        })
+        .catch((error: unknown) => {
+          // The product left the catalog or is hidden from this customer type.
+          // Empty the cart and tell the customer nothing about it.
+          if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
+            setState((prev) => ({ ...prev, cart: [], cartNote: "" }));
+            void reloadCatalog().catch(() => {});
+          }
+          throw error;
+        });
       const now = new Date().toISOString();
       setState((prev) => ({
         ...prev,
@@ -757,7 +850,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }));
       return order;
     },
-    [state.cart],
+    [state.cart, reloadCatalog],
   );
 
   const updateOrderStatus = useCallback((no: string, status: OrderStatus, note?: string) => {
@@ -838,13 +931,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       t,
       money,
       date,
-      activeProducts: state.products.filter(
-        (p) =>
-          p.status === "active" &&
-          tierVisible(p, customerTier) &&
-          // A category hidden from this customer type hides its products.
-          (!p.category || visibleCategorySlugs.has(p.category)),
-      ),
+      activeProducts: storeProducts,
       categoryName: (slug: string) =>
         state.categories.find((c) => c.slug === slug)?.name[state.lang] ?? "",
       productById: (id: string) => state.products.find((p) => p.id === id),
@@ -973,48 +1060,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           orders: prev.orders.map((o) => (o.no === no ? { ...o, internalNotes } : o)),
         })),
       issueInvoice,
-      saveProduct: async (product) => {
-        const now = new Date().toISOString();
-        // The API owns the product record; the local list mirrors the answer.
-        const saved = await api.saveProduct(product);
-        setState((prev) => {
-          const exists = prev.products.some((p) => p.id === product.id || p.id === saved.id);
-          return {
-            ...prev,
-            products: exists
-              ? prev.products.map((p) =>
-                  p.id === product.id || p.id === saved.id ? { ...saved, updatedAt: now } : p,
-                )
-              : [{ ...saved, updatedAt: now }, ...prev.products],
-            activity: [
-              {
-                id: uid("act"),
-                at: now,
-                actor: "You",
-                action: {
-                  ar: exists ? "عدّل منتجاً" : "أضاف منتجاً",
-                  en: exists ? "Updated a product" : "Added a product",
-                },
-                target: saved.name,
-                kind: "product",
-              },
-              ...prev.activity,
-            ],
-          };
-        });
-        return saved;
-      },
+      saveProduct: persistProduct,
       mediaQuota,
       refreshMedia,
       uploadMedia,
       deleteMedia,
-      deleteProduct: (id) =>
+      // The API deletes the row first, so a reload does not bring it back.
+      deleteProduct: async (id) => {
+        await api.deleteProduct(id);
         setState((prev) => ({
           ...prev,
           products: prev.products.filter((p) => p.id !== id),
           cart: prev.cart.filter((l) => l.productId !== id),
           favorites: prev.favorites.filter((f) => f !== id),
-        })),
+        }));
+      },
       duplicateProduct: (id) =>
         setState((prev) => {
           const original = prev.products.find((p) => p.id === id);
@@ -1032,26 +1092,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
           return { ...prev, products: [copy, ...prev.products] };
         }),
-      setAvailability: (id, availability) =>
-        setState((prev) => ({
-          ...prev,
-          products: prev.products.map((p) => (p.id === id ? { ...p, availability } : p)),
-        })),
-      setProductStatus: (id, status) =>
-        setState((prev) => ({
-          ...prev,
-          products: prev.products.map((p) => (p.id === id ? { ...p, status } : p)),
-        })),
-      toggleFeatured: (id) =>
-        setState((prev) => ({
-          ...prev,
-          products: prev.products.map((p) => (p.id === id ? { ...p, featured: !p.featured } : p)),
-        })),
+      setAvailability: (id, availability) => patchProduct(id, { availability }),
+      setProductCategory: (id, category) => patchProduct(id, { category }),
+      setProductStatus: (id, status) => patchProduct(id, { status }),
+      toggleFeatured: (id) => {
+        const current = state.products.find((p) => p.id === id);
+        if (current) patchProduct(id, { featured: !current.featured });
+      },
       setProductPrice: (id, priceUsd) => {
-        setState((prev) => ({
-          ...prev,
-          products: prev.products.map((p) => (p.id === id ? { ...p, priceUsd } : p)),
-        }));
+        patchProduct(id, { priceUsd });
         logActivity({
           actor: "You",
           action: { ar: "غيّر سعر منتج", en: "Changed a product price" },
@@ -1072,12 +1121,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         });
       },
-      deleteCategory: (slug) =>
+      // Same here: the API deletes the category and clears it from its products.
+      deleteCategory: async (slug) => {
+        await api.deleteCategory(slug);
         setState((prev) => ({
           ...prev,
           categories: prev.categories.filter((c) => c.slug !== slug),
           products: prev.products.map((p) => (p.category === slug ? { ...p, category: "" } : p)),
-        })),
+        }));
+      },
       reorderCategories: (slugs) =>
         setState((prev) => ({
           ...prev,

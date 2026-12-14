@@ -3,6 +3,7 @@ import { Check, ChevronLeft, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
+import { ApiError, ITEM_UNAVAILABLE } from "@/lib/api";
 import { finalUsd } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { EmptyState, Field, Skeleton, useSimulatedLoad } from "@/components/kit";
@@ -134,7 +135,11 @@ function CheckoutPage() {
           role="alert"
           className="mt-4 rounded-2xl bg-danger-soft p-3 text-sm font-bold text-danger"
         >
-          {!app.canOrder ? t("checkout.paused") : t("checkout.blockedSoldOut")}
+          {!app.canOrder
+            ? t("checkout.paused")
+            : app.cartDetails.length === 0
+              ? t("cart.emptyTitle")
+              : t("checkout.blockedSoldOut")}
         </div>
       )}
 
@@ -386,6 +391,11 @@ function CheckoutPage() {
                   });
                 })
                 .catch((error: unknown) => {
+                  // The product left the catalog: the cart is empty now, so show no message.
+                  if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
+                    void navigate({ to: "/cart" });
+                    return;
+                  }
                   toast.error(error instanceof Error ? error.message : "Order failed");
                 })
                 .finally(() => setPlacing(false));

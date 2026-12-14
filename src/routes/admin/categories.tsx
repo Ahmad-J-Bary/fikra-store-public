@@ -187,9 +187,17 @@ function CategoriesPage() {
         confirmLabel={t("common.delete")}
         destructive
         onConfirm={() => {
-          if (deleting) app.deleteCategory(deleting.slug);
-          if (deleting && panel?.slug === deleting.slug) setPanel(null);
-          toast.success(t("common.done"));
+          if (!deleting) return;
+          const slug = deleting.slug;
+          app
+            .deleteCategory(slug)
+            .then(() => {
+              if (panel?.slug === slug) setPanel(null);
+              toast.success(t("common.done"));
+            })
+            .catch((error: unknown) =>
+              toast.error(error instanceof Error ? error.message : t("common.error")),
+            );
         }}
       />
     </AdminPage>

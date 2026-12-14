@@ -213,7 +213,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     const next: Partial<Record<keyof FormState, string>> = {};
     if (!form.name.trim()) next.name = t("checkout.requiredField");
     if (!form.category) next.category = t("checkout.requiredField");
-    if (!form.barcode.trim()) next.barcode = t("checkout.requiredField");
     if (num(form.price) <= 0) next.price = t("checkout.requiredField");
     if (form.discountOn && num(form.discountValue) >= num(form.price))
       next.discountValue = t("editor.discountError");
@@ -559,9 +558,8 @@ export function ProductEditor({ initial }: { initial?: Product }) {
                 <Field
                   label={t("editor.barcode")}
                   htmlFor="product-barcode"
-                  required
                   error={errors.barcode}
-                  hint={t("editor.barcodeHint")}
+                  hint={t("editor.barcodeOptional")}
                 >
                   <Input
                     id="product-barcode"
@@ -570,13 +568,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
                     onChange={(event) => {
                       patch({ barcode: event.target.value });
                       if (errors.barcode) setErrors((prev) => ({ ...prev, barcode: undefined }));
-                    }}
-                    onBlur={() => {
-                      if (!form.barcode.trim())
-                        setErrors((prev) => ({
-                          ...prev,
-                          barcode: t("checkout.requiredField"),
-                        }));
                     }}
                     className="ltr-iso h-11"
                     placeholder="6130000000000"
@@ -1160,10 +1151,22 @@ export function ProductEditor({ initial }: { initial?: Product }) {
         destructive
         requireText={form.name.trim()}
         onConfirm={() => {
-          if (initial) app.deleteProduct(initial.id);
-          setDirty(false);
-          toast.success(t("common.done"));
-          void navigate({ to: "/admin/products" });
+          const id = initial?.id;
+          const done = () => {
+            setDirty(false);
+            toast.success(t("common.done"));
+            void navigate({ to: "/admin/products" });
+          };
+          if (!id) {
+            done();
+            return;
+          }
+          app
+            .deleteProduct(id)
+            .then(done)
+            .catch((error: unknown) =>
+              toast.error(error instanceof Error ? error.message : t("editor.uploadFailed")),
+            );
         }}
       />
 

@@ -494,7 +494,6 @@ export function ProductPanel({
     const next: Partial<Record<keyof FormState, string>> = {};
     if (!form.name.trim()) next.name = t("checkout.requiredField");
     if (!form.category) next.category = t("checkout.requiredField");
-    if (!form.barcode.trim()) next.barcode = t("checkout.requiredField");
     if (num(form.price) <= 0) next.price = t("checkout.requiredField");
     if (form.discountOn && num(form.discountValue) >= num(form.price))
       next.discountValue = t("editor.discountError");
@@ -636,14 +635,14 @@ export function ProductPanel({
             </button>
           </div>
 
-          <TabsList className="mt-2 grid w-full grid-cols-3 gap-1 rounded-lg bg-surface p-1">
+          <TabsList className="mt-2.5 grid h-auto w-full grid-cols-3 items-stretch gap-0.5 rounded-2xl border border-border bg-surface p-1 md:mt-2 md:rounded-xl">
             {tabs.map((item) => (
               <TabsTrigger
                 key={item.key}
                 value={item.key}
-                className="h-11 gap-1.5 rounded-lg px-1.5 text-[11px] font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card md:h-8"
+                className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-[11px] font-extrabold text-muted-foreground hover:bg-surface-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card data-[state=active]:hover:bg-primary md:h-8 md:rounded-lg md:text-[11px]"
               >
-                <item.Icon className="size-3.5 shrink-0" aria-hidden />
+                <item.Icon className="size-4 shrink-0 md:size-3.5" aria-hidden />
                 <span className="truncate">{item.label}</span>
               </TabsTrigger>
             ))}
@@ -680,8 +679,8 @@ export function ProductPanel({
                 <Field
                   label={t("editor.barcode")}
                   htmlFor="panel-barcode"
-                  required
                   error={errors.barcode}
+                  hint={t("editor.barcodeOptional")}
                 >
                   <Input
                     id="panel-barcode"

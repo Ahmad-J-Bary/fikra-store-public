@@ -76,6 +76,9 @@ type ColKey =
 type TierFilter =
   "all" | "hasHalf" | "hasWholesale" | "noHalf" | "noWholesale" | "hiddenHalf" | "hiddenWholesale";
 
+/** A product may have no category. Radix Select needs a real value for that row. */
+const NO_CATEGORY = "__none__";
+
 const TIER_FILTERS: { value: TierFilter; key: string }[] = [
   { value: "all", key: "adminProducts.tierAll" },
   { value: "hasHalf", key: "adminProducts.tierHalf" },
@@ -386,13 +389,12 @@ function BulkBar({
         </Select>
         <Select
           onValueChange={(value) => {
-            app.saveCategory({
-              slug: value,
-              name: { ar: value, en: value },
-              active: true,
-              order: 99,
+            const slug = value === NO_CATEGORY ? "" : value;
+            snapshot();
+            selected.forEach((id) => app.setProductCategory(id, slug));
+            toast.success(t("adminProducts.bulkDone"), {
+              action: { label: t("common.undo"), onClick: restore },
             });
-            toast.info(t("adminProducts.bulkCategory"));
             onDone();
           }}
         >
@@ -403,6 +405,7 @@ function BulkBar({
             <SelectValue placeholder={t("adminProducts.bulkCategory")} />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={NO_CATEGORY}>{t("adminProducts.noCategory")}</SelectItem>
             {app.categories.map((category) => (
               <SelectItem key={category.slug} value={category.slug}>
                 {category.name[app.lang]}
@@ -449,12 +452,13 @@ function BulkBar({
         <button
           type="button"
           onClick={() => {
-            snapshot();
-            selected.forEach((id) => app.deleteProduct(id));
-            toast.success(t("adminProducts.bulkDone"), {
-              action: { label: t("common.undo"), onClick: restore },
-            });
+            const ids = [...selected];
             onDone();
+            void Promise.all(ids.map((id) => app.deleteProduct(id)))
+              .then(() => toast.success(t("adminProducts.bulkDone")))
+              .catch((error: unknown) =>
+                toast.error(error instanceof Error ? error.message : t("common.error")),
+              );
           }}
           className="min-h-9 rounded-lg bg-danger px-2.5 text-[11px] font-bold text-on-danger hover:opacity-90"
         >
@@ -706,7 +710,8 @@ function AdminProducts() {
           return (
             product.name[app.lang].toLowerCase().includes(needle) ||
             product.name.ar.includes(needle) ||
-            (product.sku ?? "").toLowerCase().includes(needle)
+            (product.sku ?? "").toLowerCase().includes(needle) ||
+            (product.barcode ?? "").toLowerCase().includes(needle)
           );
         }),
     [app.products, app.lang, availability, categoryFilter, tierFilter, q, status],
@@ -917,6 +922,8 @@ function AdminProducts() {
       <div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:items-stretch">
         {panelOpen && (
           <ProductPanel
+            // A new key starts a clean panel for each product, a new product, or a copy.
+            key={`${panelProduct?.id ?? "new"}:${panelDuplicate ? "copy" : "edit"}`}
             product={panelProduct}
             duplicate={panelDuplicate}
             onClose={() => {
@@ -1190,8 +1197,36 @@ function AdminProducts() {
                           </td>
                         )}
                         {cols.category && (
-                          <td className="px-2 text-xs text-muted-foreground">
-                            {app.categoryName(product.category)}
+                          <td className="px-2">
+                            <Select
+                              value={product.category || NO_CATEGORY}
+                              onValueChange={(value) => {
+                                app.setProductCategory(
+                                  product.id,
+                                  value === NO_CATEGORY ? "" : value,
+                                );
+                                toast.success(t("common.done"));
+                              }}
+                            >
+                              <div className="mx-auto w-32">
+                                <SelectTrigger
+                                  className="h-8 w-full text-[11px]"
+                                  aria-label={t("adminProducts.categoryInline")}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </div>
+                              <SelectContent>
+                                <SelectItem value={NO_CATEGORY}>
+                                  {t("adminProducts.noCategory")}
+                                </SelectItem>
+                                {app.categories.map((category) => (
+                                  <SelectItem key={category.slug} value={category.slug}>
+                                    {category.name[app.lang]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </td>
                         )}
                         {cols.price && (
@@ -1455,13 +1490,14 @@ function AdminProducts() {
             confirmLabel={t("common.delete")}
             destructive
             onConfirm={() => {
-              if (deleting) {
-                snapshot();
-                app.deleteProduct(deleting.id);
-                toast.success(t("common.done"), {
-                  action: { label: t("common.undo"), onClick: restore },
-                });
-              }
+              if (!deleting) return;
+              const id = deleting.id;
+              app
+                .deleteProduct(id)
+                .then(() => toast.success(t("common.done")))
+                .catch((error: unknown) =>
+                  toast.error(error instanceof Error ? error.message : t("common.error")),
+                );
             }}
           />
         </div>
