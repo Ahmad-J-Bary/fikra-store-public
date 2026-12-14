@@ -1,9 +1,9 @@
-use crate::auth::current_admin;
+use crate::auth::{current_admin, optional_user};
 use crate::errors::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -37,6 +37,7 @@ pub struct ProductDto {
     pub half_wholesale_price_usd: Option<f64>,
     pub half_wholesale_min_qty: i32,
     pub wholesale_min_qty: i32,
+    pub visible_to_retail: bool,
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
     pub discount: Option<DiscountDto>,
@@ -69,6 +70,7 @@ struct ProductRow {
     half_wholesale_price_usd: Option<f64>,
     half_wholesale_min_qty: i32,
     wholesale_min_qty: i32,
+    visible_to_retail: bool,
     visible_to_half: bool,
     visible_to_wholesale: bool,
     discount_type: Option<String>,
@@ -86,7 +88,10 @@ struct ProductRow {
     updated_at: DateTime<Utc>,
 }
 
-const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
+const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
+
+/// Same column list, qualified for queries that join the categories table.
+const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.half_wholesale_min_qty, p.wholesale_min_qty, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.video_url, p.stock, p.created_at, p.updated_at";
 
 impl From<ProductRow> for ProductDto {
     fn from(row: ProductRow) -> Self {
@@ -102,6 +107,7 @@ impl From<ProductRow> for ProductDto {
             half_wholesale_price_usd: row.half_wholesale_price_usd,
             half_wholesale_min_qty: row.half_wholesale_min_qty,
             wholesale_min_qty: row.wholesale_min_qty,
+            visible_to_retail: row.visible_to_retail,
             visible_to_half: row.visible_to_half,
             visible_to_wholesale: row.visible_to_wholesale,
             discount: match (row.discount_type, row.discount_value) {
@@ -133,14 +139,114 @@ pub struct ProductQuery {
     pub search: Option<String>,
     pub featured: Option<bool>,
     pub include_drafts: Option<bool>,
+    /// retail, half or wholesale. Used for guests; a signed-in user keeps the tier the admin set.
+    pub tier: Option<String>,
+    /// The customer phone. The API looks up the type the admin set for it.
+    pub phone: Option<String>,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CategoryDto {
     pub slug: String,
     pub name: Localized,
     pub active: bool,
     pub order: i32,
+    pub image: String,
+    pub visible_to_retail: bool,
+    pub visible_to_half: bool,
+    pub visible_to_wholesale: bool,
+}
+
+#[derive(FromRow)]
+struct CategoryRow {
+    slug: String,
+    name_ar: String,
+    name_en: String,
+    sort_order: i32,
+    active: bool,
+    image_url: String,
+    visible_to_retail: bool,
+    visible_to_half: bool,
+    visible_to_wholesale: bool,
+}
+
+const CATEGORY_COLUMNS: &str =
+    "slug, name_ar, name_en, sort_order, active, image_url, visible_to_retail, visible_to_half, visible_to_wholesale";
+
+impl From<CategoryRow> for CategoryDto {
+    fn from(row: CategoryRow) -> Self {
+        Self {
+            slug: row.slug,
+            name: Localized { ar: row.name_ar, en: row.name_en },
+            active: row.active,
+            order: row.sort_order,
+            image: row.image_url,
+            visible_to_retail: row.visible_to_retail,
+            visible_to_half: row.visible_to_half,
+            visible_to_wholesale: row.visible_to_wholesale,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub struct CategoryQuery {
+    pub tier: Option<String>,
+    pub phone: Option<String>,
+    pub include_hidden: Option<bool>,
+}
+
+fn known_tier(tier: Option<&str>) -> String {
+    match tier.unwrap_or("retail") {
+        "half" => "half".to_string(),
+        "wholesale" => "wholesale".to_string(),
+        _ => "retail".to_string(),
+    }
+}
+
+/// The customer type this request is filtered by. `None` means no filter (admin).
+async fn requested_tier(
+    state: &AppState,
+    user: Option<&crate::auth::UserRow>,
+    phone: Option<&str>,
+    tier: Option<&str>,
+) -> Result<Option<String>, AppError> {
+    match user {
+        Some(row) if row.role == "admin" => Ok(None),
+        Some(row) => Ok(Some(row.price_tier.clone())),
+        None => match phone.map(str::trim).filter(|value| !value.is_empty()) {
+            // The server decides, so a visitor cannot pick a cheaper type for themselves.
+            Some(phone) => Ok(Some(crate::v1_customers::tier_for_phone(state, phone).await?)),
+            None => Ok(Some(known_tier(tier))),
+        },
+    }
+}
+
+/// Product column that holds the switch of this tier.
+fn product_tier_column(tier: &str) -> &'static str {
+    match tier {
+        "half" => "p.visible_to_half",
+        "wholesale" => "p.visible_to_wholesale",
+        _ => "p.visible_to_retail",
+    }
+}
+
+/// Category column that holds the switch of this tier. Qualified for product joins.
+fn category_tier_column(tier: &str) -> &'static str {
+    match tier {
+        "half" => "c.visible_to_half",
+        "wholesale" => "c.visible_to_wholesale",
+        _ => "c.visible_to_retail",
+    }
+}
+
+/// Same switch, unqualified, for queries on the categories table alone.
+fn category_own_column(tier: &str) -> &'static str {
+    match tier {
+        "half" => "visible_to_half",
+        "wholesale" => "visible_to_wholesale",
+        _ => "visible_to_retail",
+    }
 }
 
 #[derive(Deserialize)]
@@ -157,6 +263,8 @@ pub struct SaveProductRequest {
     pub half_wholesale_min_qty: Option<i32>,
     #[serde(default)]
     pub wholesale_min_qty: Option<i32>,
+    #[serde(default)]
+    pub visible_to_retail: Option<bool>,
     #[serde(default)]
     pub visible_to_half: Option<bool>,
     #[serde(default)]
@@ -189,6 +297,24 @@ pub struct SaveProductRequest {
     pub is_new: Option<bool>,
 }
 
+#[derive(Deserialize)]
+pub struct SaveCategoryRequest {
+    pub name_ar: String,
+    pub name_en: String,
+    #[serde(default)]
+    pub active: Option<bool>,
+    #[serde(default)]
+    pub image: Option<String>,
+    #[serde(default)]
+    pub order: Option<i32>,
+    #[serde(default)]
+    pub visible_to_retail: Option<bool>,
+    #[serde(default)]
+    pub visible_to_half: Option<bool>,
+    #[serde(default)]
+    pub visible_to_wholesale: Option<bool>,
+}
+
 fn empty_string_as_none<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -205,22 +331,50 @@ pub fn router() -> Router<AppState> {
         .route("/", post(create_product))
 }
 
+/// Admin category screens: every category, with its visibility switches.
+pub fn admin_router() -> Router<AppState> {
+    Router::new()
+        .route("/", get(list_all_categories))
+        .route("/:slug", put(save_category))
+}
+
 async fn list_products(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<ProductQuery>,
 ) -> Result<Json<Vec<ProductDto>>, AppError> {
     let pool = state.db()?;
-    let sql = format!(
-        "SELECT {COLUMNS} FROM products
-         WHERE ($1::bool OR status = 'active')
-           AND ($2::text IS NULL OR category_slug = $2)
-           AND ($3::text IS NULL OR name_ar ILIKE '%' || $3 || '%' OR name_en ILIKE '%' || $3 || '%')
-           AND ($4::bool IS NULL OR featured = $4)
-         ORDER BY created_at DESC"
+    let user = optional_user(&state, &headers).await?;
+    let tier = requested_tier(
+        &state,
+        user.as_ref(),
+        query.phone.as_deref(),
+        query.tier.as_deref(),
+    )
+    .await?;
+    // The admin panel needs the draft rows; the storefront sees active rows only.
+    let all_rows = query.include_drafts.unwrap_or(false) || user.as_ref().is_some_and(|u| u.role == "admin");
+
+    let mut sql = format!(
+        "SELECT {COLUMNS_P} FROM products p
+         LEFT JOIN categories c ON c.slug = p.category_slug
+         WHERE ($1::bool OR p.status = 'active')
+           AND ($2::text IS NULL OR p.category_slug = $2)
+           AND ($3::text IS NULL OR p.name_ar ILIKE '%' || $3 || '%' OR p.name_en ILIKE '%' || $3 || '%')
+           AND ($4::bool IS NULL OR p.featured = $4)"
     );
+    if let Some(tier) = tier.as_deref() {
+        // A hidden category hides every product inside it.
+        sql.push_str(&format!(
+            " AND ({}) AND (c.slug IS NULL OR (c.active AND {}))",
+            product_tier_column(tier),
+            category_tier_column(tier)
+        ));
+    }
+    sql.push_str(" ORDER BY p.created_at DESC");
 
     let rows = sqlx::query_as::<_, ProductRow>(&sql)
-        .bind(query.include_drafts.unwrap_or(false))
+        .bind(all_rows)
         .bind(query.category.as_deref())
         .bind(query.search.as_deref())
         .bind(query.featured)
@@ -232,12 +386,34 @@ async fn list_products(
 
 async fn get_product(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id_or_slug): Path<String>,
+    Query(query): Query<ProductQuery>,
 ) -> Result<Json<ProductDto>, AppError> {
     let pool = state.db()?;
-    let sql = format!(
-        "SELECT {COLUMNS} FROM products WHERE slug = $1 OR id::text = $1 LIMIT 1"
+    let user = optional_user(&state, &headers).await?;
+    let tier = requested_tier(
+        &state,
+        user.as_ref(),
+        query.phone.as_deref(),
+        query.tier.as_deref(),
+    )
+    .await?;
+
+    let mut sql = format!(
+        "SELECT {COLUMNS_P} FROM products p
+         LEFT JOIN categories c ON c.slug = p.category_slug
+         WHERE (p.slug = $1 OR p.id::text = $1)"
     );
+    if let Some(tier) = tier.as_deref() {
+        sql.push_str(&format!(
+            " AND ({}) AND (c.slug IS NULL OR (c.active AND {}))",
+            product_tier_column(tier),
+            category_tier_column(tier)
+        ));
+    }
+    sql.push_str(" LIMIT 1");
+
     let row = sqlx::query_as::<_, ProductRow>(&sql)
         .bind(&id_or_slug)
         .fetch_optional(pool)
@@ -246,24 +422,103 @@ async fn get_product(
     Ok(Json(ProductDto::from(row)))
 }
 
-async fn list_categories(State(state): State<AppState>) -> Result<Json<Vec<CategoryDto>>, AppError> {
+async fn list_categories(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<CategoryQuery>,
+) -> Result<Json<Vec<CategoryDto>>, AppError> {
     let pool = state.db()?;
-    let rows: Vec<(String, String, String, i32)> = sqlx::query_as(
-        "SELECT slug, name_ar, name_en, sort_order FROM categories ORDER BY sort_order ASC",
-    )
+    let user = optional_user(&state, &headers).await?;
+    // Admin screens show every category, including the hidden ones.
+    let show_all = query.include_hidden.unwrap_or(false)
+        || user.as_ref().is_some_and(|row| row.role == "admin");
+    let tier = if show_all {
+        None
+    } else {
+        requested_tier(
+            &state,
+            user.as_ref(),
+            query.phone.as_deref(),
+            query.tier.as_deref(),
+        )
+        .await?
+    };
+
+    let rows = match tier {
+        None => {
+            // Admin screens show every category, including the hidden ones.
+            sqlx::query_as::<_, CategoryRow>(&format!(
+                "SELECT {CATEGORY_COLUMNS} FROM categories ORDER BY sort_order ASC"
+            ))
+            .fetch_all(pool)
+            .await?
+        }
+        Some(tier) => {
+            sqlx::query_as::<_, CategoryRow>(&format!(
+                "SELECT {CATEGORY_COLUMNS} FROM categories WHERE active AND {} ORDER BY sort_order ASC",
+                category_own_column(&tier)
+            ))
+            .fetch_all(pool)
+            .await?
+        }
+    };
+
+    Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
+}
+
+async fn list_all_categories(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<CategoryDto>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let rows = sqlx::query_as::<_, CategoryRow>(&format!(
+        "SELECT {CATEGORY_COLUMNS} FROM categories ORDER BY sort_order ASC"
+    ))
     .fetch_all(pool)
     .await?;
+    Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
+}
 
-    Ok(Json(
-        rows.into_iter()
-            .map(|(slug, name_ar, name_en, order)| CategoryDto {
-                slug,
-                name: Localized { ar: name_ar, en: name_en },
-                active: true,
-                order,
-            })
-            .collect(),
+async fn save_category(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Json(body): Json<SaveCategoryRequest>,
+) -> Result<Json<CategoryDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    if slug.trim().is_empty() {
+        return Err(AppError::validation_error("Category slug is required"));
+    }
+    if body.name_ar.trim().is_empty() || body.name_en.trim().is_empty() {
+        return Err(AppError::validation_error("Category name is required"));
+    }
+    let pool = state.db()?;
+    let row = sqlx::query_as::<_, CategoryRow>(&format!(
+        "INSERT INTO categories (slug, name_ar, name_en, sort_order, active, image_url,
+             visible_to_retail, visible_to_half, visible_to_wholesale)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (slug) DO UPDATE SET
+             name_ar = EXCLUDED.name_ar, name_en = EXCLUDED.name_en,
+             sort_order = EXCLUDED.sort_order, active = EXCLUDED.active,
+             image_url = EXCLUDED.image_url,
+             visible_to_retail = EXCLUDED.visible_to_retail,
+             visible_to_half = EXCLUDED.visible_to_half,
+             visible_to_wholesale = EXCLUDED.visible_to_wholesale
+         RETURNING {CATEGORY_COLUMNS}"
     ))
+    .bind(&slug)
+    .bind(&body.name_ar)
+    .bind(&body.name_en)
+    .bind(body.order.unwrap_or(0))
+    .bind(body.active.unwrap_or(true))
+    .bind(body.image.clone().unwrap_or_default())
+    .bind(body.visible_to_retail.unwrap_or(true))
+    .bind(body.visible_to_half.unwrap_or(true))
+    .bind(body.visible_to_wholesale.unwrap_or(true))
+    .fetch_one(pool)
+    .await?;
+    Ok(Json(CategoryDto::from(row)))
 }
 
 fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
@@ -352,8 +607,8 @@ async fn create_product(
         "INSERT INTO products (id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en,
             category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new,
             hues, image_url, images, video_url, stock, wholesale_price_usd, half_wholesale_price_usd,
-            half_wholesale_min_qty, wholesale_min_qty, visible_to_half, visible_to_wholesale)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)",
+            half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)",
     )
     .bind(id)
     .bind(&slug)
@@ -380,6 +635,7 @@ async fn create_product(
     .bind(body.half_wholesale_price_usd)
     .bind(body.half_wholesale_min_qty.unwrap_or(1))
     .bind(body.wholesale_min_qty.unwrap_or(10))
+    .bind(body.visible_to_retail.unwrap_or(true))
     .bind(body.visible_to_half.unwrap_or(true))
     .bind(body.visible_to_wholesale.unwrap_or(true))
     .execute(pool)
@@ -413,7 +669,8 @@ async fn update_product(
             is_new = COALESCE($15, is_new), hues = $16, image_url = $17,
             images = $18, video_url = $19, stock = $20, wholesale_price_usd = $21,
             half_wholesale_price_usd = $22, half_wholesale_min_qty = $23, wholesale_min_qty = $24,
-            visible_to_half = $25, visible_to_wholesale = $26, updated_at = now()
+            visible_to_retail = $25, visible_to_half = $26, visible_to_wholesale = $27,
+            updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -440,6 +697,7 @@ async fn update_product(
     .bind(body.half_wholesale_price_usd)
     .bind(body.half_wholesale_min_qty.unwrap_or(1))
     .bind(body.wholesale_min_qty.unwrap_or(10))
+    .bind(body.visible_to_retail.unwrap_or(true))
     .bind(body.visible_to_half.unwrap_or(true))
     .bind(body.visible_to_wholesale.unwrap_or(true))
     .execute(pool)

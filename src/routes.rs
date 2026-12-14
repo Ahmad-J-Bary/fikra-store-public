@@ -25,6 +25,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/admin", v1_admin::router())
         .nest("/v1/admin/orders", v1_orders::admin_router())
         .nest("/v1/admin/customers", crate::v1_customers::admin_router())
+        .nest("/v1/admin/categories", v1_products::admin_router())
         .nest("/v1/admin/media", v1_media::router())
         .nest("/v1/admin/settings", v1_settings::admin_router())
         .nest("/v1/admin/notifications", v1_notifications::router())

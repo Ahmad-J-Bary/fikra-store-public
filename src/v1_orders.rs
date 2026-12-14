@@ -150,11 +150,12 @@ async fn create_order(
         if item.qty < 1 {
             return Err(AppError::validation_error("Quantity must be at least 1"));
         }
-        type ProductPick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, i32, i32, bool, bool);
+        type ProductPick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, i32, i32, bool, bool, bool, String);
         let product: Option<ProductPick> = sqlx::query_as(
             "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
                     wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty,
-                    wholesale_min_qty, visible_to_half, visible_to_wholesale
+                    wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale,
+                    category_slug
              FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
         )
         .bind(&item.product_id)
@@ -173,20 +174,44 @@ async fn create_order(
             half_wholesale_price,
             half_from,
             wholesale_from,
+            visible_to_retail,
             visible_to_half,
             visible_to_wholesale,
+            category_slug,
         ) = product.ok_or_else(|| AppError::validation_error("A product in the cart was not found"))?;
 
-        // A product can be hidden from the half or the wholesale tier.
+        // A product can be hidden from any customer type.
         let allowed = match tier.as_str() {
             "half" => visible_to_half,
             "wholesale" => visible_to_wholesale,
-            _ => true,
+            _ => visible_to_retail,
         };
         if !allowed {
             return Err(AppError::validation_error(&format!(
                 "{name_en} is not available for your account"
             )));
+        }
+
+        // A hidden category hides its products from that customer type too.
+        let category: Option<(bool, bool, bool, bool)> = sqlx::query_as(
+            "SELECT active, visible_to_retail, visible_to_half, visible_to_wholesale
+             FROM categories WHERE slug = $1",
+        )
+        .bind(&category_slug)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some((active, cat_retail, cat_half, cat_wholesale)) = category {
+            let category_allowed = active
+                && match tier.as_str() {
+                    "half" => cat_half,
+                    "wholesale" => cat_wholesale,
+                    _ => cat_retail,
+                };
+            if !category_allowed {
+                return Err(AppError::validation_error(&format!(
+                    "{name_en} is not available for your account"
+                )));
+            }
         }
 
         if availability == "soldout" {
