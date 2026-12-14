@@ -50,6 +50,8 @@ pub struct ProductDto {
     pub images: Vec<String>,
     pub video_url: Option<String>,
     pub stock: i32,
+    pub sku: Option<String>,
+    pub barcode: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -84,14 +86,16 @@ struct ProductRow {
     images: Vec<String>,
     video_url: Option<String>,
     stock: i32,
+    sku: Option<String>,
+    barcode: Option<String>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
 
-const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, created_at, updated_at";
+const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, sku, barcode, created_at, updated_at";
 
 /// Same column list, qualified for queries that join the categories table.
-const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.half_wholesale_min_qty, p.wholesale_min_qty, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.video_url, p.stock, p.created_at, p.updated_at";
+const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.half_wholesale_min_qty, p.wholesale_min_qty, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.video_url, p.stock, p.sku, p.barcode, p.created_at, p.updated_at";
 
 impl From<ProductRow> for ProductDto {
     fn from(row: ProductRow) -> Self {
@@ -127,6 +131,8 @@ impl From<ProductRow> for ProductDto {
             },
             video_url: row.video_url,
             stock: row.stock,
+            sku: row.sku,
+            barcode: row.barcode,
             created_at: row.created_at.to_rfc3339(),
             updated_at: row.updated_at.to_rfc3339(),
         }
@@ -295,6 +301,12 @@ pub struct SaveProductRequest {
     pub featured: Option<bool>,
     #[serde(default)]
     pub is_new: Option<bool>,
+    /// Optional product code. An empty string is stored as NULL.
+    #[serde(default, deserialize_with = "empty_string_as_none")]
+    pub sku: Option<String>,
+    /// Optional barcode. An empty string is stored as NULL.
+    #[serde(default, deserialize_with = "empty_string_as_none")]
+    pub barcode: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -327,7 +339,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_products))
         .route("/categories", get(list_categories))
-        .route("/:id", get(get_product).put(update_product))
+        .route("/:id", get(get_product).put(update_product).delete(delete_product))
         .route("/", post(create_product))
 }
 
@@ -335,7 +347,7 @@ pub fn router() -> Router<AppState> {
 pub fn admin_router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_all_categories))
-        .route("/:slug", put(save_category))
+        .route("/:slug", put(save_category).delete(delete_category))
 }
 
 async fn list_products(
@@ -480,6 +492,34 @@ async fn list_all_categories(
     Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
 }
 
+/// Deletes a category. Its products stay in the store but lose their category.
+async fn delete_category(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+) -> Result<Json<CategoryDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let row = sqlx::query_as::<_, CategoryRow>(&format!(
+        "SELECT {CATEGORY_COLUMNS} FROM categories WHERE slug = $1"
+    ))
+    .bind(&slug)
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| AppError::not_found("Category not found"))?;
+
+    sqlx::query("UPDATE products SET category_slug = '' WHERE category_slug = $1")
+        .bind(&slug)
+        .execute(pool)
+        .await?;
+    sqlx::query("DELETE FROM categories WHERE slug = $1")
+        .bind(&slug)
+        .execute(pool)
+        .await?;
+
+    Ok(Json(CategoryDto::from(row)))
+}
+
 async fn save_category(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -607,8 +647,9 @@ async fn create_product(
         "INSERT INTO products (id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en,
             category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new,
             hues, image_url, images, video_url, stock, wholesale_price_usd, half_wholesale_price_usd,
-            half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)",
+            half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale,
+            sku, barcode)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)",
     )
     .bind(id)
     .bind(&slug)
@@ -638,6 +679,8 @@ async fn create_product(
     .bind(body.visible_to_retail.unwrap_or(true))
     .bind(body.visible_to_half.unwrap_or(true))
     .bind(body.visible_to_wholesale.unwrap_or(true))
+    .bind(&body.sku)
+    .bind(&body.barcode)
     .execute(pool)
     .await?;
 
@@ -646,6 +689,30 @@ async fn create_product(
         .bind(id)
         .fetch_one(pool)
         .await?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+async fn delete_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
+
+    let sql = format!("SELECT {COLUMNS} FROM products WHERE id = $1");
+    let row = sqlx::query_as::<_, ProductRow>(&sql)
+        .bind(id)
+        .fetch_optional(pool)
+        .await?
+        .ok_or_else(|| AppError::not_found("Product not found"))?;
+
+    sqlx::query("DELETE FROM products WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+
     Ok(Json(ProductDto::from(row)))
 }
 
@@ -670,6 +737,7 @@ async fn update_product(
             images = $18, video_url = $19, stock = $20, wholesale_price_usd = $21,
             half_wholesale_price_usd = $22, half_wholesale_min_qty = $23, wholesale_min_qty = $24,
             visible_to_retail = $25, visible_to_half = $26, visible_to_wholesale = $27,
+            sku = $28, barcode = $29,
             updated_at = now()
          WHERE id = $1",
     )
@@ -700,6 +768,8 @@ async fn update_product(
     .bind(body.visible_to_retail.unwrap_or(true))
     .bind(body.visible_to_half.unwrap_or(true))
     .bind(body.visible_to_wholesale.unwrap_or(true))
+    .bind(&body.sku)
+    .bind(&body.barcode)
     .execute(pool)
     .await?;
 

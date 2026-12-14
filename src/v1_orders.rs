@@ -178,7 +178,7 @@ async fn create_order(
             visible_to_half,
             visible_to_wholesale,
             category_slug,
-        ) = product.ok_or_else(|| AppError::validation_error("A product in the cart was not found"))?;
+        ) = product.ok_or_else(|| AppError::unavailable("A product in the cart was not found"))?;
 
         // A product can be hidden from any customer type.
         let allowed = match tier.as_str() {
@@ -187,7 +187,8 @@ async fn create_order(
             _ => visible_to_retail,
         };
         if !allowed {
-            return Err(AppError::validation_error(&format!(
+            // The store clears the cart on this code and shows no message.
+            return Err(AppError::unavailable(&format!(
                 "{name_en} is not available for your account"
             )));
         }
@@ -208,7 +209,7 @@ async fn create_order(
                     _ => cat_retail,
                 };
             if !category_allowed {
-                return Err(AppError::validation_error(&format!(
+                return Err(AppError::unavailable(&format!(
                     "{name_en} is not available for your account"
                 )));
             }

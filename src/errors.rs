@@ -12,6 +12,10 @@ pub enum AppError {
     Forbidden(String),
     #[error("{0}")]
     NotFound(String),
+    /// The item left the catalog or is hidden from this customer type.
+    /// The store clears the cart and says nothing to the customer.
+    #[error("{0}")]
+    Unavailable(String),
     #[error("{0}")]
     ServiceUnavailable(String),
     #[error("{0}")]
@@ -34,9 +38,11 @@ impl From<serde_json::Error> for AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> axum::response::Response {
         let status = self.status_code();
+        let code = self.code().map(str::to_string);
         let body = axum::Json(ErrorResponse {
             success: false,
             error: self.to_string(),
+            code,
         });
         (status, body).into_response()
     }
@@ -49,9 +55,22 @@ impl AppError {
             AppError::Unauthorized(_) => StatusCode::UNAUTHORIZED,
             AppError::Forbidden(_) => StatusCode::FORBIDDEN,
             AppError::NotFound(_) => StatusCode::NOT_FOUND,
+            AppError::Unavailable(_) => StatusCode::CONFLICT,
             AppError::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
+    }
+
+    /// A machine readable reason, for cases the store must handle without a message.
+    pub fn code(&self) -> Option<&'static str> {
+        match self {
+            AppError::Unavailable(_) => Some("item_unavailable"),
+            _ => None,
+        }
+    }
+
+    pub fn unavailable(msg: &str) -> Self {
+        AppError::Unavailable(msg.to_string())
     }
 
     pub fn validation_error(msg: &str) -> Self {
@@ -71,4 +90,6 @@ impl AppError {
 pub struct ErrorResponse {
     pub success: bool,
     pub error: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
 }
