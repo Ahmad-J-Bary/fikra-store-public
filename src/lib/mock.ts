@@ -58,6 +58,8 @@ export interface Category {
   order: number;
   /** Uploaded image path from the media library. */
   image?: string | undefined;
+  /** The admin can hide the category and its products from the retail tier. */
+  visibleToRetail?: boolean | undefined;
   /** The admin can hide the category and its products from the half-wholesale tier. */
   visibleToHalf?: boolean | undefined;
   /** The admin can hide the category and its products from the wholesale tier. */

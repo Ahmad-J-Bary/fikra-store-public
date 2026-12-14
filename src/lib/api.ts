@@ -63,6 +63,31 @@ interface ApiCategory {
   name: ApiLocalized;
   active: boolean;
   order: number;
+  image?: string;
+  visibleToRetail?: boolean;
+  visibleToHalf?: boolean;
+  visibleToWholesale?: boolean;
+}
+
+function tierQuery(tier?: string, phone?: string): string {
+  const params = new URLSearchParams();
+  if (tier) params.set("tier", tier);
+  if (phone) params.set("phone", phone);
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+function toCategory(c: ApiCategory): Category {
+  return {
+    slug: c.slug,
+    name: c.name,
+    active: c.active,
+    order: c.order,
+    image: c.image || undefined,
+    visibleToRetail: c.visibleToRetail,
+    visibleToHalf: c.visibleToHalf,
+    visibleToWholesale: c.visibleToWholesale,
+  };
 }
 
 interface ApiOrder {
@@ -272,6 +297,7 @@ function productPayload(p: Product) {
     half_wholesale_price_usd: p.halfWholesalePrice ?? null,
     half_wholesale_min_qty: p.halfWholesaleMinQty ?? 1,
     wholesale_min_qty: p.wholesaleMinQty ?? 10,
+    visible_to_retail: p.visibleToRetail ?? true,
     visible_to_half: p.visibleToHalf ?? true,
     visible_to_wholesale: p.visibleToWholesale ?? true,
     discount: p.discount ? { type: p.discount.type, value: p.discount.value } : null,
@@ -311,16 +337,48 @@ function toOrder(o: ApiOrder): Order {
 }
 
 export const api = {
-  products: async (): Promise<Product[]> =>
-    (await request<ApiProduct[]>("/products")).map(toProduct),
+  /**
+   * The API drops the rows the customer type may not see. It reads the type from
+   * the signed-in session, or from `phone` (the type the admin set for that number).
+   */
+  products: async (tier?: string, phone?: string): Promise<Product[]> =>
+    (await request<ApiProduct[]>(`/products${tierQuery(tier, phone)}`)).map(toProduct),
 
-  categories: async (): Promise<Category[]> =>
-    (await request<ApiCategory[]>("/products/categories")).map((c) => ({
-      slug: c.slug,
-      name: c.name,
-      active: c.active,
-      order: c.order,
-    })),
+  categories: async (tier?: string, phone?: string): Promise<Category[]> =>
+    (await request<ApiCategory[]>(`/products/categories${tierQuery(tier, phone)}`)).map(
+      toCategory,
+    ),
+
+  /** Every category with its visibility switches, for the admin screens. */
+  adminCategories: async (): Promise<Category[]> => {
+    await ensureAdminSession();
+    return (await request<ApiCategory[]>("/admin/categories")).map(toCategory);
+  },
+
+  saveCategory: async (category: Category): Promise<Category> =>
+    toCategory(
+      await request<ApiCategory>(`/admin/categories/${encodeURIComponent(category.slug)}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name_ar: category.name.ar,
+          name_en: category.name.en,
+          active: category.active,
+          image: category.image ?? "",
+          order: category.order,
+          visible_to_retail: category.visibleToRetail ?? true,
+          visible_to_half: category.visibleToHalf ?? true,
+          visible_to_wholesale: category.visibleToWholesale ?? true,
+        }),
+      }),
+    ),
+
+  /** The tier the admin gave this phone number. Guests get retail. */
+  customerTier: async (phone: string): Promise<string> =>
+    (
+      await request<{ tier: string }>(
+        `/customers/tier?phone=${encodeURIComponent(phone)}`,
+      )
+    ).tier,
 
   createOrder: async (input: CreateOrderInput): Promise<Order> =>
     toOrder(
@@ -440,10 +498,14 @@ export const api = {
     });
   },
 
-  setCustomerTier: async (id: string, tier: string): Promise<ApiUser> =>
-    request<ApiUser>(`/admin/customers/${encodeURIComponent(id)}/tier`, {
+  /** Every phone number the admin gave a customer type. */
+  customerTiers: (): Promise<{ phone: string; tier: string }[]> =>
+    request<{ phone: string; tier: string }[]>("/admin/customers/tiers"),
+
+  setCustomerTier: (phone: string, tier: string): Promise<{ phone: string; tier: string }> =>
+    request<{ phone: string; tier: string }>("/admin/customers/tiers", {
       method: "POST",
-      body: JSON.stringify({ tier }),
+      body: JSON.stringify({ phone, tier }),
     }),
 
   saveProduct: async (product: Product): Promise<Product> => {

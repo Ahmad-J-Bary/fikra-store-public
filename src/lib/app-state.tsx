@@ -284,7 +284,7 @@ interface AppContextValue extends PersistedState {
   setProductStatus: (id: string, status: ProductStatus) => void;
   toggleFeatured: (id: string) => void;
   setProductPrice: (id: string, priceUsd: number) => void;
-  saveCategory: (category: Category) => void;
+  saveCategory: (category: Category) => Promise<void>;
   deleteCategory: (slug: string) => void;
   moveCategory: (slug: string, direction: -1 | 1) => void;
   reorderCategories: (slugs: string[]) => void;
@@ -321,22 +321,10 @@ function loadPersisted(): Partial<PersistedState> {
  * and categories added in the admin are kept after it.
  */
 function mergeCategories(fromApi: Category[], saved: Category[]): Category[] {
-  const savedBySlug = new Map(saved.map((category) => [category.slug, category]));
-  const merged = fromApi.map((category) => {
-    const local = savedBySlug.get(category.slug);
-    if (!local) return category;
-    savedBySlug.delete(category.slug);
-    return {
-      ...category,
-      name: local.name ?? category.name,
-      active: local.active ?? category.active,
-      order: local.order ?? category.order,
-      image: local.image,
-      visibleToHalf: local.visibleToHalf ?? category.visibleToHalf,
-      visibleToWholesale: local.visibleToWholesale ?? category.visibleToWholesale,
-    };
-  });
-  return [...merged, ...savedBySlug.values()];
+  // The database owns the categories now, so its values win.
+  // A category the API does not know yet stays from this browser.
+  const known = new Set(fromApi.map((category) => category.slug));
+  return [...fromApi, ...saved.filter((category) => !known.has(category.slug))];
 }
 
 let activitySeq = 0;
@@ -495,26 +483,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, ...next }));
   }, []);
 
-  // Catalog comes from the API on every load.
+  /** The customer type the admin set for this phone. Retail is the default. */
+  const customerTier: PriceTier = state.customer
+    ? (state.priceTiers[state.customer.phone] ?? "retail")
+    : "retail";
+
+  // The catalog comes from the API. The API also drops the rows this customer type may not see.
+  const reloadCatalog = useCallback(async () => {
+    const phone = state.customer?.phone;
+    const [products, categories] = await Promise.all([
+      api.products(customerTier, phone),
+      // The admin screens also need the categories that are hidden from this customer type.
+      state.role === "admin"
+        ? api.adminCategories().catch(() => api.categories(customerTier, phone))
+        : api.categories(customerTier, phone),
+    ]);
+    setState((prev) => ({
+      ...prev,
+      products,
+      categories: mergeCategories(categories, prev.categories),
+    }));
+  }, [customerTier, state.role, state.customer?.phone]);
+
+  // Reload on every load, and again when the customer type changes.
   useEffect(() => {
+    void reloadCatalog().catch(() => {
+      /* the API may be offline; screens show their empty state */
+    });
+  }, [reloadCatalog, state.role, state.customer?.phone]);
+
+  // The admin may change a product or a category in another tab. Refresh when this tab comes back.
+  useEffect(() => {
+    const refresh = () => void reloadCatalog().catch(() => {});
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [reloadCatalog]);
+
+  // After a customer signs in, ask the API which type the admin gave this phone.
+  // The admin may change it later, so the lookup runs again when the tab comes back.
+  useEffect(() => {
+    const phone = state.customer?.phone;
+    if (!phone) return;
     let cancelled = false;
-    Promise.all([api.products(), api.categories()])
-      .then(([products, categories]) => {
-        if (!cancelled) {
-          setState((prev) => ({
-            ...prev,
-            products,
-            categories: mergeCategories(categories, prev.categories),
-          }));
-        }
-      })
-      .catch(() => {
-        /* the API may be offline; screens show their empty state */
-      });
+    const load = () => {
+      api
+        .customerTier(phone)
+        .then((tier) => {
+          if (cancelled) return;
+          setState((prev) =>
+            prev.customer?.phone === phone
+              ? { ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier as PriceTier } }
+              : prev,
+          );
+        })
+        .catch(() => {
+          /* API offline: the tier stays retail */
+        });
+    };
+    load();
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", load);
     };
-  }, [patch]);
+  }, [state.customer?.phone]);
 
   // The media library lives on the API. Only admins may read it.
   const refreshMedia = useCallback(async () => {
@@ -550,9 +591,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Orders and customers come from the API. This can run again on a timer, so a
   // new order shows up without reloading the whole admin page.
   const reloadAdminOrders = useCallback(async () => {
-    const [orders, users] = await Promise.all([
+    const [orders, users, phoneTiers] = await Promise.all([
       api.adminOrders(),
       api.adminCustomers().catch(() => [] as ApiUser[]),
+      api.customerTiers().catch(() => [] as { phone: string; tier: string }[]),
     ]);
     setState((prev) => {
       const priceTiers = { ...prev.priceTiers };
@@ -560,10 +602,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const byPhone = new Map(
         customersFromOrders(orders).map((customer) => [customer.phone, customer]),
       );
+      for (const entry of phoneTiers) {
+        if (entry.phone) priceTiers[entry.phone] = entry.tier as PriceTier;
+      }
       for (const user of users) {
         if (!user.phone) continue;
         const tier = (user.priceTier as PriceTier) ?? "retail";
-        priceTiers[user.phone] = tier;
+        priceTiers[user.phone] ??= tier;
         const existing = byPhone.get(user.phone);
         byPhone.set(user.phone, {
           id: user.id,
@@ -635,10 +680,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* API offline: the entry stays in this session only */
     });
   }, []);
-
-  const customerTier: PriceTier = state.customer
-    ? (state.priceTiers[state.customer.phone] ?? "retail")
-    : "retail";
 
   const cartDetails = useMemo<CartDetail[]>(
     () =>
@@ -801,7 +842,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (p) =>
           p.status === "active" &&
           tierVisible(p, customerTier) &&
-          (visibleCategorySlugs.size === 0 || !p.category || visibleCategorySlugs.has(p.category)),
+          // A category hidden from this customer type hides its products.
+          (!p.category || visibleCategorySlugs.has(p.category)),
       ),
       categoryName: (slug: string) =>
         state.categories.find((c) => c.slug === slug)?.name[state.lang] ?? "",
@@ -875,16 +917,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCartNote: (cartNote) => patch({ cartNote }),
       setCustomerTier: (phone, tier) => {
         setState((prev) => ({ ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier } }));
-        // Registered customers get the new tier on the server too.
-        const customer = state.customers.find((item) => item.phone === phone);
-        if (
-          customer &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(customer.id)
-        ) {
-          void api.setCustomerTier(customer.id, tier).catch(() => {
-            /* API offline: the local tier stays visible */
-          });
-        }
+        // The phone number is the key the storefront reads, so the type reaches any browser.
+        void api.setCustomerTier(phone, tier).catch(() => {
+          /* API offline: the local tier stays visible */
+        });
       },
       toggleFavorite: (productId) =>
         setState((prev) => ({
@@ -1023,16 +1059,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           kind: "price",
         });
       },
-      saveCategory: (category) =>
+      saveCategory: async (category) => {
+        // The API owns the category, so the switches reach every browser.
+        const saved = await api.saveCategory(category);
         setState((prev) => {
-          const exists = prev.categories.some((c) => c.slug === category.slug);
+          const exists = prev.categories.some((c) => c.slug === saved.slug);
           return {
             ...prev,
             categories: exists
-              ? prev.categories.map((c) => (c.slug === category.slug ? category : c))
-              : [...prev.categories, { ...category, order: prev.categories.length }],
+              ? prev.categories.map((c) => (c.slug === saved.slug ? saved : c))
+              : [...prev.categories, saved],
           };
-        }),
+        });
+      },
       deleteCategory: (slug) =>
         setState((prev) => ({
           ...prev,

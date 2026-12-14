@@ -36,7 +36,8 @@ function ProductPage() {
   const app = useApp();
   const { t } = app;
   const slug = (_splat ?? "").trim();
-  const product = app.products.find((item) => item.slug === slug && item.status === "active");
+  // activeProducts already drops drafts, hidden products and hidden categories for this customer type.
+  const product = app.activeProducts.find((item) => item.slug === slug);
   const [qty, setQty] = useState(1);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);

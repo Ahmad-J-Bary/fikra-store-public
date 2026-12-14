@@ -62,7 +62,15 @@ export const Route = createFileRoute("/admin/products/")({
   component: AdminProducts,
 });
 
-type ColKey = "category" | "barcode" | "price" | "availability" | "status" | "featured" | "updated";
+type ColKey =
+  | "image"
+  | "category"
+  | "barcode"
+  | "price"
+  | "availability"
+  | "status"
+  | "featured"
+  | "updated";
 
 /** Admin-only filter on the wholesale prices and who may see the product. */
 type TierFilter =
@@ -664,6 +672,7 @@ function AdminProducts() {
   const [panelDuplicate, setPanelDuplicate] = useState(false);
 
   const [cols, setCols] = useState<Record<ColKey, boolean>>({
+    image: true,
     category: true,
     barcode: true,
     price: true,
@@ -843,19 +852,21 @@ function AdminProducts() {
                         setCols((prev) => ({ ...prev, [key]: checked === true }))
                       }
                     />
-                    {key === "category"
-                      ? t("common.category")
-                      : key === "barcode"
-                        ? t("adminProducts.colBarcode")
-                        : key === "price"
-                          ? t("adminProducts.colPrice")
-                          : key === "availability"
-                            ? t("adminProducts.colAvailability")
-                            : key === "status"
-                              ? t("adminProducts.colStatus")
-                              : key === "featured"
-                                ? t("adminProducts.colFeatured")
-                                : t("adminProducts.colUpdated")}
+                    {key === "image"
+                      ? t("adminProducts.colImage")
+                      : key === "category"
+                        ? t("common.category")
+                        : key === "barcode"
+                          ? t("adminProducts.colBarcode")
+                          : key === "price"
+                            ? t("adminProducts.colPrice")
+                            : key === "availability"
+                              ? t("adminProducts.colAvailability")
+                              : key === "status"
+                                ? t("adminProducts.colStatus")
+                                : key === "featured"
+                                  ? t("adminProducts.colFeatured")
+                                  : t("adminProducts.colUpdated")}
                   </label>
                 ))}
                 <button
@@ -1041,7 +1052,7 @@ function AdminProducts() {
           ) : (
             <>
               <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
-                <table className="admin-table sticky-head w-full min-w-[1120px] text-sm">
+                <table className="admin-table sticky-head w-full min-w-[1180px] text-sm">
                   <thead className="bg-surface-muted text-xs text-muted-foreground">
                     <tr>
                       <th className="w-10 px-2 py-2">
@@ -1053,7 +1064,12 @@ function AdminProducts() {
                           }
                         />
                       </th>
-                      <th className="px-2 py-2 text-start font-bold">
+                      {cols.image && (
+                        <th className="w-16 px-2 py-2 text-start font-bold">
+                          {t("adminProducts.colImage")}
+                        </th>
+                      )}
+                      <th className="px-2 py-2 text-center font-bold">
                         {t("adminProducts.colName")}
                       </th>
                       {cols.barcode && (
@@ -1128,33 +1144,44 @@ function AdminProducts() {
                             }
                           />
                         </td>
-                        <td className={cn("px-2", dense ? "py-1" : "py-2")}>
-                          <div className="flex items-center gap-2">
-                            <span className="size-9 shrink-0 overflow-hidden rounded-lg">
+                        {cols.image && (
+                          <td className={cn("px-2", dense ? "py-1" : "py-2")}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPanelProduct(product);
+                                setPanelDuplicate(false);
+                                setPanelOpen(true);
+                              }}
+                              className="block size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-border/60"
+                              aria-label={t("common.edit")}
+                            >
                               <ProductArt
                                 product={product}
                                 className="size-full"
                                 iconClass="size-4"
                               />
-                            </span>
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPanelProduct(product);
-                                  setPanelDuplicate(false);
-                                  setPanelOpen(true);
-                                }}
-                                className="line-clamp-2 text-start font-bold hover:underline"
-                              >
-                                {product.name[app.lang]}
-                              </button>
-                              {product.sku && (
-                                <span className="ltr-iso block text-[10px] text-muted-foreground">
-                                  {product.sku}
-                                </span>
-                              )}
-                            </div>
+                            </button>
+                          </td>
+                        )}
+                        <td className={cn("px-2 text-center", dense ? "py-1" : "py-2")}>
+                          <div className="mx-auto min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPanelProduct(product);
+                                setPanelDuplicate(false);
+                                setPanelOpen(true);
+                              }}
+                              className="mx-auto line-clamp-2 text-center font-bold hover:underline"
+                            >
+                              {product.name[app.lang]}
+                            </button>
+                            {product.sku && (
+                              <span className="ltr-iso block text-center text-[10px] text-muted-foreground">
+                                {product.sku}
+                              </span>
+                            )}
                           </div>
                         </td>
                         {cols.barcode && (

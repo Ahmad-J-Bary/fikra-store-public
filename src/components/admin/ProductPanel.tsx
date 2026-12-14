@@ -24,7 +24,7 @@ import type { Availability, Discount, Product, ProductStatus } from "@/lib/mock"
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, Field } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import { PanelSection, SwitchRow } from "@/components/admin/panels";
+import { AdminSheet, PanelSection, SwitchRow } from "@/components/admin/panels";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -174,7 +174,7 @@ function AvailabilitySegmented({
               aria-checked={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                "relative z-10 flex items-center justify-center gap-1.5 rounded-full px-1 py-1.5 text-[11px] font-extrabold transition-colors",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-full px-1 py-2.5 text-[11px] font-extrabold transition-colors md:py-1.5",
                 selected ? option.text : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -281,7 +281,7 @@ function PriceField({
               : event.target.value.replace(/[^\d.]/g, ""),
           )
         }
-        className={cn("ltr-iso h-9 text-xs font-black", error && "border-danger")}
+        className={cn("ltr-iso h-11 text-base font-black md:h-9 md:text-xs", error && "border-danger")}
         placeholder={placeholder}
       />
       {error && (
@@ -338,7 +338,7 @@ function DiscountBlock({
                   onClick={() => onType(option)}
                   aria-pressed={type === option}
                   className={cn(
-                    "h-7 rounded-md px-2 text-[10px] font-bold transition",
+                    "h-10 rounded-md px-3 text-[11px] font-bold transition md:h-7 md:px-2",
                     type === option
                       ? "bg-primary text-primary-foreground shadow-card"
                       : "text-muted-foreground hover:bg-muted",
@@ -354,7 +354,7 @@ function DiscountBlock({
               aria-label={t("editor.discountValue")}
               placeholder={t("editor.discountValue")}
               onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
-              className={cn("ltr-iso h-8 flex-1 text-xs", error && "border-danger")}
+              className={cn("ltr-iso h-11 flex-1 text-base md:h-8 md:text-xs", error && "border-danger")}
             />
           </div>
           {error ? (
@@ -609,17 +609,17 @@ export function ProductPanel({
   ];
 
   return (
-    <aside
-      dir={app.isRtl ? "rtl" : "ltr"}
-      className="order-1 flex w-full shrink-0 flex-col md:w-[25rem]"
+    <AdminSheet
+      onClose={close}
+      label={t("dock.title")}
     >
       <Tabs
         value={tab}
         onValueChange={(value) => setTab(value as TabKey)}
         dir={app.isRtl ? "rtl" : "ltr"}
-        className="flex min-h-0 max-h-[70vh] flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-none md:flex-1 motion-safe:animate-[rise_280ms_ease-out_both]"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-3xl md:border md:bg-card md:shadow-lift motion-safe:animate-[rise_280ms_ease-out_both]"
       >
-        <header className="shrink-0 border-b bg-surface-muted/60 px-3 py-2">
+        <header className="shrink-0 border-b bg-surface-muted/60 px-3.5 py-3 md:px-3 md:py-2">
           <div className="flex items-center gap-2">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Package className="size-3.5" aria-hidden />
@@ -630,7 +630,7 @@ export function ProductPanel({
               onClick={close}
               aria-label={t("dock.close")}
               title={t("dock.close")}
-              className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground md:size-7"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -641,7 +641,7 @@ export function ProductPanel({
               <TabsTrigger
                 key={item.key}
                 value={item.key}
-                className="h-8 gap-1.5 rounded-lg px-1.5 text-[11px] font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card"
+                className="h-11 gap-1.5 rounded-lg px-1.5 text-[11px] font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card md:h-8"
               >
                 <item.Icon className="size-3.5 shrink-0" aria-hidden />
                 <span className="truncate">{item.label}</span>
@@ -650,7 +650,7 @@ export function ProductPanel({
           </TabsList>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3.5 pb-5 md:p-3">
           {Object.keys(errors).length > 0 && (
             <p
               role="alert"
@@ -663,7 +663,7 @@ export function ProductPanel({
           {/* 1. basics */}
           <TabsContent value="basics" className="mt-0 grid gap-2.5">
             <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}>
-              <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
+              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
                 <Field label={t("editor.name")} htmlFor="panel-name" required error={errors.name}>
                   <Input
                     id="panel-name"
@@ -674,7 +674,7 @@ export function ProductPanel({
                       if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
                     }}
                     placeholder={t("editor.namePlaceholder")}
-                    className="h-9 text-xs"
+                    className="h-11 text-base md:h-9 md:text-xs"
                   />
                 </Field>
                 <Field
@@ -691,13 +691,13 @@ export function ProductPanel({
                       patch({ barcode: event.target.value });
                       if (errors.barcode) setErrors((prev) => ({ ...prev, barcode: undefined }));
                     }}
-                    className="ltr-iso h-9 text-xs"
+                    className="ltr-iso h-11 text-base md:h-9 md:text-xs"
                     placeholder="6130000000000"
                   />
                 </Field>
               </div>
 
-              <div className="grid grid-cols-2 items-start gap-2">
+              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-2">
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-sm font-bold">
@@ -720,7 +720,7 @@ export function ProductPanel({
                     }}
                   >
                     <SelectTrigger
-                      className={cn("h-11", errors.category && "border-danger")}
+                      className={cn("h-11 text-base md:text-sm", errors.category && "border-danger")}
                       aria-label={t("editor.category")}
                     >
                       <SelectValue placeholder={t("dock.noCategory")} />
@@ -751,13 +751,13 @@ export function ProductPanel({
                           }
                         }}
                         placeholder={t("categories.namePlaceholder")}
-                        className="h-7 flex-1 border-0 bg-transparent px-1.5 text-xs shadow-none focus-visible:ring-0"
+                        className="h-11 flex-1 border-0 bg-transparent px-1.5 text-base shadow-none focus-visible:ring-0 md:h-7 md:text-xs"
                       />
                       <Button
                         size="sm"
                         disabled={!newCategory.trim()}
                         onClick={addCategory}
-                        className="h-7 rounded-md px-2 text-[11px] font-bold"
+                        className="h-11 rounded-md px-3 text-[11px] font-bold md:h-7 md:px-2"
                       >
                         {t("common.add")}
                       </Button>
@@ -776,7 +776,7 @@ export function ProductPanel({
                     rows={3}
                     onChange={(event) => patch({ description: event.target.value })}
                     placeholder={t("editor.descriptionPlaceholder")}
-                    className="min-h-[4.75rem] text-xs"
+                    className="min-h-[4.75rem] text-base md:text-xs"
                   />
                 </div>
               </div>
@@ -804,7 +804,7 @@ export function ProductPanel({
                   type="button"
                   onClick={() => imagesInput.current?.click()}
                   disabled={uploading}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60 md:h-9"
                 >
                   <Upload className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate">
@@ -815,7 +815,7 @@ export function ProductPanel({
                   type="button"
                   onClick={() => videoInput.current?.click()}
                   disabled={uploading}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border bg-surface px-2 text-[11px] font-bold text-muted-foreground transition hover:border-primary/50 hover:bg-accent/40 hover:text-foreground disabled:opacity-60 md:h-9"
                 >
                   <Video className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate">{t("dock.chooseVideo")}</span>
@@ -827,7 +827,7 @@ export function ProductPanel({
               </p>
 
               {(form.images.length > 0 || form.videoUrl) && (
-                <ul className="grid grid-cols-4 gap-1.5">
+                <ul className="grid grid-cols-3 gap-1.5 min-[420px]:grid-cols-4">
                   {form.videoUrl && (
                     <li className="group relative overflow-hidden rounded-xl border bg-ink">
                       <video
@@ -851,7 +851,7 @@ export function ProductPanel({
                         type="button"
                         aria-label={t("dock.removeVideo")}
                         onClick={() => patch({ videoUrl: "" })}
-                        className="absolute end-1 top-1 grid size-6 place-items-center rounded-lg bg-danger text-on-danger opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                        className="absolute end-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
                       >
                         <X className="size-3" aria-hidden />
                       </button>
@@ -877,7 +877,7 @@ export function ProductPanel({
                         type="button"
                         aria-label={t("editor.removeImage")}
                         onClick={() => patch({ images: form.images.filter((_, i) => i !== index) })}
-                        className="absolute end-1 top-1 grid size-6 place-items-center rounded-lg bg-danger text-on-danger opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                        className="absolute end-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
                       >
                         <X className="size-3" aria-hidden />
                       </button>
@@ -891,7 +891,7 @@ export function ProductPanel({
                             if (item !== undefined) next.unshift(item);
                             patch({ images: next });
                           }}
-                          className="absolute inset-x-1 bottom-1 rounded bg-black/60 py-0.5 text-[9px] font-bold text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute inset-x-1 bottom-1 rounded bg-black/60 py-1 text-[10px] font-bold text-white opacity-100 transition focus-visible:opacity-100 md:py-0.5 md:text-[9px] md:opacity-0 md:group-hover:opacity-100"
                         >
                           {t("editor.makeMain")}
                         </button>
@@ -961,7 +961,7 @@ export function ProductPanel({
               badge={prices.half > 0 ? money(prices.halfFinal) : undefined}
               defaultOpen={false}
             >
-              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2">
+              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
                 <PriceField
                   id="panel-half-price"
                   label={t("editor.halfWholesalePrice")}
@@ -1006,7 +1006,7 @@ export function ProductPanel({
               badge={prices.wholesale > 0 ? money(prices.wholesaleFinal) : undefined}
               defaultOpen={false}
             >
-              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2">
+              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
                 <PriceField
                   id="panel-wholesale-price"
                   label={t("editor.wholesalePrice")}
@@ -1087,12 +1087,12 @@ export function ProductPanel({
           </TabsContent>
         </div>
 
-        <footer className="flex shrink-0 items-center gap-2 border-t bg-surface-muted/60 p-3">
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-surface-muted/60 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:flex-nowrap md:p-3">
           <Button
             variant="outline"
             onClick={close}
             disabled={saving}
-            className="h-10 rounded-lg px-3 text-xs font-bold text-muted-foreground"
+            className="h-11 rounded-xl px-3 text-xs font-bold text-muted-foreground md:h-10 md:rounded-lg"
           >
             {t("common.cancel")}
           </Button>
@@ -1100,14 +1100,14 @@ export function ProductPanel({
             variant="outline"
             onClick={() => void submit("draft")}
             disabled={saving || uploading}
-            className="ms-auto h-10 rounded-lg px-3 text-xs font-bold"
+            className="ms-auto h-11 rounded-xl px-3 text-xs font-bold md:h-10 md:rounded-lg"
           >
             {t("dock.saveDraft")}
           </Button>
           <Button
             onClick={() => void submit("active")}
             disabled={saving || uploading}
-            className="h-10 rounded-lg px-4 text-xs font-extrabold shadow-md shadow-primary/20"
+            className="h-11 rounded-xl px-4 text-xs font-extrabold shadow-md shadow-primary/20 md:h-10 md:rounded-lg"
           >
             <Check className="size-4" aria-hidden />
             {t("dock.publish")}
@@ -1124,6 +1124,6 @@ export function ProductPanel({
         destructive
         onConfirm={onClose}
       />
-    </aside>
+    </AdminSheet>
   );
 }
