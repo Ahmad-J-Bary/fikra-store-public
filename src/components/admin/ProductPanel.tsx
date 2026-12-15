@@ -379,6 +379,8 @@ function DiscountBlock({
 
 /* ---------------- panel ---------------- */
 
+type PanelSectionKey = "basics" | "media" | "retail" | "half" | "wholesale" | "extras";
+
 export function ProductPanel({
   product = null,
   duplicate = false,
@@ -429,6 +431,11 @@ export function ProductPanel({
   const [dirty, setDirty] = useState(false);
   const [leaveDialog, setLeaveDialog] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [openSection, setOpenSection] = useState<PanelSectionKey | null>("basics");
+  const sectionProps = (key: PanelSectionKey) => ({
+    open: openSection === key,
+    onOpenChange: (open: boolean) => setOpenSection(open ? key : null),
+  });
   const [newCategory, setNewCategory] = useState("");
   const [uploading, setUploading] = useState(false);
   const imagesInput = useRef<HTMLInputElement | null>(null);
@@ -634,7 +641,9 @@ export function ProductPanel({
           )}
 
           <div className="grid gap-2.5">
-            <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}>
+            <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}
+              {...sectionProps("basics")}
+            >
               <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
                 <Field label={t("editor.name")} htmlFor="panel-name" required error={errors.name}>
                   <Input
@@ -758,7 +767,7 @@ export function ProductPanel({
               icon={<ImagePlus className="size-3.5" aria-hidden />}
               title={t("editor.media")}
               badge={form.images.length > 0 ? String(form.images.length) : undefined}
-              defaultOpen={false}
+              {...sectionProps("media")}
             >
               <input
                 ref={imagesInput}
@@ -890,6 +899,7 @@ export function ProductPanel({
               icon={<Wallet className="size-3.5" aria-hidden />}
               title={t("editor.tierRetail")}
               badge={prices.price > 0 ? money(prices.final) : undefined}
+              {...sectionProps("retail")}
             >
               <PriceField
                 id="panel-price"
@@ -929,7 +939,7 @@ export function ProductPanel({
               icon={<Tags className="size-3.5" aria-hidden />}
               title={t("editor.tierHalf")}
               badge={prices.half > 0 ? money(prices.halfFinal) : undefined}
-              defaultOpen={false}
+              {...sectionProps("half")}
             >
               <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
                 <PriceField
@@ -974,7 +984,7 @@ export function ProductPanel({
               icon={<Boxes className="size-3.5" aria-hidden />}
               title={t("editor.tierWholesale")}
               badge={prices.wholesale > 0 ? money(prices.wholesaleFinal) : undefined}
-              defaultOpen={false}
+              {...sectionProps("wholesale")}
             >
               <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
                 <PriceField
@@ -1024,7 +1034,7 @@ export function ProductPanel({
             <PanelSection
               icon={<Sparkles className="size-3.5" aria-hidden />}
               title={t("dock.extras")}
-              defaultOpen
+              {...sectionProps("extras")}
             >
               <div className="grid gap-1.5">
                 <BlockTitle

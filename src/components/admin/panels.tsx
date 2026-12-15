@@ -11,15 +11,25 @@ export function PanelSection({
   title,
   badge,
   defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
   children,
 }: {
   icon?: ReactNode;
   title: string;
   badge?: string | undefined;
   defaultOpen?: boolean;
+  /** Controlled open state. Keeps the section in sync with a parent accordion. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   return (
     <Collapsible
       open={open}
