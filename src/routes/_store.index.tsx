@@ -122,7 +122,7 @@ function HeroCarousel() {
 
       {slides.length > 1 && (
         <>
-          <div className="absolute bottom-3 start-4 z-20 flex gap-1.5">
+          <div className="absolute bottom-3 inset-s-4 z-20 flex gap-1.5">
             {slides.map((banner, i) => (
               <button
                 key={banner.id}
@@ -137,7 +137,7 @@ function HeroCarousel() {
               />
             ))}
           </div>
-          <div className="absolute bottom-2 end-3 z-20 flex gap-1">
+          <div className="absolute bottom-2 inset-e-3 z-20 flex gap-1">
             <button
               type="button"
               onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
@@ -245,7 +245,7 @@ function HomePage() {
                   key={category.slug}
                   to="/shop"
                   search={{ cat: category.slug }}
-                  className="group flex w-[5.5rem] shrink-0 snap-start flex-col items-center gap-2 rounded-3xl border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:w-[6.5rem] sm:p-4 md:w-auto"
+                  className="group flex w-22 shrink-0 snap-start flex-col items-center gap-2 rounded-3xl border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:w-26 sm:p-4 md:w-auto"
                 >
                   {category.image ? (
                     <img

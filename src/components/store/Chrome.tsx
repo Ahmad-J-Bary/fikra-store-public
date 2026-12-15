@@ -105,7 +105,7 @@ function SearchField({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: b
         {app.t("common.search")}
       </label>
       <Search
-        className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute inset-s-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <input
@@ -228,7 +228,7 @@ function HeaderActions({
       >
         <Heart className="size-5" aria-hidden />
         {app.favorites.length > 0 && (
-          <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-black text-ink-foreground">
+          <span className="ltr-iso absolute -inset-e-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-black text-ink-foreground">
             {app.favorites.length}
           </span>
         )}
@@ -249,7 +249,7 @@ function HeaderActions({
       >
         <ShoppingBag className="size-5" aria-hidden />
         {app.cartCount > 0 && (
-          <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-black text-ink-foreground">
+          <span className="ltr-iso absolute -inset-e-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-black text-ink-foreground">
             {app.cartCount}
           </span>
         )}
@@ -267,7 +267,7 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
 
   return (
     <header data-chrome className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-[74px] lg:gap-3">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-18.5 lg:gap-3">
         <button
           type="button"
           className={cn(iconBtn, "md:hidden")}
@@ -757,7 +757,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setAnnouncementDismissed(true)}
             aria-label={t("store.dismiss")}
-            className="absolute end-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full hover:bg-current/10"
+            className="absolute inset-e-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full hover:bg-current/10"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -792,7 +792,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
           rel="noreferrer"
           aria-label={t("store.whatsappFab")}
           title={t("store.whatsappFab")}
-          className="group fixed bottom-4 end-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:[animation-play-state:paused]"
+          className="group fixed bottom-4 inset-e-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused"
         >
           <SocialGlyph
             channel="whatsapp"

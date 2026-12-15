@@ -974,7 +974,7 @@ function SettingsPage() {
       </div>
 
       {dirtyTab && (
-        <div className="fixed inset-x-0 bottom-[52px] z-40 px-3">
+        <div className="fixed inset-x-0 bottom-13 z-40 px-3">
           <div className="mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-2xl border bg-ink p-2 text-ink-foreground shadow-lift">
             <span className="text-xs font-bold">{t("settings.saveBar")}</span>
             <div className="ms-auto flex gap-1.5">

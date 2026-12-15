@@ -59,7 +59,7 @@ export function ProductArt({
       <div aria-hidden className="art-surface absolute inset-0" />
       <div
         aria-hidden
-        className="art-glow absolute -bottom-10 -start-8 size-40 rounded-full blur-2xl"
+        className="art-glow absolute -bottom-10 -inset-s-8 size-40 rounded-full blur-2xl"
       />
       <Icon className={cn("relative text-foreground/70", iconClass)} strokeWidth={1.2} />
     </div>
@@ -74,7 +74,7 @@ export function BannerArt({ hue, className }: { hue: number; className?: string 
       style={artVars(hue, hue + 40)}
     >
       <div className="art-banner absolute inset-0" />
-      <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:18px_18px]" />
+      <div className="absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] bg-size-[18px_18px]" />
     </div>
   );
 }

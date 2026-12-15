@@ -55,7 +55,7 @@ function GoogleMap({ className }: { className?: string | undefined }) {
         href={STORE.location.mapUrl}
         target="_blank"
         rel="noreferrer"
-        className="absolute bottom-2 start-2 inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-extrabold text-ink-foreground backdrop-blur transition hover:bg-ink"
+        className="absolute bottom-2 inset-s-2 inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-extrabold text-ink-foreground backdrop-blur transition hover:bg-ink"
       >
         <ExternalLink className="size-3.5" aria-hidden />
         {t("content.openMap")}
@@ -174,7 +174,7 @@ function OpenStreetMap({ className }: { className?: string | undefined }) {
         </span>
       </div>
 
-      <div className="absolute end-2 top-2 grid overflow-hidden rounded-xl border bg-card shadow-card">
+      <div className="absolute inset-e-2 top-2 grid overflow-hidden rounded-xl border bg-card shadow-card">
         <button
           type="button"
           onClick={() => changeZoom(1)}
@@ -199,13 +199,13 @@ function OpenStreetMap({ className }: { className?: string | undefined }) {
         href={STORE.location.mapUrl}
         target="_blank"
         rel="noreferrer"
-        className="absolute bottom-2 start-2 inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-extrabold text-ink-foreground backdrop-blur transition hover:bg-ink"
+        className="absolute bottom-2 inset-s-2 inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-extrabold text-ink-foreground backdrop-blur transition hover:bg-ink"
       >
         <ExternalLink className="size-3.5" aria-hidden />
         {t("content.openMap")}
       </a>
 
-      <span className="pointer-events-none absolute bottom-1 end-2 text-[9px] text-muted-foreground">
+      <span className="pointer-events-none absolute bottom-1 inset-e-2 text-[9px] text-muted-foreground">
         © OpenStreetMap
       </span>
     </div>

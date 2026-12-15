@@ -113,7 +113,7 @@ function SearchPage() {
         <label className="relative block" htmlFor="search-page-input">
           <span className="sr-only">{t("common.search")}</span>
           <Search
-            className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute inset-s-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <input
@@ -128,7 +128,7 @@ function SearchPage() {
               type="button"
               onClick={() => setTerm("")}
               aria-label={t("common.close")}
-              className="absolute end-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground hover:bg-muted"
+              className="absolute inset-e-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground hover:bg-muted"
             >
               <X className="size-4" aria-hidden />
             </button>

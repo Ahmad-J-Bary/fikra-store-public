@@ -125,7 +125,7 @@ function AdminLogin() {
                     type="button"
                     onClick={() => setShow((v) => !v)}
                     aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
-                    className="absolute end-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                    className="absolute inset-e-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
                   >
                     {show ? (
                       <EyeOff className="size-4" aria-hidden />

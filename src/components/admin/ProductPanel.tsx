@@ -768,7 +768,7 @@ export function ProductPanel({
                     rows={3}
                     onChange={(event) => patch({ description: event.target.value })}
                     placeholder={t("editor.descriptionPlaceholder")}
-                    className="min-h-[4.75rem] text-base md:text-xs"
+                    className="min-h-19 text-base md:text-xs"
                   />
                 </div>
               </div>
@@ -835,7 +835,7 @@ export function ProductPanel({
                           <Play className="size-3.5 translate-x-px" aria-hidden />
                         </span>
                       </span>
-                      <span className="absolute start-1 top-1 inline-flex items-center gap-0.5 rounded bg-primary px-1 py-0.5 text-[8px] font-black text-primary-foreground">
+                      <span className="absolute inset-s-1 top-1 inline-flex items-center gap-0.5 rounded bg-primary px-1 py-0.5 text-[8px] font-black text-primary-foreground">
                         <Video className="size-2.5" aria-hidden />
                         {t("dock.videoTag")}
                       </span>
@@ -843,7 +843,7 @@ export function ProductPanel({
                         type="button"
                         aria-label={t("dock.removeVideo")}
                         onClick={() => patch({ videoUrl: "" })}
-                        className="absolute end-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
+                        className="absolute inset-e-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
                       >
                         <X className="size-3" aria-hidden />
                       </button>
@@ -861,7 +861,7 @@ export function ProductPanel({
                         className="aspect-square w-full object-cover"
                       />
                       {index === 0 && (
-                        <span className="absolute start-1 top-1 rounded bg-ink px-1 py-0.5 text-[8px] font-black text-ink-foreground">
+                        <span className="absolute inset-s-1 top-1 rounded bg-ink px-1 py-0.5 text-[8px] font-black text-ink-foreground">
                           {t("editor.mainImage")}
                         </span>
                       )}
@@ -869,7 +869,7 @@ export function ProductPanel({
                         type="button"
                         aria-label={t("editor.removeImage")}
                         onClick={() => patch({ images: form.images.filter((_, i) => i !== index) })}
-                        className="absolute end-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
+                        className="absolute inset-e-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
                       >
                         <X className="size-3" aria-hidden />
                       </button>

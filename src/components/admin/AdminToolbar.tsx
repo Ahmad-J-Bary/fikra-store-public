@@ -29,7 +29,7 @@ export function AdminSearch({
     <label className={cn("relative w-full min-w-0 sm:min-w-48 sm:flex-1", className)}>
       <span className="sr-only">{placeholder}</span>
       <Search
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <Input

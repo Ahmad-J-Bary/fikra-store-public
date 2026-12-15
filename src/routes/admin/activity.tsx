@@ -91,7 +91,7 @@ function ActivityPage() {
       ) : (
         <>
           <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table sticky-head w-full min-w-[640px] text-sm">
+            <table className="admin-table sticky-head w-full min-w-160 text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[

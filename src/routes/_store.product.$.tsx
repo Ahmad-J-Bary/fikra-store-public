@@ -119,7 +119,7 @@ function ProductPage() {
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
         <section aria-label={t("product.gallery")}>
           <div
-            className="relative overflow-hidden rounded-[1.75rem] border bg-card"
+            className="relative overflow-hidden rounded-4xl border bg-card"
             onTouchStart={(event) => {
               touchX.current = event.touches[0]?.clientX ?? null;
             }}
@@ -150,7 +150,7 @@ function ProductPage() {
               />
             )}
             {soldOut && (
-              <span className="absolute start-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
+              <span className="absolute inset-s-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
                 {t("status.soldout")}
               </span>
             )}
@@ -159,7 +159,7 @@ function ProductPage() {
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label={t("product.zoom")}
-                className="absolute end-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                className="absolute inset-e-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
               >
                 <Maximize2 className="size-4" aria-hidden />
               </button>
@@ -170,7 +170,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(-1)}
                   aria-label={t("common.previous")}
-                  className="absolute start-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                  className="absolute inset-s-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
                 >
                   <ChevronRight className="size-4 rtl:hidden" aria-hidden />
                   <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
@@ -179,7 +179,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(1)}
                   aria-label={t("common.next")}
-                  className="absolute end-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                  className="absolute inset-e-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
                 >
                   <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
                   <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
@@ -237,7 +237,7 @@ function ProductPage() {
                     </span>
                   </span>
                   {videoMeta && videoMeta.duration > 0 && (
-                    <span className="pointer-events-none absolute bottom-1 end-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
+                    <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
                       {formatDuration(videoMeta.duration)}
                     </span>
                   )}
@@ -365,7 +365,7 @@ function ProductPage() {
       </div>
 
       {/* sticky mobile action bar */}
-      <div className="fixed inset-x-0 bottom-[52px] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-13 z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-xs font-bold">{product.name[app.lang]}</p>
           <PriceBlock product={product} qty={qty} />

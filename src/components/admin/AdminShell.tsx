@@ -127,7 +127,7 @@ function NavRow({
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
-      <Icon className="size-[18px] shrink-0" aria-hidden />
+      <Icon className="size-4.5 shrink-0" aria-hidden />
       {!collapsed && <span className="truncate">{label}</span>}
       {!collapsed && badge && newOrders > 0 && (
         <span className="ltr-iso ms-auto grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
@@ -136,7 +136,7 @@ function NavRow({
       )}
       {collapsed && badge && newOrders > 0 && (
         <span
-          className="ltr-iso absolute end-1.5 top-1.5 size-2 rounded-full bg-primary"
+          className="ltr-iso absolute inset-e-1.5 top-1.5 size-2 rounded-full bg-primary"
           aria-hidden
         />
       )}
@@ -288,7 +288,7 @@ export function AdminShell({
               >
                 <Bell className="size-5" aria-hidden />
                 {app.notificationsUnread > 0 && (
-                  <span className="ltr-iso absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-on-danger">
+                  <span className="ltr-iso absolute -inset-e-1 -top-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-on-danger">
                     {app.notificationsUnread}
                   </span>
                 )}
@@ -393,7 +393,7 @@ export function AdminShell({
             data-chrome
             className={cn(
               "sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-e bg-card transition-all md:flex",
-              collapsed ? "w-[76px]" : "w-64",
+              collapsed ? "w-19" : "w-64",
             )}
           >
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -462,7 +462,7 @@ export function AdminShell({
                 onClick={() => setMobileNav(false)}
                 className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold hover:bg-muted"
               >
-                <ExternalLink className="size-[18px]" aria-hidden />
+                <ExternalLink className="size-4.5" aria-hidden />
                 {t("common.viewStore")}
               </Link>
             </div>

@@ -1069,7 +1069,7 @@ export function ProductEditor({ initial }: { initial?: Product }) {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[52px] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-13 z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => save("draft")}

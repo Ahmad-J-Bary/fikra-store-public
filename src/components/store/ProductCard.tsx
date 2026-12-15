@@ -54,7 +54,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
             aria-label={fav ? t("product.favorited") : t("product.favorite")}
             className="pointer-events-auto grid size-10 place-items-center rounded-full border border-border/60 bg-card/90 backdrop-blur-sm transition hover:bg-card"
           >
-            <Heart className={cn("size-[18px]", fav && "fill-danger text-danger")} aria-hidden />
+            <Heart className={cn("size-4.5", fav && "fill-danger text-danger")} aria-hidden />
           </button>
         </div>
       </div>

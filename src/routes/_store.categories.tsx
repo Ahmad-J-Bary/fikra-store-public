@@ -89,10 +89,10 @@ function CategoriesPage() {
                       src={mediaUrl(category.image)}
                       alt={category.name[app.lang]}
                       loading="lazy"
-                      className="aspect-[4/3] w-full rounded-2xl object-cover"
+                      className="aspect-4/3 w-full rounded-2xl object-cover"
                     />
                   ) : (
-                    <span className="grid aspect-[4/3] w-full place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent">
+                    <span className="grid aspect-4/3 w-full place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent">
                       <Icon className="size-10" strokeWidth={1.5} aria-hidden />
                     </span>
                   )}
