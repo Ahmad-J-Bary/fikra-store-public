@@ -176,10 +176,30 @@ async fn create_order(
 
     let mut lines: Vec<OrderLineDto> = Vec::new();
     let mut total = 0.0_f64;
-    let tier = user
-        .as_ref()
-        .map(|u| u.price_tier.clone())
-        .unwrap_or_else(|| "retail".to_string());
+    // Storefront sign-in is local (OTP), so the order usually arrives with no
+    // session user. Read the type by phone digits, so an approved merchant
+    // keeps his half/wholesale type on the order instead of falling to retail.
+    let mut customer_id = user.as_ref().map(|u| u.id);
+    let tier = if customer_id.is_some() {
+        user.as_ref().map(|u| u.price_tier.clone()).unwrap_or_default()
+    } else {
+        crate::v1_customers::tier_for_phone(&state, &body.phone).await?
+    };
+    let tier = if tier.is_empty() { "retail".to_string() } else { tier };
+    if tier != "retail" {
+        let found: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM users
+             WHERE role = 'customer'
+               AND regexp_replace(phone, '[^0-9]', '', 'g') = $1
+             ORDER BY created_at LIMIT 1",
+        )
+        .bind(digits_only(&body.phone))
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(id) = found {
+            customer_id = Some(id);
+        }
+    }
 
     for item in &body.items {
         if item.qty < 1 {
@@ -340,7 +360,7 @@ async fn create_order(
     )
     .bind(order_id)
     .bind(&order_no)
-    .bind(user.as_ref().map(|u| u.id))
+    .bind(customer_id)
     .bind(body.name.trim())
     .bind(body.phone.trim())
     .bind(body.city.trim())

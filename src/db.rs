@@ -28,6 +28,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0011_store_whatsapp.sql"),
     include_str!("../migrations/0012_marketers.sql"),
     include_str!("../migrations/0013_order_statuses.sql"),
+    include_str!("../migrations/0014_merchant_applications.sql"),
+    include_str!("../migrations/0015_approved_merchants_as_customers.sql"),
 ];
 
 pub async fn migrate(pool: &DbPool) -> Result<(), sqlx::Error> {
