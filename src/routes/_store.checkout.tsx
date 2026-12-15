@@ -8,6 +8,7 @@ import { finalUsd } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { EmptyState, Field, Skeleton, useSimulatedLoad } from "@/components/kit";
 import { ProductArt } from "@/components/store/ProductArt";
+import { CouponBox } from "@/components/store/CouponBox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +40,7 @@ function CheckoutPage() {
   const [placed, setPlaced] = useState(false);
 
   const blocked = app.cartDetails.length === 0 || !app.canOrder || app.cartHasSoldOut;
-  const total = app.cartTotalUsd;
+  const total = app.cartGrandTotalUsd;
 
   if (loading) {
     return (
@@ -352,12 +353,34 @@ function CheckoutPage() {
         </ul>
 
         <div className="mt-3 grid gap-2 rounded-2xl bg-surface-muted p-3 text-sm">
-          <div className="flex items-center justify-between font-bold">
+          <div className="flex items-center justify-between gap-2">
+            <span>{t("cart.subtotal")}</span>
+            <span className="ltr-iso font-bold">{app.money(app.cartTotalUsd)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2 font-bold">
+            <span>{t("coupon.discountRow")}</span>
+            <span
+              className={cn(
+                "ltr-iso",
+                app.coupon && app.couponDiscountUsd > 0 && "text-success",
+              )}
+            >
+              {app.coupon && app.couponDiscountUsd > 0
+                ? `−${app.money(app.couponDiscountUsd)}`
+                : app.money(0)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t pt-2 font-bold">
             <span>{t("common.total")}</span>
             <span className="ltr-iso text-lg font-black">{app.money(total)}</span>
           </div>
           <p className="text-xs text-muted-foreground">{t("checkout.invoiceNote")}</p>
           <p className="text-xs text-muted-foreground">{t("store.footerNote")}</p>
+        </div>
+
+        <div className="mt-3 grid gap-1.5">
+          <span className="text-xs font-bold">{t("coupon.label")}</span>
+          <CouponBox />
         </div>
 
         {note.trim() && (
@@ -381,6 +404,7 @@ function CheckoutPage() {
                   city: city.trim(),
                   address: address.trim(),
                   note: note.trim(),
+                  discountCode: app.coupon?.code,
                 })
                 .then((order) => {
                   setPlaced(true);
@@ -395,6 +419,11 @@ function CheckoutPage() {
                   if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
                     toast.error(t("checkout.itemUnavailable"));
                     void navigate({ to: "/cart" });
+                    return;
+                  }
+                  if (error instanceof ApiError && error.code === "invalid_coupon") {
+                    toast.error(t("coupon.invalid"));
+                    app.removeCoupon();
                     return;
                   }
                   toast.error(error instanceof Error ? error.message : "Order failed");

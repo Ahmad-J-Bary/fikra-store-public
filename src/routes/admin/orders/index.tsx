@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAdminPref } from "@/lib/admin-prefs";
 import { useApp } from "@/lib/app-state";
 import { useLive } from "@/lib/use-live";
-import { ORDER_STATUSES, orderTotalUsd, type OrderStatus } from "@/lib/mock";
+import { ORDER_STATUSES, orderGrandUsd, type OrderStatus } from "@/lib/mock";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminDateRange } from "@/components/admin/AdminDateRange";
 import { AdminSearch } from "@/components/admin/AdminToolbar";
@@ -200,7 +200,7 @@ function AdminOrders() {
                       {order.lines.reduce((sum, line) => sum + line.qty, 0)}
                     </td>
                     <td className="ltr-iso px-3 py-2.5 font-bold">
-                      {app.money(orderTotalUsd(order))}
+                      {app.money(orderGrandUsd(order))}
                     </td>
                     {showStatus && (
                       <td className="px-3 py-2.5">
@@ -234,7 +234,7 @@ function AdminOrders() {
                     <span className="ltr-iso text-sm font-black">{order.no}</span>
                     {showStatus && <StatusBadge status={order.status} />}
                     <span className="ltr-iso ms-auto text-sm font-extrabold">
-                      {app.money(orderTotalUsd(order))}
+                      {app.money(orderGrandUsd(order))}
                     </span>
                   </div>
                   <p className="text-xs">

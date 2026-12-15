@@ -25,6 +25,7 @@ import { ProductArt } from "./ProductArt";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { CouponBox } from "./CouponBox";
 
 /** The store logo. One file in `public/` so the header, the admin pages and the
  * invoice all show the same brand. */
@@ -436,10 +437,30 @@ export function CartContents({
             />
           </label>
         )}
-        <div className="flex items-center justify-between text-sm font-bold">
-          <span>{t("cart.subtotal")}</span>
-          <span className="ltr-iso text-lg font-black">{app.money(app.cartTotalUsd)}</span>
+        <div className="grid gap-1.5">
+          <div className="flex items-center justify-between text-sm font-bold">
+            <span>{t("cart.subtotal")}</span>
+            <span className="ltr-iso">{app.money(app.cartTotalUsd)}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm font-bold">
+            <span>{t("coupon.discountRow")}</span>
+            <span
+              className={cn(
+                "ltr-iso",
+                app.coupon && app.couponDiscountUsd > 0 && "text-success",
+              )}
+            >
+              {app.coupon && app.couponDiscountUsd > 0
+                ? `−${app.money(app.couponDiscountUsd)}`
+                : app.money(0)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t pt-1.5 text-sm font-black">
+            <span>{t("common.total")}</span>
+            <span className="ltr-iso text-lg font-black">{app.money(app.cartGrandTotalUsd)}</span>
+          </div>
         </div>
+        <CouponBox />
         <p className="rounded-xl bg-surface-muted p-2.5 text-xs text-muted-foreground">
           {t("cart.deliveryNote")}
         </p>
@@ -634,6 +655,9 @@ function Footer() {
           </Link>
           <Link to="/about" className="opacity-80 hover:opacity-100">
             {t("content.aboutTitle")}
+          </Link>
+          <Link to="/marketer" className="opacity-80 hover:opacity-100">
+            {t("footer.joinMarketer")}
           </Link>
         </nav>
 

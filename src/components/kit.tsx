@@ -39,9 +39,7 @@ export function useSimulatedLoad(ms = 550) {
 const orderTone: Record<OrderStatus, string> = {
   new: "bg-info-soft text-info",
   confirmed: "bg-accent text-accent-foreground",
-  preparing: "bg-warning-soft text-warning",
-  ready: "bg-success-soft text-success",
-  completed: "bg-muted text-muted-foreground",
+  completed: "bg-success-soft text-success",
   cancelled: "bg-danger-soft text-danger",
 };
 

@@ -1,7 +1,7 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { mediaUrl } from "./api";
-import { orderTotalUsd, type Order, type Product } from "./mock";
+import { orderGrandUsd, orderTotalUsd, type Order, type Product } from "./mock";
 
 /**
  * Builds a real PDF file in the browser from a styled table, so the export
@@ -335,6 +335,7 @@ export interface OrderPdfInput {
     lineTotal: string;
     discount: string;
     grandTotal: string;
+    couponDiscount: string;
   };
   pageLabel: (page: number, total: number) => string;
   fileName: string;
@@ -415,11 +416,24 @@ ${order.note ? `<div style="font-size:10px;color:${MUTED};margin-top:4px">${esc(
 <tbody>${rows}</tbody>
 </table></div>`;
 
+  const couponRow =
+    order.couponDiscountUsd && order.couponDiscountUsd > 0
+      ? `<div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:2px">
+<span style="font-size:10px;color:${MUTED}">${esc(labels.couponDiscount)}</span>
+<span style="font-size:11px;font-weight:700;color:${INK};direction:ltr">-${esc(input.money(order.couponDiscountUsd))}</span>
+</div>
+<div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:6px">
+<span style="font-size:10px;color:${MUTED}">${esc(labels.lineTotal)}</span>
+<span style="font-size:11px;color:${INK};direction:ltr">${esc(input.money(orderTotalUsd(order)))}</span>
+</div>`
+      : "";
   const total = `<div style="display:flex;justify-content:flex-end;margin-top:12px">
-<div style="min-width:220px;border:1px solid ${BORDER};border-radius:14px;padding:12px 14px;background:#fff;display:flex;justify-content:space-between;gap:16px">
+<div style="min-width:220px;border:1px solid ${BORDER};border-radius:14px;padding:12px 14px;background:#fff;display:block">
+${couponRow}
+<div style="display:flex;justify-content:space-between;gap:16px">
 <span style="font-size:11px;color:${MUTED}">${esc(labels.grandTotal)}</span>
-<span style="font-size:15px;font-weight:700;color:${INK};direction:ltr">${esc(input.money(orderTotalUsd(order)))}</span>
-</div></div>`;
+<span style="font-size:15px;font-weight:700;color:${INK};direction:ltr">${esc(input.money(orderGrandUsd(order)))}</span>
+</div></div></div>`;
 
   const footer = input.footerText
     ? `<div style="margin-top:14px;font-size:9.5px;color:${MUTED}">${esc(input.footerText)}</div>`

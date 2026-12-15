@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
-import { orderTotalUsd, type Order } from "@/lib/mock";
+import { orderGrandUsd, type Order } from "@/lib/mock";
 import {
   downloadOrderPdf,
   sendOrderPdfToWhatsApp,
@@ -75,7 +75,7 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
   const message = t("handoff.whatsappMessage", {
     no: order.no,
     name: order.customerName,
-    total: app.money(orderTotalUsd(order), "USD"),
+    total: app.money(orderGrandUsd(order), "USD"),
   });
 
   /** When the automatic send fails, open the admin WhatsApp and download the PDF automatically. */

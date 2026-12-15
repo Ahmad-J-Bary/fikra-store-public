@@ -16,7 +16,7 @@ import { waLink } from "@/lib/format";
 import { sendOrderPdfToWhatsApp } from "@/lib/order-whatsapp";
 import {
   nextStatus,
-  orderTotalUsd,
+  orderGrandUsd,
   type Currency,
   type OrderStatus,
   type PaymentStatus,
@@ -58,9 +58,7 @@ export const Route = createFileRoute("/admin/orders/$orderNo")({
 
 const statusButton: Partial<Record<OrderStatus, string>> = {
   new: "adminOrders.confirmOrder",
-  confirmed: "adminOrders.markPreparing",
-  preparing: "adminOrders.markReady",
-  ready: "adminOrders.markCompleted",
+  confirmed: "adminOrders.markCompleted",
 };
 
 function AdminOrderDetail() {
@@ -98,7 +96,7 @@ function AdminOrderDetail() {
   }
 
   const next = nextStatus[order.status];
-  const total = orderTotalUsd(order);
+  const total = orderGrandUsd(order);
   const converted =
     issueCurrency === "SYP" ? total * (Number(issueRate) || DEMO_USD_TO_SYP) : total;
   const paymentStatuses: PaymentStatus[] = ["unpaid", "paid", "refundedOutside"];
@@ -229,9 +227,23 @@ function AdminOrderDetail() {
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-between border-t bg-surface-muted px-3 py-2.5 text-sm font-bold">
-              <span>{t("common.total")}</span>
-              <span className="ltr-iso text-lg font-black">{app.money(total)}</span>
+            <div className="grid gap-1.5 border-t bg-surface-muted px-3 py-2.5 text-sm font-bold">
+              {Boolean(order.couponDiscountUsd && order.couponDiscountUsd > 0) && (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{t("cart.subtotal")}</span>
+                    <span className="ltr-iso">{app.money(order.lines.reduce((sum, line) => sum + line.unitUsd * line.qty, 0))}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-success">
+                    <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
+                    <span className="ltr-iso">−{app.money(order.couponDiscountUsd ?? 0)}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span>{t("common.total")}</span>
+                <span className="ltr-iso text-lg font-black">{app.money(total)}</span>
+              </div>
             </div>
             {order.note && (
               <p className="m-3 rounded-xl border p-2.5 text-xs">
@@ -355,6 +367,48 @@ function AdminOrderDetail() {
               )}
             </div>
           </section>
+
+          {(order.couponCode || order.marketerId) && (
+            <section className="rounded-3xl border bg-card p-4">
+              <h2 className="text-sm font-black">{t("adminOrders.marketerCard")}</h2>
+              <dl className="mt-2 grid gap-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t("marketer.myCode")}</dt>
+                  <dd className="ltr-iso font-bold">{order.couponCode ?? "—"}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t("adminOrders.colCoupon")}</dt>
+                  <dd className="ltr-iso font-bold">−{app.money(order.couponDiscountUsd ?? 0)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t("adminOrders.colMarketer")}</dt>
+                  <dd className="font-bold">{order.marketerName ?? t("adminOrders.noMarketer")}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t("marketer.myCommission")}</dt>
+                  <dd className="ltr-iso font-bold">
+                    {order.commissionPct ?? 0}% — {app.money(order.commissionUsd ?? 0)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t("adminOrders.commissionStatus")}</dt>
+                  <dd className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold">
+                    {t(
+                      order.commissionStatus === "pending"
+                        ? "status.commissionPending"
+                        : order.commissionStatus === "earned"
+                          ? "status.commissionEarned"
+                          : order.commissionStatus === "paid"
+                            ? "status.commissionPaid"
+                            : order.commissionStatus === "void"
+                              ? "status.commissionVoid"
+                              : "status.commissionNone",
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
 
           <section className="rounded-3xl border bg-card p-4">
             <h2 className="text-sm font-black">{t("adminOrders.invoiceCard")}</h2>

@@ -19,6 +19,7 @@ import { Route as StoreCheckoutRouteImport } from './routes/_store.checkout'
 import { Route as StoreContactRouteImport } from './routes/_store.contact'
 import { Route as StoreFavoritesRouteImport } from './routes/_store.favorites'
 import { Route as StoreLoginRouteImport } from './routes/_store.login'
+import { Route as StoreMarketerRouteImport } from './routes/_store.marketer'
 import { Route as StorePrivacyRouteImport } from './routes/_store.privacy'
 import { Route as StoreSearchRouteImport } from './routes/_store.search'
 import { Route as StoreShopRouteImport } from './routes/_store.shop'
@@ -39,6 +40,7 @@ import { Route as StoreProductSplatRouteImport } from './routes/_store.product.$
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminInvoicesOrderNoRouteImport } from './routes/admin/invoices/$orderNo'
+import { Route as AdminMarketersIndexRouteImport } from './routes/admin/marketers/index'
 import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
 import { Route as AdminOrdersOrderNoRouteImport } from './routes/admin/orders/$orderNo'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
@@ -93,6 +95,11 @@ const StoreFavoritesRoute = StoreFavoritesRouteImport.update({
 const StoreLoginRoute = StoreLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreMarketerRoute = StoreMarketerRouteImport.update({
+  id: '/marketer',
+  path: '/marketer',
   getParentRoute: () => StoreRoute,
 } as any)
 const StorePrivacyRoute = StorePrivacyRouteImport.update({
@@ -196,6 +203,11 @@ const AdminInvoicesOrderNoRoute = AdminInvoicesOrderNoRouteImport.update({
   path: '/admin/invoices/$orderNo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminMarketersIndexRoute = AdminMarketersIndexRouteImport.update({
+  id: '/admin/marketers/',
+  path: '/admin/marketers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
   id: '/admin/orders/',
   path: '/admin/orders/',
@@ -238,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof StoreContactRoute
   '/favorites': typeof StoreFavoritesRoute
   '/login': typeof StoreLoginRoute
+  '/marketer': typeof StoreMarketerRoute
   '/privacy': typeof StorePrivacyRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
@@ -261,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -274,6 +288,7 @@ export interface FileRoutesByTo {
   '/contact': typeof StoreContactRoute
   '/favorites': typeof StoreFavoritesRoute
   '/login': typeof StoreLoginRoute
+  '/marketer': typeof StoreMarketerRoute
   '/privacy': typeof StorePrivacyRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
@@ -298,6 +313,7 @@ export interface FileRoutesByTo {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
+  '/admin/marketers': typeof AdminMarketersIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -313,6 +329,7 @@ export interface FileRoutesById {
   '/_store/contact': typeof StoreContactRoute
   '/_store/favorites': typeof StoreFavoritesRoute
   '/_store/login': typeof StoreLoginRoute
+  '/_store/marketer': typeof StoreMarketerRoute
   '/_store/privacy': typeof StorePrivacyRoute
   '/_store/search': typeof StoreSearchRoute
   '/_store/shop': typeof StoreShopRoute
@@ -337,6 +354,7 @@ export interface FileRoutesById {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/_store/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -353,6 +371,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/favorites'
     | '/login'
+    | '/marketer'
     | '/privacy'
     | '/search'
     | '/shop'
@@ -376,6 +395,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/admin/customers/'
+    | '/admin/marketers/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/account/orders/$orderNo'
@@ -389,6 +409,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/favorites'
     | '/login'
+    | '/marketer'
     | '/privacy'
     | '/search'
     | '/shop'
@@ -413,6 +434,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/admin/customers'
+    | '/admin/marketers'
     | '/admin/orders'
     | '/admin/products'
     | '/account/orders/$orderNo'
@@ -427,6 +449,7 @@ export interface FileRouteTypes {
     | '/_store/contact'
     | '/_store/favorites'
     | '/_store/login'
+    | '/_store/marketer'
     | '/_store/privacy'
     | '/_store/search'
     | '/_store/shop'
@@ -451,6 +474,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/admin/customers/'
+    | '/admin/marketers/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/_store/account/orders/$orderNo'
@@ -473,6 +497,7 @@ export interface RootRouteChildren {
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
   AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
+  AdminMarketersIndexRoute: typeof AdminMarketersIndexRoute
   AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
 }
@@ -547,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof StoreLoginRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/marketer': {
+      id: '/_store/marketer'
+      path: '/marketer'
+      fullPath: '/marketer'
+      preLoaderRoute: typeof StoreMarketerRouteImport
       parentRoute: typeof StoreRoute
     }
     '/_store/privacy': {
@@ -689,6 +721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInvoicesOrderNoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/marketers/': {
+      id: '/admin/marketers/'
+      path: '/admin/marketers'
+      fullPath: '/admin/marketers/'
+      preLoaderRoute: typeof AdminMarketersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders/': {
       id: '/admin/orders/'
       path: '/admin/orders'
@@ -755,6 +794,7 @@ interface StoreRouteChildren {
   StoreContactRoute: typeof StoreContactRoute
   StoreFavoritesRoute: typeof StoreFavoritesRoute
   StoreLoginRoute: typeof StoreLoginRoute
+  StoreMarketerRoute: typeof StoreMarketerRoute
   StorePrivacyRoute: typeof StorePrivacyRoute
   StoreSearchRoute: typeof StoreSearchRoute
   StoreShopRoute: typeof StoreShopRoute
@@ -775,6 +815,7 @@ const StoreRouteChildren: StoreRouteChildren = {
   StoreContactRoute: StoreContactRoute,
   StoreFavoritesRoute: StoreFavoritesRoute,
   StoreLoginRoute: StoreLoginRoute,
+  StoreMarketerRoute: StoreMarketerRoute,
   StorePrivacyRoute: StorePrivacyRoute,
   StoreSearchRoute: StoreSearchRoute,
   StoreShopRoute: StoreShopRoute,
@@ -805,6 +846,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
   AdminCustomersIndexRoute: AdminCustomersIndexRoute,
+  AdminMarketersIndexRoute: AdminMarketersIndexRoute,
   AdminOrdersIndexRoute: AdminOrdersIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
 }

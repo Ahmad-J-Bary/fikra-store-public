@@ -39,6 +39,7 @@ export function buildOrderPdfInput(order: Order, ctx: OrderPdfContext): OrderPdf
       lineTotal: ctx.t("invoice.lineTotal"),
       discount: ctx.t("common.discount"),
       grandTotal: ctx.t("invoice.grandTotal"),
+      couponDiscount: ctx.t("coupon.discountLine", { code: order.couponCode ?? "" }),
     },
     pageLabel: (page, total) => ctx.t("adminProducts.pdfPageOf", { page, total }),
     fileName: `order-${order.no}.pdf`,

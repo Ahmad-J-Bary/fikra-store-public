@@ -5,7 +5,7 @@ import { useApp } from "@/lib/app-state";
 import { downloadOrderPdf } from "@/lib/order-whatsapp";
 import { STORE, USD_TO_SYP } from "@/lib/store-config";
 import { formatAmount, convert } from "@/lib/format";
-import { orderTotalUsd, type Order } from "@/lib/mock";
+import { orderGrandUsd, orderTotalUsd, type Order } from "@/lib/mock";
 import { BrandMark } from "@/components/store/Chrome";
 
 export function InvoiceSheet({
@@ -22,7 +22,7 @@ export function InvoiceSheet({
   const [pdfBusy, setPdfBusy] = useState(false);
   const invoice = order.invoice;
   const currency = invoice?.currency ?? order.paymentCurrency;
-  const total = orderTotalUsd(order);
+  const total = orderGrandUsd(order);
   const invoiceTotal = currency === "SYP" ? total * (invoice?.rate ?? USD_TO_SYP) : total;
 
   return (
@@ -178,6 +178,32 @@ export function InvoiceSheet({
 
         <div className="mt-4 flex justify-end">
           <div className="w-full max-w-xs rounded-lg border p-3">
+            {Boolean(order.couponDiscountUsd && order.couponDiscountUsd > 0) && (
+              <div className="mb-2 grid gap-1 border-b pb-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span>{t("cart.subtotal")}</span>
+                  <span className="ltr-iso">
+                    {formatAmount(
+                      currency === "SYP"
+                        ? convert(orderTotalUsd(order), "SYP")
+                        : orderTotalUsd(order),
+                      currency,
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 font-bold text-success">
+                  <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
+                  <span className="ltr-iso">
+                    −{formatAmount(
+                      currency === "SYP"
+                        ? convert(order.couponDiscountUsd ?? 0, "SYP")
+                        : (order.couponDiscountUsd ?? 0),
+                      currency,
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between text-sm">
               <span>{t("invoice.grandTotal")}</span>
               <span className="ltr-iso text-lg font-black">

@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronLeft,
   ExternalLink,
+  Handshake,
   Home,
   LockKeyhole,
   LogOut,
@@ -53,6 +54,7 @@ const navGroups: { labelKey?: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin/orders", labelKey: "admin.navOrders", Icon: ShoppingBag, badge: true },
       { to: "/admin/customers", labelKey: "admin.navCustomers", Icon: Users },
+      { to: "/admin/marketers", labelKey: "admin.navMarketers", Icon: Handshake },
     ],
   },
   {

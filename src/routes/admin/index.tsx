@@ -14,9 +14,7 @@ export const Route = createFileRoute("/admin/")({
 const statusIcons: Record<OrderStatus, string> = {
   new: "bg-info-soft text-info",
   confirmed: "bg-accent text-accent-foreground",
-  preparing: "bg-warning-soft text-warning",
-  ready: "bg-success-soft text-success",
-  completed: "bg-muted text-muted-foreground",
+  completed: "bg-success-soft text-success",
   cancelled: "bg-danger-soft text-danger",
 };
 
@@ -50,7 +48,7 @@ function AdminHome() {
   const { t } = app;
 
   const newOrders = app.orders.filter((order) => order.status === "new").length;
-  const preparing = app.orders.filter((order) => order.status === "preparing").length;
+  const confirmed = app.orders.filter((order) => order.status === "confirmed").length;
   const drafts = app.products.filter((product) => product.status === "draft");
   const totalOrders = Math.max(app.orders.length, 1);
 
@@ -100,14 +98,14 @@ function AdminHome() {
           </Link>
           <Link
             to="/admin/orders"
-            search={{ status: "preparing" }}
+            search={{ status: "confirmed" }}
             className="rounded-3xl border bg-card p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
           >
             <StatCard
-              label={t("status.preparing")}
-              value={preparing}
+              label={t("status.confirmed")}
+              value={confirmed}
               Icon={Package}
-              tone="bg-warning-soft text-warning"
+              tone="bg-accent text-accent-foreground"
             />
           </Link>
           <Link

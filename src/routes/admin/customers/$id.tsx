@@ -3,7 +3,7 @@ import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
-import { orderTotalUsd, type PriceTier } from "@/lib/mock";
+import { orderGrandUsd, type PriceTier } from "@/lib/mock";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { EmptyState, StatusBadge } from "@/components/kit";
 import {
@@ -137,7 +137,7 @@ function CustomerDetail() {
                       {app.date(order.createdAt)}
                     </span>
                     <span className="ltr-iso ms-auto font-bold">
-                      {app.money(orderTotalUsd(order))}
+                      {app.money(orderGrandUsd(order))}
                     </span>
                   </Link>
                 </li>

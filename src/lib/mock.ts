@@ -6,9 +6,10 @@
 export type Localized = { ar: string; en: string };
 export type Availability = "available" | "limited" | "soldout";
 export type ProductStatus = "draft" | "active" | "unpublished";
-export type OrderStatus = "new" | "confirmed" | "preparing" | "ready" | "completed" | "cancelled";
+export type OrderStatus = "new" | "confirmed" | "completed" | "cancelled";
 export type PaymentStatus = "unpaid" | "paid" | "refundedOutside";
 export type Currency = "SYP" | "USD";
+export type CommissionStatus = "none" | "pending" | "earned" | "paid" | "void";
 
 export type Discount = { type: "amount" | "percent"; value: number };
 
@@ -118,6 +119,15 @@ export interface Order {
   invoice?: Invoice | undefined;
   internalNotes: string;
   createdAt: string;
+  /** The marketer discount code entered by the customer, when used. */
+  couponCode?: string | undefined;
+  /** The discount amount in USD, taken from the order total. */
+  couponDiscountUsd?: number | undefined;
+  marketerId?: string | undefined;
+  marketerName?: string | undefined;
+  commissionPct?: number | undefined;
+  commissionUsd?: number | undefined;
+  commissionStatus?: CommissionStatus | undefined;
 }
 
 export interface Banner {
@@ -209,6 +219,11 @@ export function orderTotalUsd(o: Order): number {
   return o.lines.reduce((sum, l) => sum + l.unitUsd * l.qty, 0);
 }
 
+/** What the customer pays after the coupon discount. */
+export function orderGrandUsd(o: Order): number {
+  return Math.max(0, orderTotalUsd(o) - (o.couponDiscountUsd ?? 0));
+}
+
 export function lineUsd(l: OrderLine): number {
   return l.unitUsd * l.qty;
 }
@@ -216,17 +231,13 @@ export function lineUsd(l: OrderLine): number {
 export const ORDER_STATUSES: OrderStatus[] = [
   "new",
   "confirmed",
-  "preparing",
-  "ready",
   "completed",
   "cancelled",
 ];
 
 export const nextStatus: Record<OrderStatus, OrderStatus | null> = {
   new: "confirmed",
-  confirmed: "preparing",
-  preparing: "ready",
-  ready: "completed",
+  confirmed: "completed",
   completed: null,
   cancelled: null,
 };

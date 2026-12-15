@@ -8,11 +8,11 @@ import {
   Play,
   Share2,
   ShoppingBag,
-  X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
+import { mediaUrl } from "@/lib/api";
 import { waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -42,6 +42,8 @@ function ProductPage() {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const touchX = useRef<number | null>(null);
+  const videoSrc = mediaUrl(product?.videoUrl);
+  const videoMeta = useVideoMeta(videoSrc);
 
   if (!product) {
     return (
@@ -62,14 +64,18 @@ function ProductPage() {
     );
   }
 
-  const images = product.hues;
+  // Real photos first. The hue placeholders are only for products without a photo.
+  const images = product.images?.length ? product.images : product.hues;
+  const hasVideo = Boolean(videoSrc);
+  const isVideo = hasVideo && index === images.length;
+  const total = images.length + (hasVideo ? 1 : 0);
   const soldOut = product.availability === "soldout";
   const fav = app.favorites.includes(product.id);
   const productUrl =
     typeof window === "undefined" ? "" : `${window.location.origin}/product/${product.slug}`;
   const waMessage = `${t("product.whatsappMessage")} ${product.name[app.lang]} — ${productUrl} — ${t("common.quantity")}: ${qty}`;
 
-  const next = (dir: 1 | -1) => setIndex((i) => (i + dir + images.length) % images.length);
+  const next = (dir: 1 | -1) => setIndex((i) => (i + dir + total) % total);
 
   const share = async () => {
     const url = productUrl;
@@ -124,26 +130,41 @@ function ProductPage() {
               touchX.current = null;
             }}
           >
-            <ProductArt
-              product={product}
-              index={index}
-              iconClass="size-28 md:size-40"
-              className="rounded-none"
-            />
+            {isVideo && videoSrc ? (
+              <video
+                key={videoSrc}
+                src={videoSrc}
+                poster={videoMeta?.poster || undefined}
+                controls
+                playsInline
+                preload="metadata"
+                className="aspect-square w-full bg-ink object-contain"
+                aria-label={product.name[app.lang]}
+              />
+            ) : (
+              <ProductArt
+                product={product}
+                index={index}
+                iconClass="size-28 md:size-40"
+                className="rounded-none"
+              />
+            )}
             {soldOut && (
               <span className="absolute start-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
                 {t("status.soldout")}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => setZoom(true)}
-              aria-label={t("product.zoom")}
-              className="absolute end-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
-            >
-              <Maximize2 className="size-4" aria-hidden />
-            </button>
-            {images.length > 1 && (
+            {!isVideo && (
+              <button
+                type="button"
+                onClick={() => setZoom(true)}
+                aria-label={t("product.zoom")}
+                className="absolute end-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+              >
+                <Maximize2 className="size-4" aria-hidden />
+              </button>
+            )}
+            {total > 1 && (
               <>
                 <button
                   type="button"
@@ -167,36 +188,69 @@ function ProductPage() {
             )}
           </div>
 
-          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-label={`${t("product.gallery")} ${i + 1}`}
-                aria-current={i === index}
-                className={cn(
-                  "size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition",
-                  i === index
-                    ? "border-primary"
-                    : "border-transparent opacity-75 hover:opacity-100",
-                )}
-              >
-                <ProductArt product={product} index={i} iconClass="size-6" />
-              </button>
-            ))}
-            {product.videoUrl && (
-              <a
-                href={product.videoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="grid size-20 shrink-0 place-items-center gap-1 rounded-2xl border bg-surface text-[10px] font-bold text-muted-foreground"
-              >
-                <Play className="size-5" aria-hidden />
-                {t("product.video")}
-              </a>
-            )}
-          </div>
+          {total > 1 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`${t("product.gallery")} ${i + 1}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition",
+                    i === index
+                      ? "border-primary"
+                      : "border-transparent opacity-75 hover:opacity-100",
+                  )}
+                >
+                  <ProductArt product={product} index={i} iconClass="size-6" />
+                </button>
+              ))}
+              {videoSrc && (
+                <button
+                  type="button"
+                  onClick={() => setIndex(images.length)}
+                  aria-label={t("media.video")}
+                  aria-current={isVideo}
+                  className={cn(
+                    "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition",
+                    isVideo
+                      ? "border-primary"
+                      : "border-transparent opacity-75 hover:opacity-100",
+                  )}
+                >
+                  {videoMeta?.poster ? (
+                    <img
+                      src={videoMeta.poster}
+                      alt=""
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={`${videoSrc}#t=0.1`}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="size-full object-cover"
+                      aria-hidden
+                      tabIndex={-1}
+                    />
+                  )}
+                  <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
+                    <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
+                      <Play className="size-4 rtl:rotate-180" aria-hidden />
+                    </span>
+                  </span>
+                  {videoMeta && videoMeta.duration > 0 && (
+                    <span className="pointer-events-none absolute bottom-1 end-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
+                      {formatDuration(videoMeta.duration)}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="grid content-start gap-4">
@@ -344,16 +398,73 @@ function ProductPage() {
             iconClass="size-40 md:size-64"
             className="rounded-none"
           />
-          <button
-            type="button"
-            onClick={() => setZoom(false)}
-            aria-label={t("common.close")}
-            className="absolute end-2 top-2 grid size-11 place-items-center rounded-full bg-surface/90"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
         </DialogContent>
       </Dialog>
     </div>
   );
+}
+
+function formatDuration(seconds: number) {
+  const total = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
+/** Reads the video length and grabs one frame to use as its poster. */
+function useVideoMeta(src: string | undefined) {
+  const [meta, setMeta] = useState<{ duration: number; poster: string } | null>(null);
+
+  useEffect(() => {
+    setMeta(null);
+    if (!src) return;
+    let cancelled = false;
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+
+    const stop = () => {
+      video.removeAttribute("src");
+      video.load();
+    };
+
+    const onMeta = () => {
+      if (cancelled) return;
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      setMeta({ duration, poster: "" });
+      try {
+        video.currentTime = Math.min(0.1, duration > 0 ? duration / 2 : 0);
+      } catch {
+        stop();
+      }
+    };
+
+    const onSeek = () => {
+      if (cancelled) return;
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 320;
+        canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+        setMeta({ duration, poster: canvas.toDataURL("image/jpeg", 0.8) });
+      } catch {
+        // Keep the duration only when the frame cannot be drawn.
+      }
+      stop();
+    };
+
+    video.addEventListener("loadedmetadata", onMeta);
+    video.addEventListener("seeked", onSeek);
+    video.src = src;
+    return () => {
+      cancelled = true;
+      video.removeEventListener("loadedmetadata", onMeta);
+      video.removeEventListener("seeked", onSeek);
+      stop();
+    };
+  }, [src]);
+
+  return meta;
 }

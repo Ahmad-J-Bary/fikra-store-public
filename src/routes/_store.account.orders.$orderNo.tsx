@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, FileText, MessageCircle } from "lucide-react";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
-import { orderTotalUsd } from "@/lib/mock";
+import { orderGrandUsd, orderTotalUsd } from "@/lib/mock";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/kit";
 import { ProductArt } from "@/components/store/ProductArt";
 
@@ -79,9 +79,23 @@ function CustomerOrderPage() {
             );
           })}
         </ul>
-        <div className="mt-3 flex items-center justify-between rounded-2xl bg-surface-muted p-3 text-sm font-bold">
-          <span>{t("common.total")}</span>
-          <span className="ltr-iso text-lg font-black">{app.money(orderTotalUsd(order))}</span>
+        <div className="mt-3 grid gap-1.5 rounded-2xl bg-surface-muted p-3 text-sm font-bold">
+          {Boolean(order.couponDiscountUsd && order.couponDiscountUsd > 0) && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span>{t("cart.subtotal")}</span>
+                <span className="ltr-iso">{app.money(orderTotalUsd(order))}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-success">
+                <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
+                <span className="ltr-iso">−{app.money(order.couponDiscountUsd ?? 0)}</span>
+              </div>
+            </>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <span>{t("common.total")}</span>
+            <span className="ltr-iso text-lg font-black">{app.money(orderGrandUsd(order))}</span>
+          </div>
         </div>
         {order.note && (
           <p className="mt-2 rounded-xl border p-2 text-xs">

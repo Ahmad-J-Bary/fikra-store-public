@@ -3,7 +3,7 @@ import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
-import { orderTotalUsd } from "@/lib/mock";
+import { orderGrandUsd } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, EmptyState, Field, StatusBadge } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -361,7 +361,7 @@ function AccountPage() {
                           {app.date(order.createdAt)}
                         </span>
                         <span className="ltr-iso ms-auto text-sm font-extrabold">
-                          {app.money(orderTotalUsd(order))}
+                          {app.money(orderGrandUsd(order))}
                         </span>
                         <ChevronLeft className="size-4 text-muted-foreground" aria-hidden />
                       </Link>

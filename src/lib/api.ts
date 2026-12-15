@@ -2,6 +2,7 @@ import type {
   ActivityEntry,
   Category,
   MediaItem,
+  CommissionStatus,
   Order,
   OrderStatus,
   PaymentStatus,
@@ -110,6 +111,13 @@ interface ApiOrder {
   paymentStatus: string;
   paymentCurrency: string;
   totalUsd: number;
+  couponCode?: string | null;
+  couponDiscountUsd?: number;
+  marketerId?: string | null;
+  marketerName?: string | null;
+  commissionPct?: number;
+  commissionUsd?: number;
+  commissionStatus?: string;
   createdAt: string;
 }
 
@@ -132,6 +140,90 @@ export interface CreateOrderInput {
   city: string;
   address: string;
   note: string;
+  /** The code the customer typed in the cart. The API checks it. */
+  discount_code?: string | undefined;
+}
+
+export type MarketerStatus = "pending" | "active" | "rejected" | "suspended";
+
+export interface MarketerStats {
+  ordersCount: number;
+  ordersTotalUsd: number;
+  pendingUsd: number;
+  earnedUsd: number;
+  paidUsd: number;
+}
+
+export interface MarketerOrder {
+  no: string;
+  createdAt: string;
+  status: string;
+  totalUsd: number;
+  couponDiscountUsd: number;
+  commissionUsd: number;
+  commissionStatus: string;
+}
+
+export interface MarketerMe {
+  id: string;
+  fullName: string;
+  phone: string;
+  code: string;
+  status: MarketerStatus;
+  customerDiscountPct: number;
+  commissionPct: number;
+  createdAt: string;
+  stats: MarketerStats;
+  orders: MarketerOrder[];
+}
+
+export interface MarketerAdminRow {
+  id: string;
+  fullName: string;
+  phone: string;
+  code: string;
+  status: MarketerStatus;
+  customerDiscountPct: number;
+  commissionPct: number;
+  instagram: string;
+  whatsapp: string;
+  note: string;
+  createdAt: string;
+  ordersCount: number;
+  ordersTotalUsd: number;
+  pendingUsd: number;
+  earnedUsd: number;
+  paidUsd: number;
+}
+
+export interface MarketerAdminOrder {
+  no: string;
+  createdAt: string;
+  status: string;
+  customerName: string;
+  totalUsd: number;
+  couponDiscountUsd: number;
+  commissionUsd: number;
+  commissionStatus: string;
+  commissionPaidAt?: string | null;
+}
+
+export interface MarketerAdminDetail extends MarketerAdminRow {
+  orders: MarketerAdminOrder[];
+}
+
+export interface MarketerDefaults {
+  customerDiscountPct: number;
+  commissionPct: number;
+}
+
+export interface MarketerApplyInput {
+  fullName: string;
+  phone: string;
+  password: string;
+  instagram?: string | undefined;
+  whatsapp?: string | undefined;
+  note?: string | undefined;
 }
 
 interface ApiMedia {
@@ -345,11 +437,20 @@ function toOrder(o: ApiOrder): Order {
       qty: line.qty,
       discountPct: line.discountPct,
     })),
-    status: o.status as OrderStatus,
+    status: (o.status === "preparing" || o.status === "ready"
+      ? "confirmed"
+      : o.status) as OrderStatus,
     paymentStatus: o.paymentStatus as PaymentStatus,
     paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
     internalNotes: "",
     createdAt: o.createdAt,
+    couponCode: o.couponCode ?? undefined,
+    couponDiscountUsd: o.couponDiscountUsd ?? 0,
+    marketerId: o.marketerId ?? undefined,
+    marketerName: o.marketerName ?? undefined,
+    commissionPct: o.commissionPct ?? 0,
+    commissionUsd: o.commissionUsd ?? 0,
+    commissionStatus: (o.commissionStatus ?? "none") as CommissionStatus,
   };
 }
 
@@ -553,6 +654,112 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ phone, tier }),
     }),
+
+  /* ---------- marketers ---------- */
+  applyMarketer: (input: MarketerApplyInput): Promise<MarketerMe> =>
+    request<MarketerMe>("/marketers/apply", {
+      method: "POST",
+      body: JSON.stringify({
+        full_name: input.fullName,
+        phone: input.phone,
+        password: input.password,
+        instagram: input.instagram ?? "",
+        whatsapp: input.whatsapp ?? "",
+        note: input.note ?? "",
+      }),
+    }),
+
+  loginMarketer: (phone: string, password: string): Promise<MarketerMe> =>
+    request<MarketerMe>("/marketers/login", {
+      method: "POST",
+      body: JSON.stringify({ phone, password }),
+    }),
+
+  lookupCoupon: (code: string): Promise<{ code: string; customerDiscountPct: number }> =>
+    request<{ code: string; customerDiscountPct: number }>(
+      `/marketers/code/${encodeURIComponent(code)}`,
+    ),
+
+  marketerMe: (): Promise<MarketerMe> => request<MarketerMe>("/marketers/me"),
+
+  adminMarketers: async (): Promise<MarketerAdminRow[]> => {
+    await ensureAdminSession();
+    return request<MarketerAdminRow[]>("/admin/marketers");
+  },
+
+  marketerDetail: async (id: string): Promise<MarketerAdminDetail> => {
+    await ensureAdminSession();
+    return request<MarketerAdminDetail>(`/admin/marketers/${encodeURIComponent(id)}`);
+  },
+
+  marketerDefaults: async (): Promise<MarketerDefaults> => {
+    await ensureAdminSession();
+    return request<MarketerDefaults>("/admin/marketers/defaults");
+  },
+
+  saveMarketerDefaults: async (input: MarketerDefaults): Promise<MarketerDefaults> => {
+    await ensureAdminSession();
+    return request<MarketerDefaults>("/admin/marketers/defaults", {
+      method: "PUT",
+      body: JSON.stringify({
+        customer_discount_pct: input.customerDiscountPct,
+        commission_pct: input.commissionPct,
+      }),
+    });
+  },
+
+  approveMarketer: async (
+    id: string,
+    input: { code: string; customerDiscountPct: number; commissionPct: number },
+  ): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+      body: JSON.stringify({
+        code: input.code,
+        customer_discount_pct: input.customerDiscountPct,
+        commission_pct: input.commissionPct,
+      }),
+    });
+  },
+
+  updateMarketer: async (
+    id: string,
+    input: { code: string; customerDiscountPct: number; commissionPct: number },
+  ): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        code: input.code,
+        customer_discount_pct: input.customerDiscountPct,
+        commission_pct: input.commissionPct,
+      }),
+    });
+  },
+
+  rejectMarketer: async (id: string): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+    });
+  },
+
+  setMarketerStatus: async (id: string, status: "active" | "suspended"): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  payMarketerCommissions: async (id: string, orders: string[]): Promise<void> => {
+    await ensureAdminSession();
+    await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}/commissions/pay`, {
+      method: "POST",
+      body: JSON.stringify({ orders }),
+    });
+  },
 
   deleteProduct: async (id: string): Promise<void> => {
     await ensureAdminSession();

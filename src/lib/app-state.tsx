@@ -166,6 +166,8 @@ interface PersistedState {
   activity: ActivityEntry[];
   cart: CartLine[];
   cartNote: string;
+  /** The discount code the customer entered for this cart. Not loaded from any link. */
+  coupon: { code: string; pct: number } | null;
   favorites: string[];
   addresses: Address[];
   /** Wholesale access per customer phone. The admin sets it; retail is the default. */
@@ -200,6 +202,7 @@ const initialState: PersistedState = {
   activity: [],
   cart: [],
   cartNote: "",
+  coupon: null,
   favorites: [],
   addresses: [],
   priceTiers: {},
@@ -251,6 +254,14 @@ interface AppContextValue extends PersistedState {
   cartCount: number;
   cartTotalUsd: number;
   cartHasSoldOut: boolean;
+  /** The discount code applied to this cart, with the percent the API gave. */
+  coupon: { code: string; pct: number } | null;
+  /** The coupon discount in USD on the current cart. */
+  couponDiscountUsd: number;
+  /** What the customer pays after the coupon discount. */
+  cartGrandTotalUsd: number;
+  applyCoupon: (code: string) => Promise<void>;
+  removeCoupon: () => void;
   /** Wholesale tier of the signed-in customer. Guests always get retail. */
   customerTier: PriceTier;
   /** Highest quantity the signed-in customer may order. Infinity for wholesale. */
@@ -294,6 +305,7 @@ interface AppContextValue extends PersistedState {
     city: string;
     address: string;
     note: string;
+    discountCode?: string | undefined;
   }) => Promise<Order>;
   updateOrderStatus: (no: string, status: OrderStatus, note?: string) => void;
   setPayment: (no: string, status: PaymentStatus, currency?: Currency) => void;
@@ -821,9 +833,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalUsd = cartDetails.reduce((sum, l) => sum + l.lineUsd, 0);
   const cartHasSoldOut = cartDetails.some((l) => l.product.availability === "soldout");
+  const couponDiscountUsd = state.coupon
+    ? Math.round(cartTotalUsd * state.coupon.pct) / 100
+    : 0;
+  const cartGrandTotalUsd = Math.max(0, cartTotalUsd - couponDiscountUsd);
+
+  const applyCoupon = useCallback(
+    async (raw: string) => {
+      const code = raw.trim().toUpperCase();
+      if (!code) throw new Error("Empty coupon code");
+      const info = await api.lookupCoupon(code);
+      patch({ coupon: { code: info.code, pct: info.customerDiscountPct } });
+    },
+    [patch],
+  );
+
+  const removeCoupon = useCallback(() => patch({ coupon: null }), [patch]);
 
   const placeOrder = useCallback(
-    async (input: { name: string; phone: string; city: string; address: string; note: string }) => {
+    async (input: {
+      name: string;
+      phone: string;
+      city: string;
+      address: string;
+      note: string;
+      discountCode?: string | undefined;
+    }) => {
       const order = await api
         .createOrder({
           items: state.cart.map((line) => ({ product_id: line.productId, qty: line.qty })),
@@ -832,6 +867,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           city: input.city,
           address: input.address,
           note: input.note,
+          discount_code: input.discountCode,
         })
         .catch((error: unknown) => {
           // The product left the catalog or is hidden from this customer type.
@@ -848,6 +884,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         orders: [order, ...prev.orders.filter((o) => o.no !== order.no)],
         cart: [],
         cartNote: "",
+        coupon: null,
         customers: prev.customers.some((c) => c.phone === input.phone)
           ? prev.customers
           : [
@@ -952,6 +989,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartCount,
       cartTotalUsd,
       cartHasSoldOut,
+      coupon: state.coupon,
+      couponDiscountUsd,
+      cartGrandTotalUsd,
+      applyCoupon,
+      removeCoupon,
       customerTier,
       maxQty: maxQtyForTier(state.settings, customerTier),
       storeCategories,
@@ -1025,9 +1067,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         }),
       removeLine: (productId) => {
-        setState((prev) => ({ ...prev, cart: prev.cart.filter((l) => l.productId !== productId) }));
+        setState((prev) => {
+          const cart = prev.cart.filter((l) => l.productId !== productId);
+          if (cart.length === prev.cart.length) return prev;
+          return { ...prev, cart, coupon: cart.length === 0 ? null : prev.coupon };
+        });
       },
-      clearCart: () => patch({ cart: [] }),
+      clearCart: () => patch({ cart: [], coupon: null }),
       setCartNote: (cartNote) => patch({ cartNote }),
       setCustomerTier: (phone, tier) => {
         setState((prev) => ({ ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier } }));
@@ -1241,6 +1287,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartTotalUsd,
       cartHasSoldOut,
       customerTier,
+      applyCoupon,
+      removeCoupon,
       storeCategories,
       t,
       money,
