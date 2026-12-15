@@ -360,10 +360,7 @@ function CheckoutPage() {
           <div className="flex items-center justify-between gap-2 font-bold">
             <span>{t("coupon.discountRow")}</span>
             <span
-              className={cn(
-                "ltr-iso",
-                app.coupon && app.couponDiscountUsd > 0 && "text-success",
-              )}
+              className={cn("ltr-iso", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
             >
               {app.coupon && app.couponDiscountUsd > 0
                 ? `−${app.money(app.couponDiscountUsd)}`

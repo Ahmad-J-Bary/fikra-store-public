@@ -215,17 +215,11 @@ function ProductPage() {
                   aria-current={isVideo}
                   className={cn(
                     "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition",
-                    isVideo
-                      ? "border-primary"
-                      : "border-transparent opacity-75 hover:opacity-100",
+                    isVideo ? "border-primary" : "border-transparent opacity-75 hover:opacity-100",
                   )}
                 >
                   {videoMeta?.poster ? (
-                    <img
-                      src={videoMeta.poster}
-                      alt=""
-                      className="size-full object-cover"
-                    />
+                    <img src={videoMeta.poster} alt="" className="size-full object-cover" />
                   ) : (
                     <video
                       src={`${videoSrc}#t=0.1`}

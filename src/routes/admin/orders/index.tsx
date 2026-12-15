@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 import { useAdminPref } from "@/lib/admin-prefs";
 import { useApp, phoneDigits } from "@/lib/app-state";
 import { useLive } from "@/lib/use-live";
-import { ORDER_STATUSES, PRICE_TIERS, orderGrandUsd, type OrderStatus, type PriceTier } from "@/lib/mock";
+import {
+  ORDER_STATUSES,
+  PRICE_TIERS,
+  orderGrandUsd,
+  type OrderStatus,
+  type PriceTier,
+} from "@/lib/mock";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminDateRange } from "@/components/admin/AdminDateRange";
 import { AdminSearch } from "@/components/admin/AdminToolbar";
@@ -213,7 +219,13 @@ function AdminOrders() {
         <div className="mt-3">
           <EmptyState
             title={
-              q || from || to || start || active !== "all" || tierFilter !== "all" || couponFilter !== "all"
+              q ||
+              from ||
+              to ||
+              start ||
+              active !== "all" ||
+              tierFilter !== "all" ||
+              couponFilter !== "all"
                 ? t("adminOrders.filteredEmpty")
                 : t("adminOrders.emptyTitle")
             }

@@ -62,8 +62,7 @@ export const Route = createFileRoute("/_store/shop")({
 
 const availabilityOptions: Availability[] = ["available", "limited", "soldout"];
 
-const filterControl =
-  "h-11 min-w-0 rounded-xl border bg-surface text-sm font-bold shadow-none";
+const filterControl = "h-11 min-w-0 rounded-xl border bg-surface text-sm font-bold shadow-none";
 
 function ShopPage() {
   const app = useApp();
@@ -134,13 +133,9 @@ function ShopPage() {
       case "priceDesc":
         return [...list].sort((a, b) => finalUsd(b) - finalUsd(a));
       case "nameAsc":
-        return [...list].sort((a, b) =>
-          a.name[app.lang].localeCompare(b.name[app.lang], "ar"),
-        );
+        return [...list].sort((a, b) => a.name[app.lang].localeCompare(b.name[app.lang], "ar"));
       case "nameDesc":
-        return [...list].sort((a, b) =>
-          b.name[app.lang].localeCompare(a.name[app.lang], "ar"),
-        );
+        return [...list].sort((a, b) => b.name[app.lang].localeCompare(a.name[app.lang], "ar"));
       default:
         return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
@@ -159,14 +154,14 @@ function ShopPage() {
 
   const hasFilters = Boolean(
     cat ||
-      availability ||
-      min ||
-      max ||
-      discounted ||
-      search.offers ||
-      search.featured ||
-      search.fresh ||
-      search.q,
+    availability ||
+    min ||
+    max ||
+    discounted ||
+    search.offers ||
+    search.featured ||
+    search.fresh ||
+    search.q,
   );
 
   const resetAll = () => {
@@ -184,8 +179,7 @@ function ShopPage() {
     setPriceOpen(false);
   };
 
-  const priceText =
-    min || max ? `${min || "0"} — ${max || "∞"} ${app.currency}` : "";
+  const priceText = min || max ? `${min || "0"} — ${max || "∞"} ${app.currency}` : "";
 
   const title = search.offers
     ? t("shop.offersTitle")
@@ -224,10 +218,7 @@ function ShopPage() {
         aria-label={t("shop.filtersTitle")}
         className="mt-4 grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap"
       >
-        <Select
-          value={cat}
-          onValueChange={(value) => setCat(value === "all" ? "" : value)}
-        >
+        <Select value={cat} onValueChange={(value) => setCat(value === "all" ? "" : value)}>
           <SelectTrigger
             className={cn(filterControl, "w-full lg:w-56")}
             aria-label={t("filters.category")}
@@ -318,9 +309,7 @@ function ShopPage() {
             <div className="flex items-center gap-1.5">
               <Input
                 value={draftMin}
-                onChange={(event) =>
-                  setDraftMin(event.target.value.replace(/[^\d.]/g, ""))
-                }
+                onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
                 inputMode="decimal"
                 placeholder={t("shop.min")}
                 aria-label={t("shop.min")}
@@ -331,9 +320,7 @@ function ShopPage() {
               </span>
               <Input
                 value={draftMax}
-                onChange={(event) =>
-                  setDraftMax(event.target.value.replace(/[^\d.]/g, ""))
-                }
+                onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
                 inputMode="decimal"
                 placeholder={t("shop.max")}
                 aria-label={t("shop.max")}

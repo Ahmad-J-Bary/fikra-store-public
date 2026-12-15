@@ -471,7 +471,9 @@ function MarketerPage() {
                             : "bg-accent text-accent-foreground",
                       )}
                     >
-                      {order.commissionStatus === "paid" && <Check className="me-1 inline size-3" aria-hidden />}
+                      {order.commissionStatus === "paid" && (
+                        <Check className="me-1 inline size-3" aria-hidden />
+                      )}
                       {t(commissionKey(order.commissionStatus))}
                     </span>
                   </li>

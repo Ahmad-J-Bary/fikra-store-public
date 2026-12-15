@@ -28,9 +28,7 @@ function CategoriesPage() {
       counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
     }
     return app.categories
-      .filter(
-        (category) => category.active !== false && tierVisible(category, app.customerTier),
-      )
+      .filter((category) => category.active !== false && tierVisible(category, app.customerTier))
       .map((category) => ({ ...category, count: counts.get(category.slug) ?? 0 }));
   }, [app.activeProducts, app.categories, app.customerTier]);
 

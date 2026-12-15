@@ -341,11 +341,7 @@ export interface OrderPdfInput {
   fileName: string;
 }
 
-function orderRowHtml(
-  input: OrderPdfInput,
-  line: Order["lines"][number],
-  index: number,
-): string {
+function orderRowHtml(input: OrderPdfInput, line: Order["lines"][number], index: number): string {
   const product = input.products.find((item) => item.id === line.productId);
   const image = mediaUrl(product?.images?.[0]);
   const hue = product?.hues?.[0] ?? 140;

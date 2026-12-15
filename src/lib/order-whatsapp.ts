@@ -63,7 +63,10 @@ export async function sendOrderPdfToWhatsApp(
   message?: string,
 ): Promise<OrderWhatsAppResult> {
   const { fileName, base64 } = await orderPdfBase64(buildOrderPdfInput(order, ctx));
-  const input: { fileName: string; pdfBase64: string; message?: string } = { fileName, pdfBase64: base64 };
+  const input: { fileName: string; pdfBase64: string; message?: string } = {
+    fileName,
+    pdfBase64: base64,
+  };
   if (message) input.message = message;
   return api.sendOrderWhatsAppPdf(order.no, input);
 }

@@ -228,12 +228,7 @@ export function lineUsd(l: OrderLine): number {
   return l.unitUsd * l.qty;
 }
 
-export const ORDER_STATUSES: OrderStatus[] = [
-  "new",
-  "confirmed",
-  "completed",
-  "cancelled",
-];
+export const ORDER_STATUSES: OrderStatus[] = ["new", "confirmed", "completed", "cancelled"];
 
 export const nextStatus: Record<OrderStatus, OrderStatus | null> = {
   new: "confirmed",

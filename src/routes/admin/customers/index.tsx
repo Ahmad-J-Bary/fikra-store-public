@@ -65,9 +65,7 @@ function AppStatusBadge({ status }: { status: MerchantApplication["status"] }) {
       : status === "rejected"
         ? t("customers.applicationRejected")
         : t("customers.applicationPending");
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{label}</span>
-  );
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{label}</span>;
 }
 
 function CustomersPage() {
@@ -105,7 +103,7 @@ function CustomersPage() {
     }
   };
 
-    return (
+  return (
     <AdminPage
       title={t("customers.title")}
       actions={
@@ -261,7 +259,10 @@ function CustomersPage() {
                       </>
                     )}
                     <a
-                      href={waLink(`${t("customers.applicationTitle")} — ${name}`, application.whatsapp || application.phone)}
+                      href={waLink(
+                        `${t("customers.applicationTitle")} — ${name}`,
+                        application.whatsapp || application.phone,
+                      )}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted"
@@ -351,7 +352,9 @@ function CustomersPage() {
 
           <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
             {customers.map((customer) => {
-              const orders = app.orders.filter((order) => phoneDigits(order.customerPhone) === phoneDigits(customer.phone));
+              const orders = app.orders.filter(
+                (order) => phoneDigits(order.customerPhone) === phoneDigits(customer.phone),
+              );
               const customerTier = app.priceTiers[phoneDigits(customer.phone)] ?? "retail";
               return (
                 <li key={customer.id}>

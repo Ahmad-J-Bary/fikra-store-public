@@ -150,7 +150,9 @@ function AccountPage() {
     );
   }
 
-  const myOrders = app.orders.filter((order) => phoneDigits(order.customerPhone) === phoneDigits(app.customer?.phone ?? ""));
+  const myOrders = app.orders.filter(
+    (order) => phoneDigits(order.customerPhone) === phoneDigits(app.customer?.phone ?? ""),
+  );
   const filteredOrders = orderQuery
     ? myOrders.filter(
         (order) =>

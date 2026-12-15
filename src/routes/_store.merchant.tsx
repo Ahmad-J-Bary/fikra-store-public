@@ -78,12 +78,7 @@ function MerchantPage() {
 
   const submit = () => {
     if (!customer || busy) return;
-    if (
-      !storeName.trim() ||
-      !businessType.trim() ||
-      !city.trim() ||
-      !expectedQuantity.trim()
-    ) {
+    if (!storeName.trim() || !businessType.trim() || !city.trim() || !expectedQuantity.trim()) {
       setError(t("merchant.required"));
       return;
     }
@@ -237,7 +232,8 @@ function MerchantPage() {
             <div>
               <h2 className="font-black">{t("merchant.formTitle")}</h2>
               <p className="text-xs text-muted-foreground">
-                {t("merchant.formHint")} — {customer.name} · <span className="ltr-iso">{customer.phone}</span>
+                {t("merchant.formHint")} — {customer.name} ·{" "}
+                <span className="ltr-iso">{customer.phone}</span>
               </p>
             </div>
           </div>
