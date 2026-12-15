@@ -239,17 +239,6 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
   const { t } = app;
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const categoryLinks = app.categories.map((category) => (
-    <Link
-      key={category.slug}
-      to="/shop"
-      search={{ cat: category.slug }}
-      className="whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-    >
-      {category.name[app.lang]}
-    </Link>
-  ));
-
   return (
     <header data-chrome className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-lg">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
@@ -273,9 +262,16 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
       </div>
 
       <nav
-        aria-label={t("store.categories")}
+        aria-label={t("store.menu")}
         className="mx-auto hidden max-w-7xl gap-1 px-4 pb-2 lg:flex"
       >
+        <Link
+          to="/"
+          className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+          activeProps={{ className: "text-foreground" }}
+        >
+          {t("store.tabHome")}
+        </Link>
         <Link
           to="/shop"
           className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -283,7 +279,13 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
         >
           {t("store.shopAll")}
         </Link>
-        {categoryLinks}
+        <Link
+          to="/categories"
+          className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+          activeProps={{ className: "text-foreground" }}
+        >
+          {t("store.categories")}
+        </Link>
         <Link
           to="/shop"
           search={{ offers: true }}
@@ -491,9 +493,13 @@ function MenuDrawer({
           <div className="mb-2">
             <SearchField onDone={() => onOpenChange(false)} />
           </div>
-          <p className="px-2 pt-2 text-xs font-black uppercase tracking-wide text-muted-foreground">
-            {t("store.categories")}
-          </p>
+          <Link
+            to="/"
+            onClick={() => onOpenChange(false)}
+            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+          >
+            {t("store.tabHome")}
+          </Link>
           <Link
             to="/shop"
             onClick={() => onOpenChange(false)}
@@ -501,17 +507,13 @@ function MenuDrawer({
           >
             {t("store.shopAll")}
           </Link>
-          {app.categories.map((category) => (
-            <Link
-              key={category.slug}
-              to="/shop"
-              search={{ cat: category.slug }}
-              onClick={() => onOpenChange(false)}
-              className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
-            >
-              {category.name[app.lang]}
-            </Link>
-          ))}
+          <Link
+            to="/categories"
+            onClick={() => onOpenChange(false)}
+            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+          >
+            {t("store.categories")}
+          </Link>
           <Link
             to="/shop"
             search={{ offers: true }}

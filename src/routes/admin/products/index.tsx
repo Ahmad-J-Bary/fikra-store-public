@@ -75,8 +75,7 @@ type ColKey =
   | "updated";
 
 /** Admin-only filter on the wholesale prices and who may see the product. */
-type TierFilter =
-  "all" | "hasHalf" | "hasWholesale" | "noHalf" | "noWholesale" | "hiddenHalf" | "hiddenWholesale";
+type TierFilter = "all" | "retail" | "half" | "wholesale";
 
 /** A product may have no category. Radix Select needs a real value for that row. */
 const NO_CATEGORY = "__none__";
@@ -108,28 +107,19 @@ const TABLE_COLS: ColKey[] = [
 
 const TIER_FILTERS: { value: TierFilter; key: string }[] = [
   { value: "all", key: "adminProducts.tierAll" },
-  { value: "hasHalf", key: "adminProducts.tierHalf" },
-  { value: "hasWholesale", key: "adminProducts.tierWholesale" },
-  { value: "noHalf", key: "adminProducts.tierNoHalf" },
-  { value: "noWholesale", key: "adminProducts.tierNoWholesale" },
-  { value: "hiddenHalf", key: "adminProducts.tierHiddenHalf" },
-  { value: "hiddenWholesale", key: "adminProducts.tierHiddenWholesale" },
+  { value: "retail", key: "adminProducts.tierRetail" },
+  { value: "half", key: "adminProducts.tierHalf" },
+  { value: "wholesale", key: "adminProducts.tierWholesale" },
 ];
 
 const matchesTier = (product: Product, filter: TierFilter): boolean => {
   switch (filter) {
-    case "hasHalf":
-      return product.halfWholesalePrice != null;
-    case "hasWholesale":
-      return product.wholesalePrice != null;
-    case "noHalf":
-      return product.halfWholesalePrice == null;
-    case "noWholesale":
-      return product.wholesalePrice == null;
-    case "hiddenHalf":
-      return product.visibleToHalf === false;
-    case "hiddenWholesale":
-      return product.visibleToWholesale === false;
+    case "retail":
+      return product.visibleToRetail !== false;
+    case "half":
+      return product.visibleToHalf !== false;
+    case "wholesale":
+      return product.visibleToWholesale !== false;
     default:
       return true;
   }
@@ -842,7 +832,7 @@ function AdminProducts() {
           </Select>
           <Select value={tierFilter} onValueChange={(value) => setTierFilter(value as TierFilter)}>
             <SelectTrigger
-              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-40"
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
               aria-label={t("adminProducts.priceTier")}
             >
               <SelectValue />
