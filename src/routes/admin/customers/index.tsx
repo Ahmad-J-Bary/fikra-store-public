@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { MerchantApplication } from "@/lib/api";
 import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
+import { useApp, phoneDigits } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearch } from "@/components/admin/AdminToolbar";
@@ -85,7 +85,7 @@ function CustomersPage() {
   const customers = app.customers
     .filter((customer) => {
       if (tier === "all") return true;
-      return (app.priceTiers[customer.phone] ?? "retail") === tier;
+      return (app.priceTiers[phoneDigits(customer.phone)] ?? "retail") === tier;
     })
     .filter((customer) => {
       if (!q.trim()) return true;
@@ -93,12 +93,16 @@ function CustomersPage() {
       return customer.name.toLowerCase().includes(needle) || customer.phone.includes(needle);
     });
 
-  const approve = (application: MerchantApplication, nextTier: "half" | "wholesale") => {
+  const approve = async (application: MerchantApplication, nextTier: "half" | "wholesale") => {
     const match = app.customers.find(
       (customer) => digits(customer.phone) === digits(application.phone),
     );
-    app.setCustomerTier(match?.phone ?? application.phone, nextTier);
-    toast.success(t("customers.approveDone"));
+    try {
+      await app.setCustomerTier(match?.phone ?? application.phone, nextTier);
+      toast.success(t("customers.approveDone"));
+    } catch {
+      toast.error(t("common.error"));
+    }
   };
 
   return (
@@ -311,10 +315,10 @@ function CustomersPage() {
               <tbody>
                 {customers.map((customer) => {
                   const orders = app.orders.filter(
-                    (order) => order.customerPhone === customer.phone,
+                    (order) => phoneDigits(order.customerPhone) === phoneDigits(customer.phone),
                   );
                   const last = orders[0];
-                  const customerTier = app.priceTiers[customer.phone] ?? "retail";
+                  const customerTier = app.priceTiers[phoneDigits(customer.phone)] ?? "retail";
                   return (
                     <tr key={customer.id} className="border-t hover:bg-surface-muted/60">
                       <td className="px-3 py-2.5">
@@ -347,8 +351,8 @@ function CustomersPage() {
 
           <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
             {customers.map((customer) => {
-              const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
-              const customerTier = app.priceTiers[customer.phone] ?? "retail";
+              const orders = app.orders.filter((order) => phoneDigits(order.customerPhone) === phoneDigits(customer.phone));
+              const customerTier = app.priceTiers[phoneDigits(customer.phone)] ?? "retail";
               return (
                 <li key={customer.id}>
                   <Link

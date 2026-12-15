@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
+import { useApp, phoneDigits } from "@/lib/app-state";
 import { orderGrandUsd } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, EmptyState, Field, StatusBadge } from "@/components/kit";
@@ -150,7 +150,7 @@ function AccountPage() {
     );
   }
 
-  const myOrders = app.orders.filter((order) => order.customerPhone === app.customer?.phone);
+  const myOrders = app.orders.filter((order) => phoneDigits(order.customerPhone) === phoneDigits(app.customer?.phone ?? ""));
   const filteredOrders = orderQuery
     ? myOrders.filter(
         (order) =>

@@ -141,6 +141,11 @@ export function maxQtyForTier(settings: StoreSettings, tier: PriceTier): number 
   return settings.retailMaxQty ?? 20;
 }
 
+/** Digits-only phone. `+963 900 000 444` and `963900000444` are the same number. */
+export function phoneDigits(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 export interface CartLine {
   productId: string;
   qty: number;
@@ -300,7 +305,7 @@ interface AppContextValue extends PersistedState {
   removeLine: (productId: string) => void;
   clearCart: () => void;
   setCartNote: (note: string) => void;
-  setCustomerTier: (phone: string, tier: PriceTier) => void;
+  setCustomerTier: (phone: string, tier: PriceTier) => Promise<void>;
   toggleFavorite: (productId: string) => void;
   addAddress: (address: Omit<Address, "id">) => void;
   updateAddress: (address: Address) => void;
@@ -537,7 +542,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /** The customer type the admin set for this phone. Retail is the default. */
   const customerTier: PriceTier = state.customer
-    ? (state.priceTiers[state.customer.phone] ?? "retail")
+    ? (state.priceTiers[phoneDigits(state.customer.phone)] ?? "retail")
     : "retail";
 
   // The catalog comes from the API. The API also drops the rows this customer type may not see.
@@ -591,7 +596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (cancelled) return;
           setState((prev) =>
             prev.customer?.phone === phone
-              ? { ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier as PriceTier } }
+              ? { ...prev, priceTiers: { ...prev.priceTiers, [phoneDigits(phone)]: tier as PriceTier } }
               : prev,
           );
         })
@@ -651,20 +656,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ]);
     setMerchantApplications(applications);
     setState((prev) => {
-      const priceTiers = { ...prev.priceTiers };
-      // Registered customers carry their price tier. Merge them with the ones from orders.
-      const byPhone = new Map(
-        customersFromOrders(orders).map((customer) => [customer.phone, customer]),
-      );
+      const priceTiers: Record<string, PriceTier> = {};
+      for (const [key, value] of Object.entries(prev.priceTiers)) {
+        priceTiers[phoneDigits(key) || key] = value;
+      }
+      // Phones match by digits only. The same number arrives formatted
+      // (`+963 900 000 444`) on an order and as bare digits on a merchant
+      // record, so keying by the raw string made a second retail row.
+      const tiersByDigits = new Map<string, PriceTier>();
       for (const entry of phoneTiers) {
-        if (entry.phone) priceTiers[entry.phone] = entry.tier as PriceTier;
+        if (!entry.phone) continue;
+        const digits = phoneDigits(entry.phone);
+        tiersByDigits.set(digits, entry.tier as PriceTier);
+        priceTiers[digits] = entry.tier as PriceTier;
       }
       for (const user of users) {
         if (!user.phone) continue;
+        const digits = phoneDigits(user.phone);
         const tier = (user.priceTier as PriceTier) ?? "retail";
-        priceTiers[user.phone] ??= tier;
-        const existing = byPhone.get(user.phone);
-        byPhone.set(user.phone, {
+        if (!tiersByDigits.has(digits)) tiersByDigits.set(digits, tier);
+        priceTiers[digits] ??= tier;
+      }
+      // Registered customers carry their price tier. Merge them with the ones from orders.
+      const byPhone = new Map(
+        customersFromOrders(orders).map((customer) => [phoneDigits(customer.phone), customer]),
+      );
+      for (const user of users) {
+        if (!user.phone) continue;
+        const digits = phoneDigits(user.phone);
+        const tier = tiersByDigits.get(digits) ?? "retail";
+        const existing = byPhone.get(digits);
+        byPhone.set(digits, {
           id: user.id,
           name: user.fullName || existing?.name || "",
           phone: user.phone,
@@ -672,6 +694,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           createdAt: user.createdAt ?? existing?.createdAt ?? new Date().toISOString(),
           addresses: existing?.addresses ?? [],
         });
+      }
+      for (const [digits, customer] of byPhone) {
+        const tier = tiersByDigits.get(digits);
+        if (tier) customer.priceTier = tier;
       }
       return { ...prev, orders, priceTiers, customers: [...byPhone.values()] };
     });
@@ -905,14 +931,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         cart: [],
         cartNote: "",
         coupon: null,
-        customers: prev.customers.some((c) => c.phone === input.phone)
+        customers: prev.customers.some(
+          (c) => phoneDigits(c.phone) === phoneDigits(input.phone),
+        )
           ? prev.customers
           : [
               {
                 id: order.customerId ?? uid("cus"),
                 name: input.name,
                 phone: input.phone,
-                priceTier: "retail",
+                priceTier: prev.priceTiers[phoneDigits(input.phone)] ?? "retail",
                 createdAt: now,
                 addresses: [
                   { id: uid("addr"), label: "المنزل", city: input.city, address: input.address },
@@ -1096,11 +1124,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearCart: () => patch({ cart: [], coupon: null }),
       setCartNote: (cartNote) => patch({ cartNote }),
       setCustomerTier: (phone, tier) => {
-        setState((prev) => ({ ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier } }));
+        setState((prev) => {
+          const next = { ...prev, priceTiers: { ...prev.priceTiers, [phoneDigits(phone)]: tier } };
+          // An approved merchant with no order must appear in the customers
+          // table at once. Add the row now; the reload below replaces its id
+          // with the real customer id from the API.
+          const digits = phone.replace(/\D/g, "");
+          const application = merchantApplications.find(
+            (item) => item.phone.replace(/\D/g, "") === digits,
+          );
+          const exists = prev.customers.some(
+            (customer) => customer.phone.replace(/\D/g, "") === digits,
+          );
+          if (application && !exists && (tier === "half" || tier === "wholesale")) {
+            next.customers = [
+              {
+                id: `cus-${digits}`,
+                name: application.fullName || application.storeName || digits,
+                phone: application.phone,
+                priceTier: tier,
+                createdAt: application.createdAt,
+                addresses: [],
+              },
+              ...prev.customers,
+            ];
+          }
+          return next;
+        });
         // The phone number is the key the storefront reads, so the type reaches any browser.
-        // A pending merchant application becomes approved on the server at the same time.
-        void api
+        // A pending merchant application becomes approved on the server at the same time,
+        // and the server adds the customer row when the phone has no order yet.
+        return api
           .setCustomerTier(phone, tier)
+          .then(() => reloadAdminOrders())
           .then(() => api.adminMerchantApplications())
           .then((applications) => setMerchantApplications(applications))
           .catch(() => {
@@ -1352,9 +1408,10 @@ export const STORE_RATE = USD_TO_SYP;
 function customersFromOrders(orders: Order[]): Customer[] {
   const map = new Map<string, Customer>();
   for (const order of orders) {
-    if (map.has(order.customerPhone)) continue;
-    map.set(order.customerPhone, {
-      id: order.customerId ?? `cus-${order.customerPhone}`,
+    const digits = phoneDigits(order.customerPhone);
+    if (map.has(digits)) continue;
+    map.set(digits, {
+      id: order.customerId ?? `cus-${digits}`,
       name: order.customerName,
       phone: order.customerPhone,
       priceTier: "retail",
@@ -1363,7 +1420,7 @@ function customersFromOrders(orders: Order[]): Customer[] {
         order.city || order.address
           ? [
               {
-                id: `addr-${order.customerPhone}`,
+                id: `addr-${digits}`,
                 label: "—",
                 city: order.city,
                 address: order.address,

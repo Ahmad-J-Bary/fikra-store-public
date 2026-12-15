@@ -3,7 +3,7 @@ import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { MerchantApplication } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
+import { useApp, phoneDigits } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
 import { orderGrandUsd, type PriceTier } from "@/lib/mock";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -37,11 +37,11 @@ function CustomerDetail() {
     );
   }
 
-  const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
-  const tier = app.priceTiers[customer.phone] ?? "retail";
-  const phoneDigits = customer.phone.replace(/\D/g, "");
+  const customerDigits = phoneDigits(customer.phone);
+  const orders = app.orders.filter((order) => phoneDigits(order.customerPhone) === customerDigits);
+  const tier = app.priceTiers[customerDigits] ?? "retail";
   const application = app.merchantApplications.find(
-    (item) => item.phone.replace(/\D/g, "") === phoneDigits,
+    (item) => phoneDigits(item.phone) === customerDigits,
   );
 
   return (
@@ -78,8 +78,10 @@ function CustomerDetail() {
               <Select
                 value={tier}
                 onValueChange={(value) => {
-                  app.setCustomerTier(customer.phone, value as PriceTier);
-                  toast.success(t("common.done"));
+                  void app
+                    .setCustomerTier(customer.phone, value as PriceTier)
+                    .then(() => toast.success(t("common.done")))
+                    .catch(() => toast.error(t("common.error")));
                 }}
               >
                 <SelectTrigger className="h-10">
