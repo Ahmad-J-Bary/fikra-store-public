@@ -232,7 +232,11 @@ function AdminOrderDetail() {
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span>{t("cart.subtotal")}</span>
-                    <span className="ltr-iso">{app.money(order.lines.reduce((sum, line) => sum + line.unitUsd * line.qty, 0))}</span>
+                    <span className="ltr-iso">
+                      {app.money(
+                        order.lines.reduce((sum, line) => sum + line.unitUsd * line.qty, 0),
+                      )}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-success">
                     <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>

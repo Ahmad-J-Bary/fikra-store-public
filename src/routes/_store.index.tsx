@@ -13,8 +13,10 @@ import { mediaUrl } from "@/lib/api";
 import { STORE } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "@/components/store/ProductCard";
-import { BannerArt, categoryIcon } from "@/components/store/ProductArt";
-import { ProductGridSkeleton, Skeleton, useSimulatedLoad } from "@/components/kit";
+import { BannerArt } from "@/components/store/ProductArt";
+import { categoryIcon } from "@/components/store/categories";
+import { ProductGridSkeleton, Skeleton } from "@/components/kit";
+import { useSimulatedLoad } from "@/lib/use-simulated-load";
 import { SocialLinks } from "@/components/store/SocialBar";
 
 export const Route = createFileRoute("/_store/")({

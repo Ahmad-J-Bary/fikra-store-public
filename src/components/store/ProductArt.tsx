@@ -1,19 +1,8 @@
-import { Battery, Headphones, Home, Lamp, Sparkles, Watch, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+import { categoryIcon } from "@/components/store/categories";
 import { mediaUrl } from "@/lib/api";
 import type { Product } from "@/lib/mock";
 import { cn } from "@/lib/utils";
-
-const icons: Record<string, LucideIcon> = {
-  audio: Headphones,
-  watches: Watch,
-  home: Home,
-  charging: Battery,
-  gadgets: Sparkles,
-  lighting: Lamp,
-};
-
-export const categoryIcon = (slug: string): LucideIcon => icons[slug] ?? Sparkles;
 
 /** Hue pair handed to the artwork gradients in `styles.css`. */
 const artVars = (hue: number, second: number): CSSProperties =>

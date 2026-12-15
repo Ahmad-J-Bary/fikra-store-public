@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { useApp } from "@/lib/app-state";
 import { tierVisible } from "@/lib/mock";
 import { mediaUrl } from "@/lib/api";
-import { categoryIcon } from "@/components/store/ProductArt";
-import { EmptyState, Skeleton, useSimulatedLoad } from "@/components/kit";
+import { categoryIcon } from "@/components/store/categories";
+import { EmptyState, Skeleton } from "@/components/kit";
+import { useSimulatedLoad } from "@/lib/use-simulated-load";
 
 export const Route = createFileRoute("/_store/categories")({
   head: () => ({

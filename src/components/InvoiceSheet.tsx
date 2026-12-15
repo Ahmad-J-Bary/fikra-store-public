@@ -194,7 +194,8 @@ export function InvoiceSheet({
                 <div className="flex items-center justify-between gap-2 font-bold text-success">
                   <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
                   <span className="ltr-iso">
-                    −{formatAmount(
+                    −
+                    {formatAmount(
                       currency === "SYP"
                         ? convert(order.couponDiscountUsd ?? 0, "SYP")
                         : (order.couponDiscountUsd ?? 0),

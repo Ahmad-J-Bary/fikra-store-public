@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-state";
 import { normalizeArabic } from "@/lib/text";
 import { waLink } from "@/lib/format";
-import { EmptyState, Skeleton, useSimulatedLoad } from "@/components/kit";
+import { EmptyState, Skeleton } from "@/components/kit";
+import { useSimulatedLoad } from "@/lib/use-simulated-load";
 import { ProductCard } from "@/components/store/ProductCard";
-import { categoryIcon } from "@/components/store/ProductArt";
+import { categoryIcon } from "@/components/store/categories";
 
 export const Route = createFileRoute("/_store/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => {

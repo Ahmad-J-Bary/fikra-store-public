@@ -47,6 +47,8 @@ import {
   type NotificationItem,
 } from "./api";
 import { translate, type Lang } from "./i18n";
+import { DEFAULT_THEME, maxQtyForTier } from "./app-types";
+import type { StoreSettings as StoreSettingsFromTypes, Theme as ThemeFromTypes } from "./app-types";
 import { formatDate, formatMoney } from "./format";
 import { paletteColors, type Mode, type Palette, type ThemeColors } from "./palettes";
 
@@ -64,12 +66,6 @@ export interface Theme {
   mode: Mode;
   colors: ThemeColors;
 }
-
-export const DEFAULT_THEME: Theme = {
-  palette: "signature",
-  mode: "light",
-  colors: paletteColors("signature", "light"),
-};
 
 export interface StoreSettings {
   storeName: string;
@@ -134,17 +130,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   manualRate: USD_TO_SYP,
 };
 
-/** Highest quantity a customer of this tier may order. Wholesale has no limit. */
-export function maxQtyForTier(settings: StoreSettings, tier: PriceTier): number {
-  if (tier === "wholesale") return Number.POSITIVE_INFINITY;
-  if (tier === "half") return settings.halfMaxQty ?? 500;
-  return settings.retailMaxQty ?? 20;
-}
-
-/** Digits-only phone. `+963 900 000 444` and `963900000444` are the same number. */
-export function phoneDigits(value: string): string {
-  return value.replace(/\D/g, "");
-}
+import { phoneDigits } from "./phone";
 
 export interface CartLine {
   productId: string;
@@ -242,10 +228,7 @@ function persistPlacedOrder(order: Order) {
   if (typeof window === "undefined") return;
   try {
     const rest = loadPlacedOrders().filter((item) => item.no !== order.no);
-    window.localStorage.setItem(
-      PLACED_ORDERS_KEY,
-      JSON.stringify([order, ...rest].slice(0, 30)),
-    );
+    window.localStorage.setItem(PLACED_ORDERS_KEY, JSON.stringify([order, ...rest].slice(0, 30)));
   } catch {
     /* storage may be full or blocked */
   }
@@ -596,7 +579,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (cancelled) return;
           setState((prev) =>
             prev.customer?.phone === phone
-              ? { ...prev, priceTiers: { ...prev.priceTiers, [phoneDigits(phone)]: tier as PriceTier } }
+              ? {
+                  ...prev,
+                  priceTiers: { ...prev.priceTiers, [phoneDigits(phone)]: tier as PriceTier },
+                }
               : prev,
           );
         })
@@ -716,9 +702,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const rejectMerchantApplication = useCallback(async (id: string, reason: string) => {
     const updated = await api.rejectMerchantApplication(id, reason);
-    setMerchantApplications((prev) =>
-      prev.map((item) => (item.id === id ? updated : item)),
-    );
+    setMerchantApplications((prev) => prev.map((item) => (item.id === id ? updated : item)));
   }, []);
 
   const markNotificationsRead = useCallback(async (ids?: string[]) => {
@@ -847,10 +831,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state.products, customerTier, visibleCategorySlugs],
   );
 
-  const visibleProductIds = useMemo(
-    () => new Set(storeProducts.map((p) => p.id)),
-    [storeProducts],
-  );
+  const visibleProductIds = useMemo(() => new Set(storeProducts.map((p) => p.id)), [storeProducts]);
 
   // The customer may hold a product the admin hides later, or that leaves the catalog.
   // The cart drops those lines, so the order never fails on a hidden row.
@@ -879,9 +860,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalUsd = cartDetails.reduce((sum, l) => sum + l.lineUsd, 0);
   const cartHasSoldOut = cartDetails.some((l) => l.product.availability === "soldout");
-  const couponDiscountUsd = state.coupon
-    ? Math.round(cartTotalUsd * state.coupon.pct) / 100
-    : 0;
+  const couponDiscountUsd = state.coupon ? Math.round(cartTotalUsd * state.coupon.pct) / 100 : 0;
   const cartGrandTotalUsd = Math.max(0, cartTotalUsd - couponDiscountUsd);
 
   const applyCoupon = useCallback(
@@ -931,9 +910,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         cart: [],
         cartNote: "",
         coupon: null,
-        customers: prev.customers.some(
-          (c) => phoneDigits(c.phone) === phoneDigits(input.phone),
-        )
+        customers: prev.customers.some((c) => phoneDigits(c.phone) === phoneDigits(input.phone))
           ? prev.customers
           : [
               {
@@ -1368,19 +1345,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartDetails,
       cartCount,
       cartTotalUsd,
+      cartGrandTotalUsd,
+      couponDiscountUsd,
       cartHasSoldOut,
       customerTier,
       applyCoupon,
       removeCoupon,
       storeCategories,
+      storeProducts,
       t,
       money,
       date,
       patch,
+      patchProduct,
+      persistProduct,
       placeOrder,
       updateOrderStatus,
       issueInvoice,
       logActivity,
+      mediaQuota,
+      refreshMedia,
+      uploadMedia,
+      deleteMedia,
       notifications,
       notificationsUnread,
       refreshNotifications,
@@ -1394,16 +1380,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- useApp is the context hook for AppProvider
 export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
 }
-
-/** Order lifecycle helpers shared by the admin screens. */
-export const statusFlow = nextStatus;
-export const totalOf = orderTotalUsd;
-export const STORE_RATE = USD_TO_SYP;
 
 function customersFromOrders(orders: Order[]): Customer[] {
   const map = new Map<string, Customer>();

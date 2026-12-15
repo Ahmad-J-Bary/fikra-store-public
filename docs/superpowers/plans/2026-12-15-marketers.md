@@ -33,10 +33,12 @@
 ### Task 1: الترحيل وحقول الطلب والخصم والعمولة في الباك اند
 
 **Files:**
+
 - Create: `../mvp-store-rust/migrations/0012_marketers.sql`
 - Modify: `../mvp-store-rust/src/db.rs`, `../mvp-store-rust/src/errors.rs`, `../mvp-store-rust/src/v1_orders.rs`
 
 **Interfaces:**
+
 - Produces: جداول `marketers`, `marketer_defaults` وأعمدة `orders.coupon_code/coupon_discount_usd/marketer_id/commission_pct/commission_usd/commission_status/commission_paid_at`.
 - Produces: `AppError::Coupon(String)` (400، `code = "invalid_coupon"`).
 - Produces: `CreateOrderRequest.discount_code: Option<String>`.
@@ -71,15 +73,17 @@
 ### Task 2: وحدة المسوقين `v1_marketers.rs` وربط المسارات
 
 **Files:**
+
 - Create: `../mvp-store-rust/src/v1_marketers.rs`
 - Modify: `../mvp-store-rust/src/main.rs`, `../mvp-store-rust/src/routes.rs`, `../mvp-store-rust/src/v1_auth.rs` (دوال hash/verify عامة)
 
 **Interfaces:**
+
 - Consumes: جداول Task 1، `current_admin`, `create_session`, `session_cookie`.
 - Produces في `v1_auth.rs`:
   - `pub fn hash_password(password: &str) -> Result<String, AppError>`
   - `pub fn verify_password(password: &str, hash: &str) -> bool`
-  (يستخدمهما `register`/`login` الحاليان أيضاً لتفادي التكرار).
+    (يستخدمهما `register`/`login` الحاليان أيضاً لتفادي التكرار).
 - Produces: `pub fn router() -> Router<AppState>` (المسارات العامة) و`pub fn admin_router() -> Router<AppState>`.
 - Produces JSON (camelCase): `MarketerMe`, `MarketerAdminRow`, `MarketerDefaults`, `CodeInfo { code, customer_discount_pct }`.
 
@@ -99,9 +103,11 @@
 ### Task 3: أنواع الواجهة وعميل API ومفاتيح النصوص
 
 **Files:**
+
 - Modify: `src/lib/mock.ts`, `src/lib/api.ts`, `src/lib/i18n.ts`
 
 **Interfaces:**
+
 - Produces في `mock.ts`: حقول `Order` الجديدة (`couponCode`, `couponDiscountUsd`, `marketerId`, `marketerName`, `commissionPct`, `commissionUsd`, `commissionStatus`), نوع `CommissionStatus`, ودالة `orderGrandUsd(o: Order): number = Math.max(0, orderTotalUsd(o) - (o.couponDiscountUsd ?? 0))`.
 - Produces في `api.ts`: `ApiOrder` بالحقول الجديدة و`toOrder` يملؤها بقيم افتراضية (0 / "none")، `CreateOrderInput.discount_code?: string`.
 - Produces في `api.ts`: أنواع `MarketerMe`, `MarketerOrder`, `MarketerStats`, `MarketerAdminRow`, `MarketerDefaults`, `MarketerApplyInput`، ودوال:
@@ -118,9 +124,11 @@
 ### Task 4: حالة كود الخصم في السلة ومراجعة الطلب
 
 **Files:**
+
 - Modify: `src/lib/app-state.tsx`, `src/components/store/Chrome.tsx`, `src/routes/_store.checkout.tsx`
 
 **Interfaces:**
+
 - Consumes: `api.lookupCoupon`, `orderGrandUsd`.
 - Produces في `AppContextValue`:
   - `coupon: { code: string; pct: number } | null`
@@ -138,9 +146,11 @@
 ### Task 5: عرض الخصم والعمولة في الطلبات والفواتير وPDF
 
 **Files:**
+
 - Modify: `src/components/InvoiceSheet.tsx`, `src/lib/pdf-export.ts`, `src/components/OrderWhatsAppHandoff.tsx`, `src/routes/_store.account.tsx`, `src/routes/_store.account.orders.$orderNo.tsx`, `src/routes/admin/orders/index.tsx`, `src/routes/admin/orders/$orderNo.tsx`, `src/routes/admin/customers/$id.tsx`
 
 **Interfaces:**
+
 - Consumes: `orderGrandUsd`, `order.couponCode/couponDiscountUsd`, `order.marketerName/commissionPct/commissionUsd/commissionStatus`.
 - Produces: `OrderWhatsAppHandoff` يستخدم `orderGrandUsd` للإجمالي (القيمة الافتراضية في `orderTotalUsd` تبقى مجموع البنود).
 
@@ -152,10 +162,12 @@
 ### Task 6: صفحة المسوق `/marketer` ورابط الفوتر
 
 **Files:**
+
 - Create: `src/routes/_store.marketer.tsx`
 - Modify: `src/components/store/Chrome.tsx` (الفوتر)
 
 **Interfaces:**
+
 - Consumes: `api.applyMarketer`, `api.loginMarketer`, `api.marketerMe`, `api.logout`، types من Task 3.
 - Produces: مسار `/marketer` بلا `validateSearch` (لا يستقبل كوداً من الرابط).
 
@@ -168,10 +180,12 @@
 ### Task 7: صفحة الأدمن `/admin/marketers` وربط التنقل
 
 **Files:**
+
 - Create: `src/routes/admin/marketers/index.tsx`
 - Modify: `src/components/admin/AdminShell.tsx`
 
 **Interfaces:**
+
 - Consumes: `api.adminMarketers`, `api.marketerDefaults`, `api.saveMarketerDefaults`, `api.approveMarketer`, `api.rejectMarketer`, `api.setMarketerStatus`, `api.updateMarketer`, `api.payMarketerCommissions`.
 - Produces: مسار `/admin/marketers` وعنصر تنقل `{ to: "/admin/marketers", labelKey: "admin.navMarketers", Icon: Handshake }` في مجموعة `admin.groupSales` بعد الزبائن.
 

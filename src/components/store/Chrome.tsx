@@ -171,10 +171,10 @@ function useActiveNav() {
   };
 }
 
-const menuTabBase = "flex items-center justify-between rounded-xl px-3 py-2.5 font-bold transition-colors";
+const menuTabBase =
+  "flex items-center justify-between rounded-xl px-3 py-2.5 font-bold transition-colors";
 const menuTabClass = (isActive: boolean) =>
   cn(menuTabBase, isActive ? navActive : "hover:bg-muted");
-
 
 /** Customer-facing light/dark switch — it drives the same theme the admin area uses. */
 function ModeToggle({ className }: { className?: string }) {
@@ -445,10 +445,7 @@ export function CartContents({
           <div className="flex items-center justify-between text-sm font-bold">
             <span>{t("coupon.discountRow")}</span>
             <span
-              className={cn(
-                "ltr-iso",
-                app.coupon && app.couponDiscountUsd > 0 && "text-success",
-              )}
+              className={cn("ltr-iso", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
             >
               {app.coupon && app.couponDiscountUsd > 0
                 ? `−${app.money(app.couponDiscountUsd)}`

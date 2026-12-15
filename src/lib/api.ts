@@ -498,9 +498,7 @@ export const api = {
     (await request<ApiProduct[]>(`/products${tierQuery(tier, phone)}`)).map(toProduct),
 
   categories: async (tier?: string, phone?: string): Promise<Category[]> =>
-    (await request<ApiCategory[]>(`/products/categories${tierQuery(tier, phone)}`)).map(
-      toCategory,
-    ),
+    (await request<ApiCategory[]>(`/products/categories${tierQuery(tier, phone)}`)).map(toCategory),
 
   /** Every category with its visibility switches, for the admin screens. */
   adminCategories: async (): Promise<Category[]> => {
@@ -534,11 +532,7 @@ export const api = {
 
   /** The tier the admin gave this phone number. Guests get retail. */
   customerTier: async (phone: string): Promise<string> =>
-    (
-      await request<{ tier: string }>(
-        `/customers/tier?phone=${encodeURIComponent(phone)}`,
-      )
-    ).tier,
+    (await request<{ tier: string }>(`/customers/tier?phone=${encodeURIComponent(phone)}`)).tier,
 
   createOrder: async (input: CreateOrderInput): Promise<Order> =>
     toOrder(

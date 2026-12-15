@@ -25,6 +25,7 @@
 ## 3. الأهداف وغير الأهداف
 
 **أهداف:**
+
 - تقديم طلب انضمام كمسوق من الواجهة.
 - قبول/رفض/إيقاف المسوق من لوحة الأدمن، وتعيين الكود ونسبة الخصم ونسبة العمولة.
 - لوحة مسوق: الكود، الإحصائيات، الطلبات المنسوبة، حالة العمولة.
@@ -33,6 +34,7 @@
 - صفحة الأدمن: المسوقون + تفاصيل الطلب.
 
 **غير أهداف (خارج هذه المرحلة):**
+
 - روابط إحالة تُطبّق الكود تلقائياً أو تتبّع النقرات.
 - كوبونات عامة بلا مسوق، أو أكثر من كود لنفس الطلب، أو كود بانتهاء صلاحية/حد استخدام.
 - دفع الأرباح آلياً أو طلب سحب من المسوق؛ التسوية يدوية ويعلّمها الآدمن «مدفوعة».
@@ -83,6 +85,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS commission_paid_at TIMESTAMPTZ;
 ```
 
 ملاحظات:
+
 - حساب المسوق صف في `users` بدور `marketer`، وبريده الداخلي `<digits>@marketer.fikra.local` (لأن `users.email` إلزامي وفريد)، وكلمة المرور مخزّنة Argon2 كما في `v1_auth.rs`. الهاتف هو اسم الدخول.
 - كود المسوق يُخزَّن بأحرف كبيرة. أثناء الانتظار/الرفض تكون قيمته `''` (الفهرس الفريد جزئي).
 - النسب والأكواد تُخزَّن لقطةً (snapshot) على الطلب، فتغيير النسب لاحقاً لا يغيّر الطلبات القديمة.
@@ -115,28 +118,30 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS commission_paid_at TIMESTAMPTZ;
 مجلد جديد `src/v1_marketers.rs` يُسجَّل في `src/routes.rs` و`src/main.rs`.
 
 **عامة (`/api/v1/marketers`):**
-| الطريقة | المسار | المدخل | المخرج |
-|---|---|---|---|
-| POST | `/apply` | `{full_name, phone, password, instagram?, whatsapp?, note?}` | يفتح جلسة ويعيد `MarketerMe` |
-| POST | `/login` | `{phone, password}` | يفتح جلسة ويعيد `MarketerMe` |
-| GET | `/code/:code` | — | `{code, customerDiscountPct}` أو `400 invalid_coupon` |
-| GET | `/me` | جلسة مسوق | `MarketerMe` أو `401/403` |
+
+| الطريقة | المسار        | المدخل                                                       | المخرج                                                |
+| ------- | ------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| POST    | `/apply`      | `{full_name, phone, password, instagram?, whatsapp?, note?}` | يفتح جلسة ويعيد `MarketerMe`                          |
+| POST    | `/login`      | `{phone, password}`                                          | يفتح جلسة ويعيد `MarketerMe`                          |
+| GET     | `/code/:code` | —                                                            | `{code, customerDiscountPct}` أو `400 invalid_coupon` |
+| GET     | `/me`         | جلسة مسوق                                                    | `MarketerMe` أو `401/403`                             |
 
 `MarketerMe`: `{id, fullName, phone, code, status, customerDiscountPct, commissionPct, createdAt, stats: {ordersCount, ordersTotalUsd, pendingUsd, earnedUsd, paidUsd}, orders: [{no, createdAt, status, totalUsd, couponDiscountUsd, commissionUsd, commissionStatus}]}`.
 
 قواعد `apply`: الاسم مطلوب، الهاتف 8–15 رقماً بعد التطبيع (نفس `normalize_phone`)، كلمة المرور ≥ 8، لا يوجد مستخدم مسوق آخر بنفس أرقام الهاتف. إنشاء `users` (role=`marketer`) و`marketers` بقيم النسب الافتراضية من `marketer_defaults` والحالة `pending`. إنشاء جلسة عبر `create_session` وإرجاع كوكي الجلسة.
 
 **الأدمن (`/api/v1/admin/marketers`، تتطلب `current_admin`):**
-| الطريقة | المسار | المدخل |
-|---|---|---|
-| GET | `/` | — (قائمة مع إحصائيات) |
-| GET | `/defaults` | — → `{customerDiscountPct, commissionPct}` |
-| PUT | `/defaults` | `{customer_discount_pct, commission_pct}` |
-| POST | `/:id/approve` | `{code, customer_discount_pct, commission_pct}` → الحالة `active` |
-| POST | `/:id/reject` | — → `rejected` |
-| POST | `/:id/status` | `{status: "active" \| "suspended"}` |
-| PUT | `/:id` | `{code, customer_discount_pct, commission_pct}` (تعديل النسب/الكود) |
-| POST | `/:id/commissions/pay` | `{orders: ["FK-102401", ...]}` → `earned → paid` لهذا المسوق فقط |
+
+| الطريقة | المسار                 | المدخل                                                              |
+| ------- | ---------------------- | ------------------------------------------------------------------- |
+| GET     | `/`                    | — (قائمة مع إحصائيات)                                               |
+| GET     | `/defaults`            | — → `{customerDiscountPct, commissionPct}`                          |
+| PUT     | `/defaults`            | `{customer_discount_pct, commission_pct}`                           |
+| POST    | `/:id/approve`         | `{code, customer_discount_pct, commission_pct}` → الحالة `active`   |
+| POST    | `/:id/reject`          | — → `rejected`                                                      |
+| POST    | `/:id/status`          | `{status: "active" \| "suspended"}`                                 |
+| PUT     | `/:id`                 | `{code, customer_discount_pct, commission_pct}` (تعديل النسب/الكود) |
+| POST    | `/:id/commissions/pay` | `{orders: ["FK-102401", ...]}` → `earned → paid` لهذا المسوق فقط    |
 
 التحقق: `code` بعد `trim` و`to_uppercase` يطابق `^[A-Z0-9_-]{3,20}$` وغير مستخدم لمسوق آخر؛ النسب أرقام بين 0 و100 (الخصم > 0 عند القبول). `:id` هو `user_id`.
 
@@ -184,6 +189,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS commission_paid_at TIMESTAMPTZ;
 ```
 
 بعد تسجيل الدخول:
+
 - `pending`: بطاقة «طلبك قيد المراجعة».
 - `rejected` / `suspended`: رسالة الحالة + (للموقوف) تواصل مع المتجر.
 - `active`: بطاقة الكود مع زر نسخ، ونسبة الخصم للزبون ونسبة العمولته، بطاقات الإحصائيات (طلبات، مبيعات، عمولات معلّقة/مستحقة/مدفوعة)، وجدول الطلبات المنسوبة مع حالة العمولة لكل طلب.
@@ -217,10 +223,12 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS commission_paid_at TIMESTAMPTZ;
 ## 10. الملفات المتأثرة
 
 **الباك اند (`mvp-store-rust`):**
+
 - جديد: `migrations/0012_marketers.sql`، `src/v1_marketers.rs`.
 - تعديل: `src/db.rs` (إضافة الترحيل)، `src/main.rs` (mod)، `src/routes.rs` (nest)، `src/v1_orders.rs` (حقول الطلب + الكود + العمولة + حالة العمولة)، `src/v1_auth.rs` (دوال hash/verify مشتركة)، `src/errors.rs` (`Coupon`).
 
 **الواجهة (`mvp-store-frontend2`):**
+
 - جديد: `src/routes/_store.marketer.tsx`، `src/routes/admin/marketers/index.tsx`، `src/components/admin/MarketerDialog.tsx` (اختياري لفصل النافذة).
 - تعديل: `src/lib/mock.ts`، `src/lib/api.ts`، `src/lib/app-state.tsx`، `src/lib/i18n.ts`، `src/lib/pdf-export.ts`، `src/lib/order-whatsapp.ts`، `src/components/store/Chrome.tsx` (الفوتر + `CartContents`)، `src/routes/_store.checkout.tsx`، `src/routes/_store.account.tsx`، `src/routes/_store.account.orders.$orderNo.tsx`، `src/components/InvoiceSheet.tsx`، `src/components/OrderWhatsAppHandoff.tsx`، `src/routes/admin/orders/index.tsx`، `src/routes/admin/orders/$orderNo.tsx`، `src/routes/admin/customers/$id.tsx`، `src/components/admin/AdminShell.tsx`.
 

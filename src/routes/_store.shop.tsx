@@ -5,7 +5,8 @@ import { useApp } from "@/lib/app-state";
 import { convert } from "@/lib/format";
 import { finalUsd, type Availability } from "@/lib/mock";
 import { cn } from "@/lib/utils";
-import { EmptyState, Skeleton, useSimulatedLoad } from "@/components/kit";
+import { EmptyState, Skeleton } from "@/components/kit";
+import { useSimulatedLoad } from "@/lib/use-simulated-load";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {

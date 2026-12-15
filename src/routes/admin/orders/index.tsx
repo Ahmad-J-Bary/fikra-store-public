@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp, phoneDigits } from "@/lib/app-state";
+import { useApp } from "@/lib/app-state";
+import { phoneDigits } from "@/lib/phone";
 import { useLive } from "@/lib/use-live";
 import {
   ORDER_STATUSES,

@@ -63,7 +63,10 @@ function ActivityPage() {
             value={kind === "all" ? "" : kind}
             onValueChange={(value) => setKind(value as Kind)}
           >
-            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48" aria-label={t("activity.filterLabel")}>
+            <SelectTrigger
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
+              aria-label={t("activity.filterLabel")}
+            >
               <SelectValue placeholder={t("activity.filterLabel")} />
             </SelectTrigger>
             <SelectContent>

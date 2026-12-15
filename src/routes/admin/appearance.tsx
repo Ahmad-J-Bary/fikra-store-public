@@ -3,8 +3,9 @@ import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-reac
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
-import { DEFAULT_THEME, useApp, type Theme } from "@/lib/app-state";
-import { contrastRatio, readableOn } from "@/components/kit";
+import { useApp, type Theme } from "@/lib/app-state";
+import { DEFAULT_THEME } from "@/lib/app-types";
+import { contrastRatio, readableOn } from "@/lib/contrast";
 import { PALETTE_KEYS, paletteColors, paletteTokens, storeThemeStyle } from "@/lib/palettes";
 import type { Mode, Palette as PaletteName } from "@/lib/palettes";
 import { AdminShell } from "@/components/admin/AdminShell";

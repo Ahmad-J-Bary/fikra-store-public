@@ -53,6 +53,7 @@ function writeFallback(no: string) {
 export function OrderWhatsAppHandoff({ order }: { order: Order }) {
   const app = useApp();
   const { t } = app;
+  const { money, date } = app;
   const [status, setStatus] = useState<HandoffStatus>("idle");
   const [pdfBusy, setPdfBusy] = useState(false);
   const started = useRef(false);
@@ -65,10 +66,10 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
       footerText: app.settings.invoiceFooter,
       dir: app.isRtl ? "rtl" : "ltr",
       t,
-      money: (usd: number) => app.money(usd, "USD"),
-      date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
+      money: (usd: number) => money(usd, "USD"),
+      date: (iso: string, withTime?: boolean) => date(iso, withTime),
     }),
-    [app.products, app.settings, app.isRtl, app.money, app.date, t],
+    [app.products, app.settings, app.isRtl, money, date, t],
   );
 
   const whatsapp = app.settings.whatsapp || STORE.whatsapp;

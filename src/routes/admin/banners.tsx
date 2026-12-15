@@ -45,44 +45,44 @@ export function BannersContent() {
   return (
     <div dir="ltr" className="flex flex-col gap-2 md:flex-row md:items-start">
       <aside className="order-1 w-full shrink-0 md:sticky md:top-20 md:w-[24rem] md:self-start">
-          <div className="flex max-h-none flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-[calc(100vh-6.5rem)]">
-            <header className="flex items-start gap-3 border-b bg-gradient-to-br from-primary/15 via-accent/50 to-card p-4">
-              <div className="min-w-0">
-                <p className="truncate text-base font-black">{t("banners.addSlide")}</p>
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  {t("banners.slidesHint")}
-                </p>
-              </div>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 grid gap-2">
-              <Input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={t("banners.slideTitle")}
-                className="h-10"
-                aria-label={t("banners.slideTitle")}
-              />
-              <Input
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                placeholder={t("banners.slideSubtitle")}
-                className="h-10"
-                aria-label={t("banners.slideSubtitle")}
-              />
-              <ImageField value={image} onChange={setImage} label={t("banners.slideImage")} />
+        <div className="flex max-h-none flex-col overflow-hidden rounded-3xl border bg-card shadow-lift md:max-h-[calc(100vh-6.5rem)]">
+          <header className="flex items-start gap-3 border-b bg-gradient-to-br from-primary/15 via-accent/50 to-card p-4">
+            <div className="min-w-0">
+              <p className="truncate text-base font-black">{t("banners.addSlide")}</p>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {t("banners.slidesHint")}
+              </p>
             </div>
-            <footer className="grid gap-2 border-t bg-card/95 p-3">
-              <Button
-                onClick={submit}
-                disabled={!title.trim()}
-                className="h-11 w-full rounded-xl font-extrabold disabled:opacity-50"
-              >
-                <Plus className="size-4" aria-hidden />
-                {t("common.add")}
-              </Button>
-            </footer>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 grid gap-2">
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={t("banners.slideTitle")}
+              className="h-10"
+              aria-label={t("banners.slideTitle")}
+            />
+            <Input
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder={t("banners.slideSubtitle")}
+              className="h-10"
+              aria-label={t("banners.slideSubtitle")}
+            />
+            <ImageField value={image} onChange={setImage} label={t("banners.slideImage")} />
           </div>
-        </aside>
+          <footer className="grid gap-2 border-t bg-card/95 p-3">
+            <Button
+              onClick={submit}
+              disabled={!title.trim()}
+              className="h-11 w-full rounded-xl font-extrabold disabled:opacity-50"
+            >
+              <Plus className="size-4" aria-hidden />
+              {t("common.add")}
+            </Button>
+          </footer>
+        </div>
+      </aside>
 
       <div dir={app.isRtl ? "rtl" : "ltr"} className="order-2 min-w-0 flex-1">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -168,7 +168,6 @@ export function BannersContent() {
     </div>
   );
 }
-
 
 function BannersPage() {
   const app = useApp();

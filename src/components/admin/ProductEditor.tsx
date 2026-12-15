@@ -21,12 +21,7 @@ import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { mediaUrl } from "@/lib/api";
 import { convert, formatAmount } from "@/lib/format";
-import {
-  type Availability,
-  type Discount,
-  type Product,
-  type ProductStatus,
-} from "@/lib/mock";
+import { type Availability, type Discount, type Product, type ProductStatus } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { AdminShell } from "./AdminShell";
 import { ConfirmDialog, DiscountPreview, Field } from "@/components/kit";
@@ -214,7 +209,11 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     if (num(form.price) <= 0) next.price = t("checkout.requiredField");
     if (form.discountOn && num(form.discountValue) >= num(form.price))
       next.discountValue = t("editor.discountError");
-    if (num(form.halfMinQty) > 0 && num(form.wholesaleMinQty) > 0 && num(form.wholesaleMinQty) <= num(form.halfMinQty))
+    if (
+      num(form.halfMinQty) > 0 &&
+      num(form.wholesaleMinQty) > 0 &&
+      num(form.wholesaleMinQty) <= num(form.halfMinQty)
+    )
       next.wholesaleMinQty = t("editor.rangeError");
     setErrors(next);
     return next;
@@ -311,7 +310,10 @@ export function ProductEditor({ initial }: { initial?: Product }) {
       const urls = created.map((item) => item.url);
       const videos = created.filter((item) => item.kind === "video").map((item) => item.url);
       patch({
-        images: [...form.images, ...created.map((item) => item.url).filter((url) => !videos.includes(url))],
+        images: [
+          ...form.images,
+          ...created.map((item) => item.url).filter((url) => !videos.includes(url)),
+        ],
         videoUrl: videos[0] ?? form.videoUrl,
       });
       setUploading({ done: list.length, total: list.length, failed: false });
@@ -926,10 +928,10 @@ export function ProductEditor({ initial }: { initial?: Product }) {
                 />
               </Field>
             </div>
-            {(
-              num(form.halfMinQty) > 0 || num(form.wholesaleMinQty) > 0 ||
-              num(form.halfWholesalePrice) > 0 || num(form.wholesalePrice) > 0
-            ) && (
+            {(num(form.halfMinQty) > 0 ||
+              num(form.wholesaleMinQty) > 0 ||
+              num(form.halfWholesalePrice) > 0 ||
+              num(form.wholesalePrice) > 0) && (
               <div className="mt-3 grid gap-1 rounded-xl bg-surface-muted px-3 py-2 text-[11px] font-bold text-muted-foreground">
                 {(num(form.halfMinQty) || 1) > 1 && (
                   <span>{t("editor.rangeRetail", { to: (num(form.halfMinQty) || 1) - 1 })}</span>
@@ -1040,7 +1042,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
               <p className="px-1 text-[11px] text-muted-foreground">{t("editor.newArrivalHint")}</p>
             </div>
           </section>
-
         </div>
 
         <aside className="grid content-start gap-3 lg:sticky lg:top-24 lg:self-start">
@@ -1180,7 +1181,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
           {t("adminProducts.title")}
         </Link>
       </div>
-
     </AdminShell>
   );
 }

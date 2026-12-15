@@ -101,10 +101,7 @@ function MarketersPage() {
 
   const load = useCallback(async () => {
     try {
-      const [list, settings] = await Promise.all([
-        api.adminMarketers(),
-        api.marketerDefaults(),
-      ]);
+      const [list, settings] = await Promise.all([api.adminMarketers(), api.marketerDefaults()]);
       setRows(list);
       setDefaults(settings);
       setDraftDiscount(String(settings.customerDiscountPct));
@@ -259,11 +256,7 @@ function MarketersPage() {
       .payMarketerCommissions(row.id, orders)
       .then(() => {
         toast.success(t("adminMarketers.markPaidDone"));
-        return Promise.all([
-          load(),
-          loadDetail(row.id),
-          app.reloadAdminOrders().catch(() => {}),
-        ]);
+        return Promise.all([load(), loadDetail(row.id), app.reloadAdminOrders().catch(() => {})]);
       })
       .catch((error: unknown) =>
         toast.error(error instanceof Error ? error.message : t("common.error")),
@@ -540,8 +533,7 @@ function MarketersPage() {
                     <b className="ltr-iso">{row.commissionPct}%</b>
                   </span>
                   <span className="rounded-lg bg-surface-muted px-2 py-1">
-                    {t("adminMarketers.colOrders")}:{" "}
-                    <b className="ltr-iso">{row.ordersCount}</b>
+                    {t("adminMarketers.colOrders")}: <b className="ltr-iso">{row.ordersCount}</b>
                   </span>
                   <span className="rounded-lg bg-surface-muted px-2 py-1">
                     {t("adminMarketers.colSales")}:{" "}
@@ -651,7 +643,12 @@ function MarketersPage() {
             <p className="text-xs text-muted-foreground">
               {edit?.row.fullName} — <span className="ltr-iso">{edit?.row.phone}</span>
             </p>
-            <Field label={t("adminMarketers.code")} htmlFor="marketer-code" required hint={t("adminMarketers.codeHint")}>
+            <Field
+              label={t("adminMarketers.code")}
+              htmlFor="marketer-code"
+              required
+              hint={t("adminMarketers.codeHint")}
+            >
               <Input
                 id="marketer-code"
                 value={code}
@@ -672,7 +669,11 @@ function MarketersPage() {
                   className="ltr-iso h-11"
                 />
               </Field>
-              <Field label={t("adminMarketers.commissionPct")} htmlFor="marketer-commission" required>
+              <Field
+                label={t("adminMarketers.commissionPct")}
+                htmlFor="marketer-commission"
+                required
+              >
                 <Input
                   id="marketer-commission"
                   type="number"
@@ -881,9 +882,7 @@ function MarketersPage() {
         }
         body={confirm?.row.phone ?? ""}
         confirmLabel={
-          confirm?.type === "reject"
-            ? t("adminMarketers.reject")
-            : t("adminMarketers.suspend")
+          confirm?.type === "reject" ? t("adminMarketers.reject") : t("adminMarketers.suspend")
         }
         destructive
         onConfirm={runConfirm}

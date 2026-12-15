@@ -9,7 +9,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
  * Add, import and export buttons belong next to the title.
  */
 export function AdminToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}>{children}</div>;
+  return (
+    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}>{children}</div>
+  );
 }
 
 export function AdminSearch({

@@ -285,7 +285,10 @@ function PriceField({
               : event.target.value.replace(/[^\d.]/g, ""),
           )
         }
-        className={cn("ltr-iso h-11 text-base font-black md:h-9 md:text-xs", error && "border-danger")}
+        className={cn(
+          "ltr-iso h-11 text-base font-black md:h-9 md:text-xs",
+          error && "border-danger",
+        )}
         placeholder={placeholder}
       />
       {error && (
@@ -358,7 +361,10 @@ function DiscountBlock({
               aria-label={t("editor.discountValue")}
               placeholder={t("editor.discountValue")}
               onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
-              className={cn("ltr-iso h-11 flex-1 text-base md:h-8 md:text-xs", error && "border-danger")}
+              className={cn(
+                "ltr-iso h-11 flex-1 text-base md:h-8 md:text-xs",
+                error && "border-danger",
+              )}
             />
           </div>
           {error ? (
@@ -641,7 +647,9 @@ export function ProductPanel({
           )}
 
           <div className="grid gap-2.5">
-            <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}
+            <PanelSection
+              icon={<Info className="size-3.5" aria-hidden />}
+              title={t("dock.basics")}
               {...sectionProps("basics")}
             >
               <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
@@ -701,7 +709,10 @@ export function ProductPanel({
                     }}
                   >
                     <SelectTrigger
-                      className={cn("h-11 text-base md:text-sm", errors.category && "border-danger")}
+                      className={cn(
+                        "h-11 text-base md:text-sm",
+                        errors.category && "border-danger",
+                      )}
                       aria-label={t("editor.category")}
                     >
                       <SelectValue placeholder={t("dock.noCategory")} />
