@@ -27,6 +27,23 @@ pub struct CreateOrderRequest {
     pub address: String,
     #[serde(default)]
     pub note: String,
+    #[serde(default)]
+    pub discount_code: Option<String>,
+}
+
+/// Round a USD amount to two decimals.
+pub fn round2(value: f64) -> f64 {
+    (value * 100.0).round() / 100.0
+}
+
+/// Trim and uppercase a discount code.
+pub fn normalize_code(raw: &str) -> String {
+    raw.trim().to_uppercase()
+}
+
+/// Digits only, for comparing phone numbers.
+pub fn digits_only(raw: &str) -> String {
+    raw.chars().filter(|c| c.is_ascii_digit()).collect()
 }
 
 #[derive(Serialize)]
@@ -55,6 +72,13 @@ pub struct OrderDto {
     pub payment_currency: String,
     pub payment_method: String,
     pub total_usd: f64,
+    pub coupon_code: Option<String>,
+    pub coupon_discount_usd: f64,
+    pub marketer_id: Option<String>,
+    pub marketer_name: Option<String>,
+    pub commission_pct: f64,
+    pub commission_usd: f64,
+    pub commission_status: String,
     pub created_at: String,
 }
 
@@ -71,6 +95,13 @@ struct OrderRow {
     status: String,
     payment_status: String,
     total_usd: f64,
+    coupon_code: Option<String>,
+    coupon_discount_usd: f64,
+    marketer_id: Option<Uuid>,
+    marketer_name: Option<String>,
+    commission_pct: f64,
+    commission_usd: f64,
+    commission_status: String,
     created_at: DateTime<Utc>,
 }
 
@@ -260,6 +291,42 @@ async fn create_order(
         });
     }
 
+    // A discount code is checked here, never trusted from the browser.
+    let mut coupon_code: Option<String> = None;
+    let mut coupon_discount = 0.0_f64;
+    let mut marketer: Option<(Uuid, f64)> = None;
+    let mut commission_usd = 0.0_f64;
+
+    if let Some(raw) = body.discount_code.as_deref() {
+        let code = normalize_code(raw);
+        if !code.is_empty() {
+            let found: Option<(Uuid, String, f64, f64)> = sqlx::query_as(
+                "SELECT m.user_id, u.phone, m.customer_discount_pct, m.commission_pct
+                 FROM marketers m JOIN users u ON u.id = m.user_id
+                 WHERE upper(m.code) = $1 AND m.status = 'active' AND u.is_active = TRUE",
+            )
+            .bind(&code)
+            .fetch_optional(&mut *tx)
+            .await?;
+            let (marketer_id, marketer_phone, discount_pct, commission_pct) =
+                found.ok_or_else(|| AppError::coupon("Invalid discount code"))?;
+            if !discount_pct.is_finite() || discount_pct <= 0.0 {
+                return Err(AppError::coupon("Invalid discount code"));
+            }
+            if digits_only(&body.phone) == digits_only(&marketer_phone) {
+                return Err(AppError::coupon("You cannot use your own discount code"));
+            }
+            coupon_discount = round2(total * discount_pct / 100.0);
+            total = (total - coupon_discount).max(0.0);
+            commission_usd = round2(total * commission_pct / 100.0);
+            coupon_code = Some(code);
+            marketer = Some((marketer_id, commission_pct));
+        }
+    }
+    let marketer_id = marketer.map(|(id, _)| id);
+    let commission_pct = marketer.map(|(_, pct)| pct).unwrap_or(0.0);
+    let commission_status = if marketer.is_some() { "pending" } else { "none" };
+
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM orders")
         .fetch_one(&mut *tx)
         .await?;
@@ -267,8 +334,9 @@ async fn create_order(
     let order_id = Uuid::new_v4();
 
     sqlx::query(
-        "INSERT INTO orders (id, order_no, user_id, customer_name, customer_phone, city, address, note, total_usd)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        "INSERT INTO orders (id, order_no, user_id, customer_name, customer_phone, city, address, note, total_usd,
+                             coupon_code, coupon_discount_usd, marketer_id, commission_pct, commission_usd, commission_status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
     )
     .bind(order_id)
     .bind(&order_no)
@@ -278,7 +346,13 @@ async fn create_order(
     .bind(body.city.trim())
     .bind(body.address.trim())
     .bind(body.note.trim())
-    .bind((total * 100.0).round() / 100.0)
+    .bind(round2(total))
+    .bind(&coupon_code)
+    .bind(round2(coupon_discount))
+    .bind(marketer_id)
+    .bind(round2(commission_pct))
+    .bind(round2(commission_usd))
+    .bind(commission_status)
     .execute(&mut *tx)
     .await?;
 
@@ -331,9 +405,15 @@ async fn create_order(
             line.name.ar, line.qty, line.unit_usd
         ));
     }
-    let total_text = (total * 100.0).round() / 100.0;
+    let total_text = round2(total);
+    let coupon_line = match &coupon_code {
+        Some(code) if coupon_discount > 0.0 => {
+            format!("خصم الكوبون ({code}): -${:.2}\n", round2(coupon_discount))
+        }
+        _ => String::new(),
+    };
     let mut text = format!(
-        "طلب جديد في المتجر\nرقم الطلب: {order_no}\nالزبون: {}\nالهاتف: {}\nالمدينة: {}\nالعنوان: {}\n\nالمنتجات:\n{items_text}الإجمالي: ${total_text:.2}",
+        "طلب جديد في المتجر\nرقم الطلب: {order_no}\nالزبون: {}\nالهاتف: {}\nالمدينة: {}\nالعنوان: {}\n\nالمنتجات:\n{items_text}{coupon_line}الإجمالي: ${total_text:.2}",
         body.name.trim(),
         body.phone.trim(),
         body.city.trim(),
@@ -368,7 +448,7 @@ async fn update_status(
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
     let admin = crate::auth::current_admin(&state, &headers).await?;
-    const ALLOWED: [&str; 6] = ["new", "confirmed", "preparing", "ready", "completed", "cancelled"];
+    const ALLOWED: [&str; 4] = ["new", "confirmed", "completed", "cancelled"];
     if !ALLOWED.contains(&body.status.as_str()) {
         return Err(AppError::validation_error("Unknown order status"));
     }
@@ -382,6 +462,29 @@ async fn update_status(
         .rows_affected();
     if affected == 0 {
         return Err(AppError::not_found("Order not found"));
+    }
+
+    // Commission: earned when the order is done, void when it is cancelled.
+    match body.status.as_str() {
+        "completed" => {
+            sqlx::query(
+                "UPDATE orders SET commission_status = 'earned'
+                 WHERE order_no = $1 AND commission_status = 'pending'",
+            )
+            .bind(&no)
+            .execute(pool)
+            .await?;
+        }
+        "cancelled" => {
+            sqlx::query(
+                "UPDATE orders SET commission_status = 'void'
+                 WHERE order_no = $1 AND commission_status IN ('pending','earned')",
+            )
+            .bind(&no)
+            .execute(pool)
+            .await?;
+        }
+        _ => {}
     }
 
     let mut conn = pool.acquire().await?;
@@ -517,10 +620,12 @@ async fn send_whatsapp_pdf(
 pub async fn load_orders(state: &AppState, user: Option<Uuid>) -> Result<Vec<OrderDto>, AppError> {
     let pool = state.db()?;
     let rows = sqlx::query_as::<_, OrderRow>(
-        "SELECT id, order_no, user_id, customer_name, customer_phone, city, address, note, status, payment_status, total_usd, created_at
-         FROM orders
-         WHERE ($1::uuid IS NULL OR user_id = $1)
-         ORDER BY created_at DESC",
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.commission_pct, o.commission_usd, o.commission_status
+         FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
+         WHERE ($1::uuid IS NULL OR o.user_id = $1)
+         ORDER BY o.created_at DESC",
     )
     .bind(user)
     .fetch_all(pool)
@@ -561,8 +666,32 @@ pub async fn load_orders(state: &AppState, user: Option<Uuid>) -> Result<Vec<Ord
             payment_currency: "USD".to_string(),
             payment_method: "cod".to_string(),
             total_usd: row.total_usd,
+            coupon_code: row.coupon_code,
+            coupon_discount_usd: row.coupon_discount_usd,
+            marketer_id: row.marketer_id.map(|id| id.to_string()),
+            marketer_name: row.marketer_name,
+            commission_pct: row.commission_pct,
+            commission_usd: row.commission_usd,
+            commission_status: row.commission_status,
             created_at,
         });
     }
     Ok(orders)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rounds_money_to_two_decimals() {
+        assert_eq!(round2(4.745), 4.75);
+        assert_eq!(round2(95.0), 95.0);
+    }
+
+    #[test]
+    fn normalizes_codes_and_phones() {
+        assert_eq!(normalize_code(" sara10 "), "SARA10");
+        assert_eq!(digits_only("+963 900-000"), "963900000");
+    }
 }

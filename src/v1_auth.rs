@@ -68,11 +68,7 @@ async fn register(
         return Err(AppError::validation_error("This email is already registered"));
     }
 
-    let salt = SaltString::generate(&mut OsRng);
-    let hash = Argon2::default()
-        .hash_password(body.password.as_bytes(), &salt)
-        .map_err(|_| AppError::Internal("Could not hash password".into()))?
-        .to_string();
+    let hash = hash_password(&body.password)?;
 
     let id = Uuid::new_v4();
     sqlx::query(
@@ -104,11 +100,9 @@ async fn login(
 
     let (id, hash) = row.ok_or_else(|| AppError::Unauthorized("Wrong email or password".into()))?;
 
-    let parsed = PasswordHash::new(&hash)
-        .map_err(|_| AppError::Internal("Stored password hash is invalid".into()))?;
-    Argon2::default()
-        .verify_password(body.password.as_bytes(), &parsed)
-        .map_err(|_| AppError::Unauthorized("Wrong email or password".into()))?;
+    if !verify_password(&body.password, &hash) {
+        return Err(AppError::Unauthorized("Wrong email or password".into()));
+    }
 
     let user = load_user(&state, id).await?;
     let token = create_session(&state, id).await?;
@@ -125,6 +119,25 @@ async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Result<imp
 async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<AuthResponse>, AppError> {
     let user = current_user(&state, &headers).await?;
     Ok(Json(AuthResponse { success: true, user }))
+}
+
+/// Hash a password with Argon2 for a new account.
+pub fn hash_password(password: &str) -> Result<String, AppError> {
+    let salt = SaltString::generate(&mut OsRng);
+    Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map_err(|_| AppError::Internal("Could not hash password".into()))
+        .map(|hash| hash.to_string())
+}
+
+/// True when the password matches the stored Argon2 hash.
+pub fn verify_password(password: &str, hash: &str) -> bool {
+    let Ok(parsed) = PasswordHash::new(hash) else {
+        return false;
+    };
+    Argon2::default()
+        .verify_password(password.as_bytes(), &parsed)
+        .is_ok()
 }
 
 async fn load_user(state: &AppState, id: Uuid) -> Result<UserRow, AppError> {

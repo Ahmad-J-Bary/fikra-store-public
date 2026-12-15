@@ -16,6 +16,9 @@ pub enum AppError {
     /// The store clears the cart and says nothing to the customer.
     #[error("{0}")]
     Unavailable(String),
+    /// A discount code that the order may not use.
+    #[error("{0}")]
+    Coupon(String),
     #[error("{0}")]
     ServiceUnavailable(String),
     #[error("{0}")]
@@ -56,6 +59,7 @@ impl AppError {
             AppError::Forbidden(_) => StatusCode::FORBIDDEN,
             AppError::NotFound(_) => StatusCode::NOT_FOUND,
             AppError::Unavailable(_) => StatusCode::CONFLICT,
+            AppError::Coupon(_) => StatusCode::BAD_REQUEST,
             AppError::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -65,12 +69,17 @@ impl AppError {
     pub fn code(&self) -> Option<&'static str> {
         match self {
             AppError::Unavailable(_) => Some("item_unavailable"),
+            AppError::Coupon(_) => Some("invalid_coupon"),
             _ => None,
         }
     }
 
     pub fn unavailable(msg: &str) -> Self {
         AppError::Unavailable(msg.to_string())
+    }
+
+    pub fn coupon(msg: &str) -> Self {
+        AppError::Coupon(msg.to_string())
     }
 
     pub fn validation_error(msg: &str) -> Self {
