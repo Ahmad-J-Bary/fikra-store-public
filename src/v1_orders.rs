@@ -416,6 +416,9 @@ pub struct WhatsAppPdfRequest {
     pub pdf_base64: String,
     #[serde(default)]
     pub file_name: Option<String>,
+    /// The message the customer confirms the order with. It becomes the PDF caption.
+    #[serde(default)]
+    pub message: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -481,9 +484,17 @@ async fn send_whatsapp_pdf(
             }
         })
         .unwrap_or_else(|| format!("order-{no}.pdf"));
-    let caption = format!(
+    let fallback_caption = format!(
         "فاتورة الطلب {no}\n{customer_name} — {customer_phone}\nالإجمالي: ${total_usd:.2}"
     );
+    // The confirmation message travels as the caption of the attached PDF.
+    let caption = body
+        .message
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(|text| text.chars().take(1000).collect::<String>())
+        .unwrap_or(fallback_caption);
 
     match crate::v1_whatsapp::send_document_to_owner(pool, bytes, &clean_name, &caption).await {
         Ok(sent) => Ok(Json(WhatsAppPdfResult {
