@@ -65,8 +65,9 @@ export const Route = createFileRoute("/admin/products/")({
 
 type ColKey =
   | "image"
-  | "category"
+  | "name"
   | "barcode"
+  | "category"
   | "price"
   | "availability"
   | "status"
@@ -82,14 +83,28 @@ const NO_CATEGORY = "__none__";
 
 const DEFAULT_COLS: Record<ColKey, boolean> = {
   image: true,
-  category: true,
+  name: true,
   barcode: true,
+  category: true,
   price: true,
   availability: true,
   status: true,
   featured: true,
   updated: false,
 };
+
+/** Same order as the table columns, so the selector reads the same way. */
+const TABLE_COLS: ColKey[] = [
+  "image",
+  "name",
+  "barcode",
+  "category",
+  "price",
+  "availability",
+  "status",
+  "featured",
+  "updated",
+];
 
 const TIER_FILTERS: { value: TierFilter; key: string }[] = [
   { value: "all", key: "adminProducts.tierAll" },
@@ -142,6 +157,18 @@ const EXPORT_COLS: ExportCol[] = [
   "featured",
   "updated",
 ];
+
+const DEFAULT_EXPORT_COLS: Record<ExportCol, boolean> = {
+  image: true,
+  name: true,
+  barcode: false,
+  category: false,
+  price: true,
+  availability: false,
+  status: false,
+  featured: false,
+  updated: false,
+};
 
 function QuickPrice({ product, onClose }: { product: Product; onClose: () => void }) {
   const app = useApp();
@@ -499,19 +526,14 @@ function PdfDialog({
 }) {
   const app = useApp();
   const { t } = app;
-  const [cols, setCols] = useState<Record<ExportCol, boolean>>({
-    image: true,
-    name: true,
-    barcode: false,
-    category: false,
-    price: true,
-    availability: false,
-    status: false,
-    featured: false,
-    updated: false,
-  });
+  const [cols, setCols] = useState<Record<ExportCol, boolean>>({ ...DEFAULT_EXPORT_COLS });
 
   const [busy, setBusy] = useState(false);
+
+  // Each time the dialog opens, the columns start again from the defaults.
+  useEffect(() => {
+    if (open) setCols({ ...DEFAULT_EXPORT_COLS });
+  }, [open]);
 
   const labels: Record<ExportCol, string> = {
     image: t("adminProducts.colImage"),
@@ -835,7 +857,7 @@ function AdminProducts() {
             </PopoverTrigger>
             <PopoverContent align="end" className="w-52">
               <div className="grid gap-1">
-                {(Object.keys(cols) as ColKey[]).map((key) => (
+                {TABLE_COLS.map((key) => (
                   <label key={key} className="flex min-h-9 items-center gap-2 text-xs font-bold">
                     <Checkbox
                       checked={cols[key]}
@@ -845,19 +867,21 @@ function AdminProducts() {
                     />
                     {key === "image"
                       ? t("adminProducts.colImage")
-                      : key === "category"
-                        ? t("common.category")
-                        : key === "barcode"
-                          ? t("adminProducts.colBarcode")
-                          : key === "price"
-                            ? t("adminProducts.colPrice")
-                            : key === "availability"
-                              ? t("adminProducts.colAvailability")
-                              : key === "status"
-                                ? t("adminProducts.colStatus")
-                                : key === "featured"
-                                  ? t("adminProducts.colFeatured")
-                                  : t("adminProducts.colUpdated")}
+                      : key === "name"
+                        ? t("adminProducts.colName")
+                        : key === "category"
+                          ? t("common.category")
+                          : key === "barcode"
+                            ? t("adminProducts.colBarcode")
+                            : key === "price"
+                              ? t("adminProducts.colPrice")
+                              : key === "availability"
+                                ? t("adminProducts.colAvailability")
+                                : key === "status"
+                                  ? t("adminProducts.colStatus")
+                                  : key === "featured"
+                                    ? t("adminProducts.colFeatured")
+                                    : t("adminProducts.colUpdated")}
                   </label>
                 ))}
                 <button
@@ -1062,9 +1086,11 @@ function AdminProducts() {
                           {t("adminProducts.colImage")}
                         </th>
                       )}
-                      <th className="px-2 py-2 text-center font-bold">
-                        {t("adminProducts.colName")}
-                      </th>
+                      {cols.name && (
+                        <th className="px-2 py-2 text-center font-bold">
+                          {t("adminProducts.colName")}
+                        </th>
+                      )}
                       {cols.barcode && (
                         <th className="px-2 py-2 text-start font-bold">
                           {t("adminProducts.colBarcode")}
@@ -1157,21 +1183,23 @@ function AdminProducts() {
                             </button>
                           </td>
                         )}
-                        <td className={cn("px-2 text-center", dense ? "py-1" : "py-2")}>
-                          <div className="mx-auto min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPanelProduct(product);
-                                setPanelDuplicate(false);
-                                setPanelOpen(true);
-                              }}
-                              className="mx-auto line-clamp-2 text-center font-bold hover:underline"
-                            >
-                              {product.name[app.lang]}
-                            </button>
-                          </div>
-                        </td>
+                        {cols.name && (
+                          <td className={cn("px-2 text-center", dense ? "py-1" : "py-2")}>
+                            <div className="mx-auto min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPanelProduct(product);
+                                  setPanelDuplicate(false);
+                                  setPanelOpen(true);
+                                }}
+                                className="mx-auto line-clamp-2 text-center font-bold hover:underline"
+                              >
+                                {product.name[app.lang]}
+                              </button>
+                            </div>
+                          </td>
+                        )}
                         {cols.barcode && (
                           <td className="ltr-iso px-2 font-mono text-[11px] text-muted-foreground">
                             {product.barcode ?? "—"}
