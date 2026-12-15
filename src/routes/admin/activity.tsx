@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity } from "lucide-react";
 import { useState } from "react";
+import { useAdminPref } from "@/lib/admin-prefs";
 import { useApp } from "@/lib/app-state";
 import { api } from "@/lib/api";
 import { useLive } from "@/lib/use-live";
@@ -35,7 +36,7 @@ type Kind = (typeof kinds)[number]["value"];
 function ActivityPage() {
   const app = useApp();
   const { t } = app;
-  const [kind, setKind] = useState<Kind>("all");
+  const [kind, setKind] = useAdminPref<Kind>("activity.kind", "all");
   const [q, setQ] = useState("");
   // The log lives in the database. This part of the page refreshes on its own.
   const live = useLive(() => api.activity(), 10_000, { enabled: app.role === "admin" });

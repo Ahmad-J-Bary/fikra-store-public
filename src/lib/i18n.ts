@@ -517,6 +517,11 @@ export const dict = {
   "adminOrders.emptyBody": "شارك رابط متجرك لتبدأ باستقبال الطلبات.",
   "adminOrders.filteredEmpty": "لا طلبات تطابق هذه الفلاتر",
   "adminOrders.sortTotal": "الأعلى إجمالاً",
+  "adminOrders.period": "الفترة",
+  "adminOrders.periodToday": "اليوم",
+  "adminOrders.period3Days": "آخر ثلاث أيام",
+  "adminOrders.periodWeek": "آخر أسبوع",
+  "adminOrders.periodMonth": "آخر شهر",
   "adminOrders.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع العميل على واتساب.",
 
   // ---------- admin products ----------
@@ -671,7 +676,6 @@ export const dict = {
   "editor.featuredHint": "يظهر في قسم المنتجات المميزة بالصفحة الرئيسية.",
   "editor.newArrival": "وصل حديثاً",
   "editor.newArrivalHint": "يُفعّل تلقائياً لأول 14 يوماً، ويمكنك تغييره يدوياً.",
-  "editor.sku": "رمز المنتج SKU",
   "editor.barcode": "الباركود",
   "editor.barcodeHint": "يظهر في جدول المنتجات والفواتير.",
   "editor.barcodeOptional": "اختياري",

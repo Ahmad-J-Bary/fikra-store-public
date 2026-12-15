@@ -43,7 +43,6 @@ export interface Product {
   /** Uploaded images from the media library. The first one is the main image. */
   images?: string[] | undefined;
   stock?: number | undefined;
-  sku?: string | undefined;
   barcode?: string | undefined;
   videoUrl?: string | undefined;
   internalNote?: string | undefined;

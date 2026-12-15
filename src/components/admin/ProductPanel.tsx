@@ -28,7 +28,6 @@ import { AdminSheet, PanelSection, SwitchRow } from "@/components/admin/panels";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -63,7 +62,6 @@ interface FormState {
   availability: Availability;
   featured: boolean;
   isNew: boolean;
-  sku: string;
   barcode: string;
 }
 
@@ -93,7 +91,6 @@ const emptyForm = (): FormState => ({
   availability: "available",
   featured: false,
   isNew: true,
-  sku: "",
   barcode: "",
 });
 
@@ -112,19 +109,19 @@ const availabilitySegments = [
   {
     value: "available",
     Icon: Check,
-    thumb: "bg-success-soft ring-success/25",
+    thumb: "bg-success-soft ring-success/30",
     text: "text-success",
   },
   {
     value: "limited",
     Icon: CircleMinus,
-    thumb: "bg-warning-soft ring-warning/25",
+    thumb: "bg-warning-soft ring-warning/30",
     text: "text-warning",
   },
   {
     value: "soldout",
     Icon: Ban,
-    thumb: "bg-muted ring-border",
+    thumb: "bg-surface ring-border",
     text: "text-foreground",
   },
 ] as const satisfies ReadonlyArray<{
@@ -153,13 +150,13 @@ function AvailabilitySegmented({
   return (
     <div
       role="radiogroup"
-      className="relative rounded-full bg-surface-muted p-1 ring-1 ring-border/60"
+      className="relative rounded-xl bg-surface-muted p-0.5 ring-1 ring-border/60"
     >
       <div className="relative grid grid-cols-3">
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-0 w-1/3 rounded-full shadow-sm ring-1 transition-[inset-inline-start,background-color] duration-300 ease-out",
+            "pointer-events-none absolute inset-y-0 w-1/3 rounded-lg shadow-sm ring-1 transition-[inset-inline-start,background-color] duration-300 ease-out",
             active?.thumb,
           )}
           style={{ insetInlineStart: `${index * (100 / 3)}%` }}
@@ -174,11 +171,13 @@ function AvailabilitySegmented({
               aria-checked={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-full px-1 py-2.5 text-[11px] font-extrabold transition-colors md:py-1.5",
-                selected ? option.text : "text-muted-foreground hover:text-foreground",
+                "relative z-10 flex min-h-9 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold transition-colors md:min-h-8 md:text-[11px]",
+                selected
+                  ? cn(option.text, "font-extrabold")
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <option.Icon className="size-3.5 shrink-0" aria-hidden />
+              <option.Icon className="size-3 shrink-0 md:size-3.5" aria-hidden />
               <span className="truncate">{labels[option.value]}</span>
             </button>
           );
@@ -221,15 +220,20 @@ function ToggleRow({
   return (
     <label
       className={cn(
-        "flex items-center gap-3 rounded-xl border px-3 py-2.5 transition",
+        "flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 transition",
         checked ? "border-primary/40 bg-accent/40" : "bg-surface hover:bg-muted/60",
       )}
     >
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="text-sm font-bold">{label}</span>
-        {hint && <span className="text-[11px] leading-snug text-muted-foreground">{hint}</span>}
+        <span className="text-xs font-bold">{label}</span>
+        {hint && <span className="text-[10px] leading-tight text-muted-foreground">{hint}</span>}
       </span>
-      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={label}
+        className="scale-90"
+      />
     </label>
   );
 }
@@ -375,8 +379,6 @@ function DiscountBlock({
 
 /* ---------------- panel ---------------- */
 
-type TabKey = "basics" | "price" | "extra";
-
 export function ProductPanel({
   product = null,
   duplicate = false,
@@ -390,7 +392,6 @@ export function ProductPanel({
 }) {
   const app = useApp();
   const { t } = app;
-  const [tab, setTab] = useState<TabKey>("basics");
   const [form, setForm] = useState<FormState>(() => {
     if (!product) return emptyForm();
     return {
@@ -420,7 +421,6 @@ export function ProductPanel({
       availability: product.availability ?? "available",
       featured: product.featured ?? false,
       isNew: product.isNew ?? true,
-      sku: product.sku ?? "",
       barcode: product.barcode ?? "",
     };
   });
@@ -524,7 +524,6 @@ export function ProductPanel({
   const submit = async (status: ProductStatus) => {
     const next = validate();
     if (Object.keys(next).length > 0) {
-      setTab(next.price ? "price" : "basics");
       toast.error(t("editor.errorSummary"));
       return;
     }
@@ -554,7 +553,6 @@ export function ProductPanel({
       hues: [150, 90],
       images: form.images,
       videoUrl: form.videoUrl || undefined,
-      sku: form.sku || undefined,
       barcode: form.barcode || undefined,
       createdAt: editingId && product?.createdAt ? product.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -601,20 +599,9 @@ export function ProductPanel({
     }
   };
 
-  const tabs: Array<{ key: TabKey; label: string; Icon: typeof Info }> = [
-    { key: "basics", label: t("dock.sectionBasics"), Icon: Info },
-    { key: "price", label: t("dock.pricing"), Icon: Wallet },
-    { key: "extra", label: t("dock.other"), Icon: Sparkles },
-  ];
-
   return (
-    <AdminSheet
-      onClose={close}
-      label={t("dock.title")}
-    >
-      <Tabs
-        value={tab}
-        onValueChange={(value) => setTab(value as TabKey)}
+    <AdminSheet onClose={close} label={t("dock.title")}>
+      <div
         dir={app.isRtl ? "rtl" : "ltr"}
         className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-3xl md:border md:bg-card md:shadow-lift motion-safe:animate-[rise_280ms_ease-out_both]"
       >
@@ -634,19 +621,6 @@ export function ProductPanel({
               <X className="size-4" aria-hidden />
             </button>
           </div>
-
-          <TabsList className="mt-2.5 grid h-auto w-full grid-cols-3 items-stretch gap-0.5 rounded-2xl border border-border bg-surface p-1 md:mt-2 md:rounded-xl">
-            {tabs.map((item) => (
-              <TabsTrigger
-                key={item.key}
-                value={item.key}
-                className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-[11px] font-extrabold text-muted-foreground hover:bg-surface-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-card data-[state=active]:hover:bg-primary md:h-8 md:rounded-lg md:text-[11px]"
-              >
-                <item.Icon className="size-4 shrink-0 md:size-3.5" aria-hidden />
-                <span className="truncate">{item.label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3.5 pb-5 md:p-3">
@@ -659,8 +633,7 @@ export function ProductPanel({
             </p>
           )}
 
-          {/* 1. basics */}
-          <TabsContent value="basics" className="mt-0 grid gap-2.5">
+          <div className="grid gap-2.5">
             <PanelSection icon={<Info className="size-3.5" aria-hidden />} title={t("dock.basics")}>
               <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_7rem]">
                 <Field label={t("editor.name")} htmlFor="panel-name" required error={errors.name}>
@@ -911,10 +884,8 @@ export function ProductPanel({
                 }}
               />
             </PanelSection>
-          </TabsContent>
 
-          {/* 2. price */}
-          <TabsContent value="price" className="mt-0 grid gap-2.5">
+            {/* price */}
             <PanelSection
               icon={<Wallet className="size-3.5" aria-hidden />}
               title={t("editor.tierRetail")}
@@ -1048,42 +1019,45 @@ export function ProductPanel({
                 onChange={(checked) => patch({ visibleToWholesale: checked })}
               />
             </PanelSection>
-          </TabsContent>
 
-          {/* 3. extra */}
-          <TabsContent value="extra" className="mt-0 grid gap-3">
-            <div className="grid gap-1.5">
-              <BlockTitle
-                icon={<Truck className="size-3.5" aria-hidden />}
-                title={t("dock.availability")}
-              />
-              <AvailabilitySegmented
-                value={form.availability}
-                onChange={(value) => patch({ availability: value })}
-                labels={{
-                  available: t("status.available"),
-                  limited: t("status.limited"),
-                  soldout: t("status.soldout"),
-                }}
-              />
-            </div>
+            {/* availability + extra options */}
+            <PanelSection
+              icon={<Sparkles className="size-3.5" aria-hidden />}
+              title={t("dock.extras")}
+              defaultOpen
+            >
+              <div className="grid gap-1.5">
+                <BlockTitle
+                  icon={<Truck className="size-3.5" aria-hidden />}
+                  title={t("dock.availability")}
+                />
+                <AvailabilitySegmented
+                  value={form.availability}
+                  onChange={(value) => patch({ availability: value })}
+                  labels={{
+                    available: t("status.available"),
+                    limited: t("status.limited"),
+                    soldout: t("status.soldout"),
+                  }}
+                />
+              </div>
 
-            <div className="mt-1 grid gap-3 border-t pt-3">
-              <BlockTitle title={t("dock.extras")} />
-              <ToggleRow
-                label={t("editor.featured")}
-                hint={t("editor.featuredHint")}
-                checked={form.featured}
-                onChange={(checked) => patch({ featured: checked })}
-              />
-              <ToggleRow
-                label={t("editor.newArrival")}
-                hint={t("editor.newArrivalHint")}
-                checked={form.isNew}
-                onChange={(checked) => patch({ isNew: checked })}
-              />
-            </div>
-          </TabsContent>
+              <div className="grid gap-2 border-t pt-2.5">
+                <ToggleRow
+                  label={t("editor.featured")}
+                  hint={t("editor.featuredHint")}
+                  checked={form.featured}
+                  onChange={(checked) => patch({ featured: checked })}
+                />
+                <ToggleRow
+                  label={t("editor.newArrival")}
+                  hint={t("editor.newArrivalHint")}
+                  checked={form.isNew}
+                  onChange={(checked) => patch({ isNew: checked })}
+                />
+              </div>
+            </PanelSection>
+          </div>
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-surface-muted/60 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:flex-nowrap md:p-3">
@@ -1112,7 +1086,7 @@ export function ProductPanel({
             {t("dock.publish")}
           </Button>
         </footer>
-      </Tabs>
+      </div>
 
       <ConfirmDialog
         open={leaveDialog}

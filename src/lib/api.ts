@@ -54,7 +54,6 @@ interface ApiProduct {
   images: string[];
   videoUrl: string | null;
   stock: number;
-  sku?: string | null;
   barcode?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -279,7 +278,6 @@ function toProduct(p: ApiProduct): Product {
     images: p.images ?? [],
     videoUrl: p.videoUrl ?? undefined,
     stock: p.stock,
-    sku: p.sku ?? undefined,
     barcode: p.barcode ?? undefined,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
@@ -325,7 +323,6 @@ function productPayload(p: Product) {
     images: p.images ?? [],
     video_url: p.videoUrl ?? null,
     stock: p.stock ?? 0,
-    sku: p.sku || null,
     barcode: p.barcode || null,
   };
 }

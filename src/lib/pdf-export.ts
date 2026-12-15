@@ -16,6 +16,12 @@ export type PdfCell =
       hue: number;
       hue2: number;
     }
+  | {
+      kind: "image";
+      image?: string | undefined;
+      hue: number;
+      hue2: number;
+    }
   | { kind: "pill"; text: string; tone: "success" | "warning" | "danger" | "muted" }
   | { kind: "text"; text: string; muted?: boolean; mono?: boolean }
   | { kind: "strong"; text: string }
@@ -76,6 +82,13 @@ function cellHtml(cell: PdfCell): string {
 ${cell.sub ? `<div style="font-size:8.5px;color:${MUTED};direction:ltr;margin-top:1px">${esc(cell.sub)}</div>` : ""}
 </div>
 </div>`;
+    }
+    case "image": {
+      const art = `linear-gradient(140deg, hsl(${cell.hue} 52% 90%), hsl(${cell.hue2} 42% 82%))`;
+      const image = cell.image
+        ? `<img src="${esc(cell.image)}" crossorigin="anonymous" alt="" style="width:34px;height:34px;display:block;object-fit:cover" />`
+        : "";
+      return `<div style="width:34px;height:34px;border-radius:9px;overflow:hidden;background:${art}">${image}</div>`;
     }
     case "pill": {
       const tone = TONES[cell.tone];

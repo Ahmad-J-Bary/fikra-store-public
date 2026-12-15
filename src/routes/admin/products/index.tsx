@@ -13,8 +13,9 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useAdminPref } from "@/lib/admin-prefs";
 import { mediaUrl } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
 import { exportTablePdf, type PdfCell } from "@/lib/pdf-export";
@@ -79,6 +80,17 @@ type TierFilter =
 /** A product may have no category. Radix Select needs a real value for that row. */
 const NO_CATEGORY = "__none__";
 
+const DEFAULT_COLS: Record<ColKey, boolean> = {
+  image: true,
+  category: true,
+  barcode: true,
+  price: true,
+  availability: true,
+  status: true,
+  featured: true,
+  updated: false,
+};
+
 const TIER_FILTERS: { value: TierFilter; key: string }[] = [
   { value: "all", key: "adminProducts.tierAll" },
   { value: "hasHalf", key: "adminProducts.tierHalf" },
@@ -109,8 +121,8 @@ const matchesTier = (product: Product, filter: TierFilter): boolean => {
 };
 
 type ExportCol =
+  | "image"
   | "name"
-  | "sku"
   | "barcode"
   | "category"
   | "price"
@@ -120,8 +132,8 @@ type ExportCol =
   | "updated";
 
 const EXPORT_COLS: ExportCol[] = [
+  "image",
   "name",
-  "sku",
   "barcode",
   "category",
   "price",
@@ -488,13 +500,13 @@ function PdfDialog({
   const app = useApp();
   const { t } = app;
   const [cols, setCols] = useState<Record<ExportCol, boolean>>({
+    image: true,
     name: true,
-    sku: false,
-    barcode: true,
-    category: true,
+    barcode: false,
+    category: false,
     price: true,
-    availability: true,
-    status: true,
+    availability: false,
+    status: false,
     featured: false,
     updated: false,
   });
@@ -502,8 +514,8 @@ function PdfDialog({
   const [busy, setBusy] = useState(false);
 
   const labels: Record<ExportCol, string> = {
+    image: t("adminProducts.colImage"),
     name: t("adminProducts.colName"),
-    sku: t("editor.sku"),
     barcode: t("adminProducts.colBarcode"),
     category: t("adminProducts.colCategory"),
     price: t("adminProducts.colPrice"),
@@ -515,17 +527,18 @@ function PdfDialog({
 
   const cell = (product: Product, key: ExportCol): PdfCell => {
     switch (key) {
-      case "name":
+      case "image":
         return {
-          kind: "product",
-          name: product.name[app.lang] || product.name.ar,
-          sub: product.sku ?? "",
+          kind: "image",
           image: mediaUrl(product.images?.[0]),
           hue: product.hues[0] ?? 140,
           hue2: product.hues[1] ?? (product.hues[0] ?? 140) + 40,
         };
-      case "sku":
-        return { kind: "text", text: product.sku ?? "—", mono: true };
+      case "name":
+        return {
+          kind: "strong",
+          text: product.name[app.lang] || product.name.ar,
+        };
       case "barcode":
         return { kind: "text", text: product.barcode ?? "—", mono: true };
       case "category":
@@ -662,29 +675,34 @@ function AdminProducts() {
   const [view, setView] = useState<"table" | "grid">("table");
   const [dense, setDense] = useState(false);
   const [colsOpen, setColsOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useAdminPref<string>("products.category", "all");
+  const [tierFilter, setTierFilter] = useAdminPref<TierFilter>("products.tier", "all");
+  const [statusFilter, setStatusFilter] = useAdminPref<ProductStatus | "all">(
+    "products.status",
+    status ?? "all",
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Product | null>(null);
-  const [availability, setAvailability] = useState<Availability | "all">("all");
+  const [availability, setAvailability] = useAdminPref<Availability | "all">(
+    "products.availability",
+    "all",
+  );
   const [priceOpen, setPriceOpen] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelProduct, setPanelProduct] = useState<Product | null>(null);
   const [panelDuplicate, setPanelDuplicate] = useState(false);
 
-  const [cols, setCols] = useState<Record<ColKey, boolean>>({
-    image: true,
-    category: true,
-    barcode: true,
-    price: true,
-    availability: true,
-    status: true,
-    featured: true,
-    updated: false,
-  });
+  // The table columns stay as the admin left them after a new sign-in.
+  const [cols, setCols] = useAdminPref<Record<ColKey, boolean>>("products.columns", DEFAULT_COLS);
+
+  // A link from the dashboard can ask for one status; keep it and clear the URL.
+  useEffect(() => {
+    if (!status) return;
+    setStatusFilter(status);
+    void navigate({ to: "/admin/products", search: {} });
+  }, [status, navigate, setStatusFilter]);
 
   const [backup, setBackup] = useState<Product[] | null>(null);
   const snapshot = () => setBackup(app.products.map((product) => ({ ...product })));
@@ -696,7 +714,7 @@ function AdminProducts() {
   const list = useMemo(
     () =>
       app.products
-        .filter((product) => (status ? product.status === status : true))
+        .filter((product) => (statusFilter === "all" ? true : product.status === statusFilter))
         .filter((product) =>
           availability === "all" ? true : product.availability === availability,
         )
@@ -710,11 +728,10 @@ function AdminProducts() {
           return (
             product.name[app.lang].toLowerCase().includes(needle) ||
             product.name.ar.includes(needle) ||
-            (product.sku ?? "").toLowerCase().includes(needle) ||
             (product.barcode ?? "").toLowerCase().includes(needle)
           );
         }),
-    [app.products, app.lang, availability, categoryFilter, tierFilter, q, status],
+    [app.products, app.lang, availability, categoryFilter, tierFilter, q, statusFilter],
   );
 
   const allSelected = list.length > 0 && list.every((product) => selected.includes(product.id));
@@ -751,97 +768,66 @@ function AdminProducts() {
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
 
-          <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-            <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
-              {t("common.filters")}
-              <ChevronDown className="size-4" aria-hidden />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-64">
-              <div className="grid gap-3">
-                <div className="grid gap-1.5">
-                  <span className="text-xs font-bold">{t("adminProducts.colStatus")}</span>
-                  <div className="flex gap-1.5">
-                    {([undefined, "active", "draft"] as const).map((value) => (
-                      <button
-                        key={value ?? "all"}
-                        type="button"
-                        onClick={() =>
-                          void navigate({
-                            to: "/admin/products",
-                            search: value ? { status: value } : {},
-                          })
-                        }
-                        className={cn(
-                          "min-h-9 flex-1 rounded-lg border px-2 text-[11px] font-bold",
-                          status === value
-                            ? "bg-primary text-primary-foreground"
-                            : "hover:bg-muted",
-                        )}
-                      >
-                        {value ? t(`status.${value}`) : t("common.all")}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid gap-1.5">
-                  <span className="text-xs font-bold">{t("adminProducts.colCategory")}</span>
-                  <Select
-                    value={categoryFilter}
-                    onValueChange={(value) => setCategoryFilter(value)}
-                  >
-                    <SelectTrigger className="h-10" aria-label={t("adminProducts.colCategory")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("common.all")}</SelectItem>
-                      {app.categories.map((category) => (
-                        <SelectItem key={category.slug} value={category.slug}>
-                          {category.name[app.lang]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-1.5">
-                  <span className="text-xs font-bold">{t("adminProducts.colAvailability")}</span>
-                  <Select
-                    value={availability}
-                    onValueChange={(value) => setAvailability(value as Availability | "all")}
-                  >
-                    <SelectTrigger className="h-10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("common.all")}</SelectItem>
-                      {(["available", "limited", "soldout"] as Availability[]).map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`status.${value}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-1.5">
-                  <span className="text-xs font-bold">{t("adminProducts.priceTier")}</span>
-                  <Select
-                    value={tierFilter}
-                    onValueChange={(value) => setTierFilter(value as TierFilter)}
-                  >
-                    <SelectTrigger className="h-10" aria-label={t("adminProducts.priceTier")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TIER_FILTERS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {t(item.key)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => setStatusFilter(value as ProductStatus | "all")}
+          >
+            <SelectTrigger className="h-11 w-full sm:w-36" aria-label={t("common.status")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="active">{t("status.active")}</SelectItem>
+              <SelectItem value="draft">{t("status.draft")}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="h-11 w-full sm:w-36" aria-label={t("common.category")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              {app.categories.map((category) => (
+                <SelectItem key={category.slug} value={category.slug}>
+                  {category.name[app.lang]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={availability}
+            onValueChange={(value) => setAvailability(value as Availability | "all")}
+          >
+            <SelectTrigger
+              className="h-11 w-full sm:w-36"
+              aria-label={t("adminProducts.colAvailability")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              {(["available", "limited", "soldout"] as Availability[]).map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`status.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={tierFilter} onValueChange={(value) => setTierFilter(value as TierFilter)}>
+            <SelectTrigger
+              className="h-11 w-full sm:w-40"
+              aria-label={t("adminProducts.priceTier")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TIER_FILTERS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.key)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Popover open={colsOpen} onOpenChange={setColsOpen}>
             <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
               {t("adminProducts.columns")}
@@ -1184,11 +1170,6 @@ function AdminProducts() {
                             >
                               {product.name[app.lang]}
                             </button>
-                            {product.sku && (
-                              <span className="ltr-iso block text-center text-[10px] text-muted-foreground">
-                                {product.sku}
-                              </span>
-                            )}
                           </div>
                         </td>
                         {cols.barcode && (

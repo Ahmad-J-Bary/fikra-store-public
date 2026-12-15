@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import { PRICE_TIERS, type PriceTier } from "@/lib/mock";
 import { useState } from "react";
+import { useAdminPref } from "@/lib/admin-prefs";
 import { useApp } from "@/lib/app-state";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminSearch } from "@/components/admin/AdminToolbar";
@@ -46,7 +47,7 @@ function CustomersPage() {
   const app = useApp();
   const { t } = app;
   const [q, setQ] = useState("");
-  const [tier, setTier] = useState<PriceTier | "all">("all");
+  const [tier, setTier] = useAdminPref<PriceTier | "all">("customers.tier", "all");
 
   const customers = app.customers
     .filter((customer) => {

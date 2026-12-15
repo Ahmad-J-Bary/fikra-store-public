@@ -79,7 +79,6 @@ interface FormState {
   status: ProductStatus;
   featured: boolean;
   isNew: boolean;
-  sku: string;
   barcode: string;
   internalNote: string;
 }
@@ -125,7 +124,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     status: initial?.status ?? "draft",
     featured: initial?.featured ?? false,
     isNew: initial?.isNew ?? true,
-    sku: initial?.sku ?? "",
     barcode: initial?.barcode ?? "",
     internalNote: initial?.internalNote ?? "",
   });
@@ -237,7 +235,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
       ...draftProduct,
       id: initial?.id ?? `p-${Date.now().toString(36)}`,
       status,
-      sku: form.sku || undefined,
       barcode: form.barcode || undefined,
       internalNote: form.internalNote || undefined,
     };
@@ -279,7 +276,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
             status: "draft",
             featured: false,
             isNew: true,
-            sku: "",
             barcode: "",
             internalNote: "",
           });

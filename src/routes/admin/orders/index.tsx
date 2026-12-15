@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAdminPref } from "@/lib/admin-prefs";
 import { useApp } from "@/lib/app-state";
 import { useLive } from "@/lib/use-live";
 import { ORDER_STATUSES, orderTotalUsd, type OrderStatus } from "@/lib/mock";
@@ -15,7 +16,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type SortKey = "newest" | "oldest" | "total";
+type Period = "all" | "today" | "3days" | "week" | "month";
+
+const PERIODS: { value: Period; key: string }[] = [
+  { value: "today", key: "adminOrders.periodToday" },
+  { value: "3days", key: "adminOrders.period3Days" },
+  { value: "week", key: "adminOrders.periodWeek" },
+  { value: "month", key: "adminOrders.periodMonth" },
+  { value: "all", key: "common.all" },
+];
+
+/** First day of the period, as YYYY-MM-DD. An empty text means no limit. */
+function periodStart(period: Period): string {
+  if (period === "all") return "";
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  if (period === "3days") date.setDate(date.getDate() - 2);
+  else if (period === "week") date.setDate(date.getDate() - 6);
+  else if (period === "month") date.setDate(date.getDate() - 29);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 export const Route = createFileRoute("/admin/orders/")({
   validateSearch: (search: Record<string, unknown>): { status?: OrderStatus } => {
@@ -34,13 +56,25 @@ function AdminOrders() {
   const { status } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [q, setQ] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [sort, setSort] = useState<SortKey>("newest");
+  const [from, setFrom] = useAdminPref<string>("orders.from", "");
+  const [to, setTo] = useAdminPref<string>("orders.to", "");
+  const [period, setPeriod] = useAdminPref<Period>("orders.period", "all");
+  const [statusFilter, setStatusFilter] = useAdminPref<OrderStatus | "all">(
+    "orders.status",
+    status ?? "all",
+  );
   // A new order or a status change shows up here without reloading the page.
   useLive(() => app.reloadAdminOrders(), 10_000, { enabled: app.role === "admin" });
 
-  const active = status ?? "all";
+  // A link from the dashboard can ask for one status; keep it and clear the URL.
+  useEffect(() => {
+    if (!status) return;
+    setStatusFilter(status);
+    void navigate({ to: "/admin/orders", search: {} });
+  }, [status, navigate, setStatusFilter]);
+
+  const active = statusFilter;
+  const start = periodStart(period);
   // Every row has the same status when a single status is chosen, so hide the column.
   const showStatus = active === "all";
   const filtered = app.orders
@@ -58,13 +92,10 @@ function AdminOrders() {
       const created = order.createdAt.slice(0, 10);
       if (from && created < from) return false;
       if (to && created > to) return false;
+      if (start && created < start) return false;
       return true;
     })
-    .sort((a, b) => {
-      if (sort === "total") return orderTotalUsd(b) - orderTotalUsd(a);
-      if (sort === "oldest") return a.createdAt.localeCompare(b.createdAt);
-      return b.createdAt.localeCompare(a.createdAt);
-    });
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
     <AdminPage
@@ -75,9 +106,7 @@ function AdminOrders() {
           <AdminSearch value={q} onChange={setQ} placeholder={t("adminOrders.search")} />
           <Select
             value={active}
-            onValueChange={(value) =>
-              void navigate({ search: value === "all" ? {} : { status: value as OrderStatus } })
-            }
+            onValueChange={(value) => setStatusFilter(value as OrderStatus | "all")}
           >
             <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("common.status")}>
               <SelectValue />
@@ -90,14 +119,16 @@ function AdminOrders() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
-            <SelectTrigger className="h-11 w-full sm:w-40" aria-label={t("common.sort")}>
+          <Select value={period} onValueChange={(value) => setPeriod(value as Period)}>
+            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("adminOrders.period")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="newest">{t("shop.sortNewest")}</SelectItem>
-              <SelectItem value="oldest">{t("shop.sortOldest")}</SelectItem>
-              <SelectItem value="total">{t("adminOrders.sortTotal")}</SelectItem>
+              {PERIODS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.key)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </>
@@ -107,7 +138,7 @@ function AdminOrders() {
         <div className="mt-3">
           <EmptyState
             title={
-              q || from || to || status
+              q || from || to || start || active !== "all"
                 ? t("adminOrders.filteredEmpty")
                 : t("adminOrders.emptyTitle")
             }
