@@ -420,13 +420,17 @@ export const api = {
   /** Sends the order PDF file to the store owner on WhatsApp. */
   sendOrderWhatsAppPdf: (
     no: string,
-    input: { fileName: string; pdfBase64: string },
+    input: { fileName: string; pdfBase64: string; message?: string },
   ): Promise<{ sent: boolean; configured: boolean; error?: string }> =>
     request<{ sent: boolean; configured: boolean; error?: string }>(
       `/orders/${encodeURIComponent(no)}/whatsapp`,
       {
         method: "POST",
-        body: JSON.stringify({ pdf_base64: input.pdfBase64, file_name: input.fileName }),
+        body: JSON.stringify({
+          pdf_base64: input.pdfBase64,
+          file_name: input.fileName,
+          message: input.message,
+        }),
       },
     ),
 

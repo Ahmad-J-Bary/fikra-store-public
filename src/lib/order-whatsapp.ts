@@ -55,11 +55,14 @@ export interface OrderWhatsAppResult {
   error?: string | undefined;
 }
 
-/** Builds the order PDF and sends it to the store owner on WhatsApp. */
+/** Builds the order PDF and sends it with the confirmation message to the store owner on WhatsApp. */
 export async function sendOrderPdfToWhatsApp(
   order: Order,
   ctx: OrderPdfContext,
+  message?: string,
 ): Promise<OrderWhatsAppResult> {
   const { fileName, base64 } = await orderPdfBase64(buildOrderPdfInput(order, ctx));
-  return api.sendOrderWhatsAppPdf(order.no, { fileName, pdfBase64: base64 });
+  const input: { fileName: string; pdfBase64: string; message?: string } = { fileName, pdfBase64: base64 };
+  if (message) input.message = message;
+  return api.sendOrderWhatsAppPdf(order.no, input);
 }

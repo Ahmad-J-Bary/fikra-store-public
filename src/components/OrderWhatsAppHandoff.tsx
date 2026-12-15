@@ -15,6 +15,7 @@ type HandoffStatus = "idle" | "sending" | "sent" | "notConfigured" | "failed";
 
 const inFlight = new Set<string>();
 const statusKey = (no: string) => `fikra-order-wa-pdf:${no}`;
+const fallbackKey = (no: string) => `fikra-order-wa-fallback:${no}`;
 
 function readStatus(no: string): string | null {
   try {
@@ -32,7 +33,23 @@ function writeStatus(no: string, value: string) {
   }
 }
 
-/** Sends the order PDF to the store owner on WhatsApp, once per order and session. */
+function readFallback(no: string): boolean {
+  try {
+    return window.sessionStorage.getItem(fallbackKey(no)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeFallback(no: string) {
+  try {
+    window.sessionStorage.setItem(fallbackKey(no), "1");
+  } catch {
+    /* storage may be blocked */
+  }
+}
+
+/** Sends the order message and PDF to the store owner on WhatsApp, once per order and session. */
 export function OrderWhatsAppHandoff({ order }: { order: Order }) {
   const app = useApp();
   const { t } = app;
@@ -54,27 +71,51 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
     [app.products, app.settings, app.isRtl, app.money, app.date, t],
   );
 
+  const whatsapp = app.settings.whatsapp || STORE.whatsapp;
+  const message = t("handoff.whatsappMessage", {
+    no: order.no,
+    name: order.customerName,
+    total: app.money(orderTotalUsd(order), "USD"),
+  });
+
+  /** When the automatic send fails, open the admin WhatsApp and download the PDF automatically. */
+  const fallback = useCallback(async () => {
+    if (readFallback(order.no)) return;
+    writeFallback(order.no);
+    try {
+      await downloadOrderPdf(order, context());
+    } catch {
+      /* the download button stays available */
+    }
+    const url = waLink(message, whatsapp);
+    const opened = window.open(url, "_blank");
+    if (!opened) window.location.href = url;
+  }, [order, context, message, whatsapp]);
+
   const send = useCallback(async () => {
     if (inFlight.has(order.no)) return;
     inFlight.add(order.no);
     setStatus("sending");
     try {
-      const result = await sendOrderPdfToWhatsApp(order, context());
+      const result = await sendOrderPdfToWhatsApp(order, context(), message);
       if (result.sent) {
         writeStatus(order.no, "sent");
         setStatus("sent");
       } else if (!result.configured) {
         writeStatus(order.no, "notConfigured");
         setStatus("notConfigured");
+        await fallback();
       } else {
         setStatus("failed");
+        await fallback();
       }
     } catch {
       setStatus("failed");
+      await fallback();
     } finally {
       inFlight.delete(order.no);
     }
-  }, [order, context]);
+  }, [order, context, message, fallback]);
 
   useEffect(() => {
     if (started.current) return;
@@ -86,17 +127,11 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
     }
     if (saved === "notConfigured") {
       setStatus("notConfigured");
+      void fallback();
       return;
     }
     void send();
-  }, [order.no, send]);
-
-  const whatsapp = app.settings.whatsapp || STORE.whatsapp;
-  const message = t("handoff.whatsappMessage", {
-    no: order.no,
-    name: order.customerName,
-    total: app.money(orderTotalUsd(order), "USD"),
-  });
+  }, [order.no, send, fallback]);
 
   const statusTone =
     status === "sent"
@@ -164,7 +199,7 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
           <MessageCircle className="size-4" aria-hidden />
           {t("handoff.openWhatsapp")}
         </a>
-        {(status === "failed" || status === "notConfigured") && (
+        {(status === "failed" || status === "notConfigured" || status === "sent") && (
           <button
             type="button"
             onClick={() => void send()}
