@@ -659,6 +659,9 @@ function Footer() {
           <Link to="/marketer" className="opacity-80 hover:opacity-100">
             {t("footer.joinMarketer")}
           </Link>
+          <Link to="/merchant" className="opacity-80 hover:opacity-100">
+            {t("footer.joinMerchant")}
+          </Link>
         </nav>
 
         <div className="grid content-start gap-2 text-sm">

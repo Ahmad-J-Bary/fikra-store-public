@@ -38,7 +38,14 @@ import {
   type MapProvider,
 } from "./store-config";
 import { defaultSocials, type SocialLink } from "./socials";
-import { api, ApiError, ITEM_UNAVAILABLE, type ApiUser, type NotificationItem } from "./api";
+import {
+  api,
+  ApiError,
+  ITEM_UNAVAILABLE,
+  type ApiUser,
+  type MerchantApplication,
+  type NotificationItem,
+} from "./api";
 import { translate, type Lang } from "./i18n";
 import { formatDate, formatMoney } from "./format";
 import { paletteColors, type Mode, type Palette, type ThemeColors } from "./palettes";
@@ -341,6 +348,9 @@ interface AppContextValue extends PersistedState {
   markNotificationsRead: (ids?: string[]) => Promise<void>;
   /** Reload orders and customers from the API without reloading the page. */
   reloadAdminOrders: () => Promise<void>;
+  /** Customer requests to join as merchants, newest pending first. */
+  merchantApplications: MerchantApplication[];
+  rejectMerchantApplication: (id: string, reason: string) => Promise<void>;
   resetDemo: () => void;
 }
 
@@ -376,6 +386,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsUnread, setNotificationsUnread] = useState(0);
+  const [merchantApplications, setMerchantApplications] = useState<MerchantApplication[]>([]);
   const [mediaQuota, setMediaQuota] = useState<MediaQuota>({
     usedBytes: 0,
     totalBytes: 0,
@@ -632,11 +643,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Orders and customers come from the API. This can run again on a timer, so a
   // new order shows up without reloading the whole admin page.
   const reloadAdminOrders = useCallback(async () => {
-    const [orders, users, phoneTiers] = await Promise.all([
+    const [orders, users, phoneTiers, applications] = await Promise.all([
       api.adminOrders(),
       api.adminCustomers().catch(() => [] as ApiUser[]),
       api.customerTiers().catch(() => [] as { phone: string; tier: string }[]),
+      api.adminMerchantApplications().catch(() => [] as MerchantApplication[]),
     ]);
+    setMerchantApplications(applications);
     setState((prev) => {
       const priceTiers = { ...prev.priceTiers };
       // Registered customers carry their price tier. Merge them with the ones from orders.
@@ -673,6 +686,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const data = await api.notifications();
     setNotifications(data.items);
     setNotificationsUnread(data.unread);
+  }, []);
+
+  const rejectMerchantApplication = useCallback(async (id: string, reason: string) => {
+    const updated = await api.rejectMerchantApplication(id, reason);
+    setMerchantApplications((prev) =>
+      prev.map((item) => (item.id === id ? updated : item)),
+    );
   }, []);
 
   const markNotificationsRead = useCallback(async (ids?: string[]) => {
@@ -1078,9 +1098,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCustomerTier: (phone, tier) => {
         setState((prev) => ({ ...prev, priceTiers: { ...prev.priceTiers, [phone]: tier } }));
         // The phone number is the key the storefront reads, so the type reaches any browser.
-        void api.setCustomerTier(phone, tier).catch(() => {
-          /* API offline: the local tier stays visible */
-        });
+        // A pending merchant application becomes approved on the server at the same time.
+        void api
+          .setCustomerTier(phone, tier)
+          .then(() => api.adminMerchantApplications())
+          .then((applications) => setMerchantApplications(applications))
+          .catch(() => {
+            /* API offline: the local tier stays visible */
+          });
       },
       toggleFavorite: (productId) =>
         setState((prev) => ({
@@ -1272,6 +1297,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshNotifications,
       markNotificationsRead,
       reloadAdminOrders,
+      merchantApplications,
+      rejectMerchantApplication,
       resetDemo: () => {
         if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
         setState(initialState);
@@ -1303,6 +1330,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshNotifications,
       markNotificationsRead,
       reloadAdminOrders,
+      merchantApplications,
+      rejectMerchantApplication,
     ],
   );
 

@@ -20,6 +20,7 @@ import { Route as StoreContactRouteImport } from './routes/_store.contact'
 import { Route as StoreFavoritesRouteImport } from './routes/_store.favorites'
 import { Route as StoreLoginRouteImport } from './routes/_store.login'
 import { Route as StoreMarketerRouteImport } from './routes/_store.marketer'
+import { Route as StoreMerchantRouteImport } from './routes/_store.merchant'
 import { Route as StorePrivacyRouteImport } from './routes/_store.privacy'
 import { Route as StoreSearchRouteImport } from './routes/_store.search'
 import { Route as StoreShopRouteImport } from './routes/_store.shop'
@@ -100,6 +101,11 @@ const StoreLoginRoute = StoreLoginRouteImport.update({
 const StoreMarketerRoute = StoreMarketerRouteImport.update({
   id: '/marketer',
   path: '/marketer',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreMerchantRoute = StoreMerchantRouteImport.update({
+  id: '/merchant',
+  path: '/merchant',
   getParentRoute: () => StoreRoute,
 } as any)
 const StorePrivacyRoute = StorePrivacyRouteImport.update({
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof StoreFavoritesRoute
   '/login': typeof StoreLoginRoute
   '/marketer': typeof StoreMarketerRoute
+  '/merchant': typeof StoreMerchantRoute
   '/privacy': typeof StorePrivacyRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof StoreFavoritesRoute
   '/login': typeof StoreLoginRoute
   '/marketer': typeof StoreMarketerRoute
+  '/merchant': typeof StoreMerchantRoute
   '/privacy': typeof StorePrivacyRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
@@ -330,6 +338,7 @@ export interface FileRoutesById {
   '/_store/favorites': typeof StoreFavoritesRoute
   '/_store/login': typeof StoreLoginRoute
   '/_store/marketer': typeof StoreMarketerRoute
+  '/_store/merchant': typeof StoreMerchantRoute
   '/_store/privacy': typeof StorePrivacyRoute
   '/_store/search': typeof StoreSearchRoute
   '/_store/shop': typeof StoreShopRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/login'
     | '/marketer'
+    | '/merchant'
     | '/privacy'
     | '/search'
     | '/shop'
@@ -410,6 +420,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/login'
     | '/marketer'
+    | '/merchant'
     | '/privacy'
     | '/search'
     | '/shop'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/_store/favorites'
     | '/_store/login'
     | '/_store/marketer'
+    | '/_store/merchant'
     | '/_store/privacy'
     | '/_store/search'
     | '/_store/shop'
@@ -579,6 +591,13 @@ declare module '@tanstack/react-router' {
       path: '/marketer'
       fullPath: '/marketer'
       preLoaderRoute: typeof StoreMarketerRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/merchant': {
+      id: '/_store/merchant'
+      path: '/merchant'
+      fullPath: '/merchant'
+      preLoaderRoute: typeof StoreMerchantRouteImport
       parentRoute: typeof StoreRoute
     }
     '/_store/privacy': {
@@ -795,6 +814,7 @@ interface StoreRouteChildren {
   StoreFavoritesRoute: typeof StoreFavoritesRoute
   StoreLoginRoute: typeof StoreLoginRoute
   StoreMarketerRoute: typeof StoreMarketerRoute
+  StoreMerchantRoute: typeof StoreMerchantRoute
   StorePrivacyRoute: typeof StorePrivacyRoute
   StoreSearchRoute: typeof StoreSearchRoute
   StoreShopRoute: typeof StoreShopRoute
@@ -816,6 +836,7 @@ const StoreRouteChildren: StoreRouteChildren = {
   StoreFavoritesRoute: StoreFavoritesRoute,
   StoreLoginRoute: StoreLoginRoute,
   StoreMarketerRoute: StoreMarketerRoute,
+  StoreMerchantRoute: StoreMerchantRoute,
   StorePrivacyRoute: StorePrivacyRoute,
   StoreSearchRoute: StoreSearchRoute,
   StoreShopRoute: StoreShopRoute,

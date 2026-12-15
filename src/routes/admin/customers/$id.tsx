@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
+import type { MerchantApplication } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
 import { orderGrandUsd, type PriceTier } from "@/lib/mock";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { EmptyState, StatusBadge } from "@/components/kit";
+import { ConfirmDialog, EmptyState, StatusBadge } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -24,6 +27,7 @@ function CustomerDetail() {
   const app = useApp();
   const { t } = app;
   const customer = app.customers.find((item) => item.id === id);
+  const [rejectTarget, setRejectTarget] = useState<MerchantApplication | null>(null);
 
   if (!customer) {
     return (
@@ -35,6 +39,10 @@ function CustomerDetail() {
 
   const orders = app.orders.filter((order) => order.customerPhone === customer.phone);
   const tier = app.priceTiers[customer.phone] ?? "retail";
+  const phoneDigits = customer.phone.replace(/\D/g, "");
+  const application = app.merchantApplications.find(
+    (item) => item.phone.replace(/\D/g, "") === phoneDigits,
+  );
 
   return (
     <AdminShell
@@ -86,6 +94,76 @@ function CustomerDetail() {
             </label>
             <p className="text-[11px] text-muted-foreground">{t("customers.tierHint")}</p>
           </div>
+          {application && (
+            <div className="mt-3 rounded-2xl border bg-surface-muted p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-black">{t("customers.applicationTitle")}</p>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    application.status === "approved"
+                      ? "bg-success-soft text-success"
+                      : application.status === "rejected"
+                        ? "bg-danger-soft text-danger"
+                        : "bg-accent text-accent-foreground"
+                  }`}
+                >
+                  {application.status === "approved"
+                    ? t("customers.applicationApproved")
+                    : application.status === "rejected"
+                      ? t("customers.applicationRejected")
+                      : t("customers.applicationPending")}
+                </span>
+              </div>
+              <dl className="mt-2 grid gap-1.5 text-xs">
+                <div>
+                  <dt className="text-muted-foreground">{t("customers.storeName")}</dt>
+                  <dd className="font-bold">{application.storeName}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t("customers.businessType")}</dt>
+                  <dd className="font-bold">{application.businessType}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t("customers.city")}</dt>
+                  <dd className="font-bold">{application.city}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t("customers.expectedQuantity")}</dt>
+                  <dd className="font-bold">{application.expectedQuantity}</dd>
+                </div>
+                {application.note && (
+                  <div>
+                    <dt className="text-muted-foreground">{t("customers.appNote")}</dt>
+                    <dd className="font-bold">{application.note}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-muted-foreground">{t("customers.applicationDate")}</dt>
+                  <dd className="font-bold">{app.date(application.updatedAt)}</dd>
+                </div>
+              </dl>
+              {application.status === "pending" && (
+                <>
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    {t("customers.approveHint")}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 h-10 w-full text-xs font-bold text-danger"
+                    onClick={() => setRejectTarget(application)}
+                  >
+                    {t("customers.rejectApplication")}
+                  </Button>
+                </>
+              )}
+              {application.status === "rejected" && application.rejectionReason && (
+                <p className="mt-2 rounded-xl bg-danger-soft p-2.5 text-[11px] font-bold text-danger">
+                  {application.rejectionReason}
+                </p>
+              )}
+            </div>
+          )}
           <div className="mt-3 grid gap-2">
             <a
               href={waLink(`${t("customers.detail")} — ${customer.name}`)}
@@ -146,6 +224,27 @@ function CustomerDetail() {
           )}
         </section>
       </div>
+      <ConfirmDialog
+        open={rejectTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null);
+        }}
+        title={t("customers.rejectTitle")}
+        body={t("customers.rejectConfirm", {
+          name: rejectTarget ? rejectTarget.fullName || rejectTarget.phone : "",
+        })}
+        confirmLabel={t("customers.rejectApplication")}
+        destructive
+        onConfirm={() => {
+          if (!rejectTarget) return;
+          const target = rejectTarget;
+          setRejectTarget(null);
+          void app
+            .rejectMerchantApplication(target.id, "")
+            .then(() => toast.success(t("customers.rejectDone")))
+            .catch(() => toast.error(t("common.error")));
+        }}
+      />
     </AdminShell>
   );
 }

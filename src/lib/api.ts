@@ -226,6 +226,41 @@ export interface MarketerApplyInput {
   note?: string | undefined;
 }
 
+export type MerchantApplicationStatus = "pending" | "approved" | "rejected";
+
+export interface MerchantApplication {
+  id: string;
+  phone: string;
+  fullName: string;
+  storeName: string;
+  businessType: string;
+  city: string;
+  expectedQuantity: string;
+  whatsapp: string;
+  note: string;
+  status: MerchantApplicationStatus;
+  rejectionReason: string;
+  createdAt: string;
+  updatedAt: string;
+  priceTier: string;
+}
+
+export interface MerchantApplicationState {
+  application: MerchantApplication | null;
+  priceTier: string;
+}
+
+export interface MerchantApplicationInput {
+  phone: string;
+  fullName: string;
+  storeName: string;
+  businessType: string;
+  city: string;
+  expectedQuantity: string;
+  whatsapp?: string | undefined;
+  note?: string | undefined;
+}
+
 interface ApiMedia {
   id: string;
   url: string;
@@ -654,6 +689,43 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ phone, tier }),
     }),
+
+  /** The signed-in customer's own merchant application and current type. */
+  merchantApplication: (phone: string): Promise<MerchantApplicationState> =>
+    request<MerchantApplicationState>(
+      `/customers/merchant-application?phone=${encodeURIComponent(phone)}`,
+    ),
+
+  applyMerchant: (input: MerchantApplicationInput): Promise<MerchantApplicationState> =>
+    request<MerchantApplicationState>("/customers/merchant-application", {
+      method: "POST",
+      body: JSON.stringify({
+        phone: input.phone,
+        full_name: input.fullName,
+        store_name: input.storeName,
+        business_type: input.businessType,
+        city: input.city,
+        expected_quantity: input.expectedQuantity,
+        whatsapp: input.whatsapp ?? "",
+        note: input.note ?? "",
+      }),
+    }),
+
+  adminMerchantApplications: async (): Promise<MerchantApplication[]> => {
+    await ensureAdminSession();
+    return request<MerchantApplication[]>("/admin/customers/applications");
+  },
+
+  rejectMerchantApplication: async (id: string, reason: string): Promise<MerchantApplication> => {
+    await ensureAdminSession();
+    return request<MerchantApplication>(
+      `/admin/customers/applications/${encodeURIComponent(id)}/reject`,
+      {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      },
+    );
+  },
 
   /* ---------- marketers ---------- */
   applyMarketer: (input: MarketerApplyInput): Promise<MarketerMe> =>
