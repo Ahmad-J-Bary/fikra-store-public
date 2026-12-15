@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Heart,
@@ -71,7 +71,7 @@ export function Logo({ compact }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="min-w-0 leading-tight">
-          <span className="block text-base font-black tracking-tight">
+          <span className="block max-w-24 truncate text-base font-black tracking-tight sm:max-w-32 lg:max-w-none">
             {app.settings.storeName}
           </span>
           <span className="ltr-iso block text-[9px] font-extrabold tracking-[0.2em] text-muted-foreground">
@@ -104,7 +104,7 @@ function SearchField({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: b
         {app.t("common.search")}
       </label>
       <Search
-        className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <input
@@ -113,7 +113,7 @@ function SearchField({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: b
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={app.t("store.searchPlaceholder")}
-        className="h-11 w-full rounded-2xl border bg-surface ps-11 pe-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="h-10 w-full rounded-xl border border-transparent bg-surface-muted ps-10 pe-3 text-sm outline-none placeholder:text-muted-foreground transition focus:border-ring/40 focus:bg-surface focus-visible:ring-2 focus-visible:ring-ring/25"
       />
     </form>
   );
@@ -150,7 +150,30 @@ function CurrencySwitch() {
 }
 
 const iconBtn =
-  "relative grid size-11 shrink-0 place-items-center rounded-2xl border bg-surface transition hover:bg-muted";
+  "relative grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground";
+
+const navBase =
+  "inline-flex h-10 shrink-0 items-center justify-center rounded-xl px-2.5 text-[13px] font-bold transition-colors lg:px-3.5 lg:text-sm";
+const navIdle = "text-muted-foreground hover:bg-muted hover:text-foreground";
+const navActive = "bg-primary text-primary-foreground shadow-card";
+
+function useActiveNav() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.searchStr.replace(/^\?/, ""));
+  const onShop = location.pathname === "/shop";
+  const offers = onShop && (params.get("offers") === "true" || params.get("offers") === "1");
+  return {
+    home: location.pathname === "/",
+    shopAll: onShop && !offers,
+    categories: location.pathname === "/categories",
+    offers,
+  };
+}
+
+const menuTabBase = "flex items-center justify-between rounded-xl px-3 py-2.5 font-bold transition-colors";
+const menuTabClass = (isActive: boolean) =>
+  cn(menuTabBase, isActive ? navActive : "hover:bg-muted");
+
 
 /** Customer-facing light/dark switch — it drives the same theme the admin area uses. */
 function ModeToggle({ className }: { className?: string }) {
@@ -183,10 +206,10 @@ function HeaderActions({
   const app = useApp();
   const { t } = app;
   return (
-    <div className="ms-auto flex items-center gap-1.5">
+    <div className="ms-auto flex shrink-0 items-center gap-1">
       <button
         type="button"
-        className={cn(iconBtn, "md:hidden")}
+        className={cn(iconBtn, "lg:hidden")}
         aria-label={t("common.search")}
         aria-expanded={searchOpen}
         onClick={onOpenSearch}
@@ -220,7 +243,7 @@ function HeaderActions({
       <button
         type="button"
         onClick={onCart}
-        className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground transition hover:bg-primary-hover"
+        className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition hover:bg-primary-hover"
         aria-label={`${t("store.cart")} (${app.cartCount})`}
       >
         <ShoppingBag className="size-5" aria-hidden />
@@ -238,20 +261,57 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
   const app = useApp();
   const { t } = app;
   const [searchOpen, setSearchOpen] = useState(false);
+  const active = useActiveNav();
+  const tabClass = (isActive: boolean) => cn(navBase, isActive ? navActive : navIdle);
 
   return (
-    <header data-chrome className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-lg">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
+    <header data-chrome className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-[74px] lg:gap-3">
         <button
           type="button"
-          className={cn(iconBtn, "lg:hidden")}
+          className={cn(iconBtn, "md:hidden")}
           aria-label={t("store.menu")}
           onClick={onMenu}
         >
           <Menu className="size-5" aria-hidden />
         </button>
         <Logo />
-        <div className="mx-1 hidden min-w-0 max-w-md flex-1 md:block">
+        <nav
+          aria-label={t("store.menu")}
+          className="hidden min-w-0 items-center gap-1 md:flex lg:gap-1.5"
+        >
+          <Link
+            to="/"
+            className={tabClass(active.home)}
+            aria-current={active.home ? "page" : undefined}
+          >
+            {t("store.tabHome")}
+          </Link>
+          <Link
+            to="/shop"
+            activeOptions={{ exact: true, includeSearch: true }}
+            className={tabClass(active.shopAll)}
+            aria-current={active.shopAll ? "page" : undefined}
+          >
+            {t("store.shopAll")}
+          </Link>
+          <Link
+            to="/categories"
+            className={tabClass(active.categories)}
+            aria-current={active.categories ? "page" : undefined}
+          >
+            {t("store.categories")}
+          </Link>
+          <Link
+            to="/shop"
+            search={{ offers: true }}
+            className={tabClass(active.offers)}
+            aria-current={active.offers ? "page" : undefined}
+          >
+            {t("store.offers")}
+          </Link>
+        </nav>
+        <div className="ms-auto hidden min-w-0 max-w-md flex-1 lg:block">
           <SearchField />
         </div>
         <HeaderActions
@@ -261,42 +321,8 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
         />
       </div>
 
-      <nav
-        aria-label={t("store.menu")}
-        className="mx-auto hidden max-w-7xl gap-1 px-4 pb-2 lg:flex"
-      >
-        <Link
-          to="/"
-          className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-          activeProps={{ className: "text-foreground" }}
-        >
-          {t("store.tabHome")}
-        </Link>
-        <Link
-          to="/shop"
-          className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-          activeProps={{ className: "text-foreground" }}
-        >
-          {t("store.shopAll")}
-        </Link>
-        <Link
-          to="/categories"
-          className="rounded-xl px-3 py-1.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-          activeProps={{ className: "text-foreground" }}
-        >
-          {t("store.categories")}
-        </Link>
-        <Link
-          to="/shop"
-          search={{ offers: true }}
-          className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground"
-        >
-          {t("store.offers")}
-        </Link>
-      </nav>
-
       {searchOpen && (
-        <div className="border-t px-3 py-2 md:hidden">
+        <div className="border-t px-3 py-2 lg:hidden">
           <SearchField autoFocus onDone={() => setSearchOpen(false)} />
         </div>
       )}
@@ -480,6 +506,7 @@ function MenuDrawer({
 }) {
   const app = useApp();
   const { t } = app;
+  const active = useActiveNav();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -496,21 +523,24 @@ function MenuDrawer({
           <Link
             to="/"
             onClick={() => onOpenChange(false)}
-            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+            className={menuTabClass(active.home)}
+            aria-current={active.home ? "page" : undefined}
           >
             {t("store.tabHome")}
           </Link>
           <Link
             to="/shop"
             onClick={() => onOpenChange(false)}
-            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+            className={menuTabClass(active.shopAll)}
+            aria-current={active.shopAll ? "page" : undefined}
           >
             {t("store.shopAll")}
           </Link>
           <Link
             to="/categories"
             onClick={() => onOpenChange(false)}
-            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+            className={menuTabClass(active.categories)}
+            aria-current={active.categories ? "page" : undefined}
           >
             {t("store.categories")}
           </Link>
@@ -518,10 +548,12 @@ function MenuDrawer({
             to="/shop"
             search={{ offers: true }}
             onClick={() => onOpenChange(false)}
-            className="rounded-xl px-3 py-2.5 font-bold hover:bg-muted"
+            className={menuTabClass(active.offers)}
+            aria-current={active.offers ? "page" : undefined}
           >
             {t("store.offers")}
           </Link>
+
           <p className="px-2 pt-3 text-xs font-black uppercase tracking-wide text-muted-foreground">
             {t("store.account")}
           </p>
