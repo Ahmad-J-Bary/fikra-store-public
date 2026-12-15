@@ -5,7 +5,7 @@
 
 export type Localized = { ar: string; en: string };
 export type Availability = "available" | "limited" | "soldout";
-export type ProductStatus = "draft" | "active";
+export type ProductStatus = "draft" | "active" | "unpublished";
 export type OrderStatus = "new" | "confirmed" | "preparing" | "ready" | "completed" | "cancelled";
 export type PaymentStatus = "unpaid" | "paid" | "refundedOutside";
 export type Currency = "SYP" | "USD";

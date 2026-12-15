@@ -57,7 +57,7 @@ import {
 export const Route = createFileRoute("/admin/products/")({
   validateSearch: (search: Record<string, unknown>): { status?: ProductStatus } => {
     const status = search["status"];
-    return status === "draft" || status === "active" ? { status } : {};
+    return status === "draft" || status === "active" || status === "unpublished" ? { status } : {};
   },
   head: () => ({ meta: [{ title: "المنتجات | إدارة المتجر" }] }),
   component: AdminProducts,
@@ -764,11 +764,11 @@ function AdminProducts() {
       navCollapsed={panelOpen}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => setCsvOpen(true)} className="h-11 rounded-xl">
+          <Button variant="outline" onClick={() => setCsvOpen(true)} className="h-11 rounded-xl bg-surface shadow-none">
             <FileUp className="size-4" aria-hidden />
             {t("adminProducts.import")}
           </Button>
-          <Button variant="outline" onClick={() => setPdfOpen(true)} className="h-11 rounded-xl">
+          <Button variant="outline" onClick={() => setPdfOpen(true)} className="h-11 rounded-xl bg-surface shadow-none">
             <FileDown className="size-4" aria-hidden />
             {t("adminProducts.exportPdf")}
           </Button>
@@ -788,27 +788,32 @@ function AdminProducts() {
       }
       toolbar={
         <>
-          <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
+          </div>
 
+          {/* On mobile the filters sit two per row; on larger screens they join the toolbar row. */}
+          <div className="grid w-full grid-cols-2 gap-2 sm:contents">
           <Select
             value={statusFilter}
             onValueChange={(value) => setStatusFilter(value as ProductStatus | "all")}
           >
-            <SelectTrigger className="h-11 w-full sm:w-36" aria-label={t("common.status")}>
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36" aria-label={t("common.status")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="all">{t("adminProducts.statusAll")}</SelectItem>
               <SelectItem value="active">{t("status.active")}</SelectItem>
+              <SelectItem value="unpublished">{t("status.unpublished")}</SelectItem>
               <SelectItem value="draft">{t("status.draft")}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="h-11 w-full sm:w-36" aria-label={t("common.category")}>
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36" aria-label={t("common.category")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="all">{t("adminProducts.categoryAll")}</SelectItem>
               {app.categories.map((category) => (
                 <SelectItem key={category.slug} value={category.slug}>
                   {category.name[app.lang]}
@@ -821,13 +826,13 @@ function AdminProducts() {
             onValueChange={(value) => setAvailability(value as Availability | "all")}
           >
             <SelectTrigger
-              className="h-11 w-full sm:w-36"
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36"
               aria-label={t("adminProducts.colAvailability")}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="all">{t("adminProducts.availabilityAll")}</SelectItem>
               {(["available", "limited", "soldout"] as Availability[]).map((value) => (
                 <SelectItem key={value} value={value}>
                   {t(`status.${value}`)}
@@ -837,7 +842,7 @@ function AdminProducts() {
           </Select>
           <Select value={tierFilter} onValueChange={(value) => setTierFilter(value as TierFilter)}>
             <SelectTrigger
-              className="h-11 w-full sm:w-40"
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-40"
               aria-label={t("adminProducts.priceTier")}
             >
               <SelectValue />
@@ -851,7 +856,7 @@ function AdminProducts() {
             </SelectContent>
           </Select>
           <Popover open={colsOpen} onOpenChange={setColsOpen}>
-            <PopoverTrigger className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted">
+            <PopoverTrigger className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted sm:w-auto">
               {t("adminProducts.columns")}
               <ChevronDown className="size-4" aria-hidden />
             </PopoverTrigger>
@@ -897,7 +902,7 @@ function AdminProducts() {
           </Popover>
 
           <div
-            className="inline-flex rounded-xl border bg-surface p-0.5"
+            className="inline-flex w-full items-center justify-center rounded-xl border bg-surface p-0.5 sm:w-auto"
             role="group"
             aria-label={t("adminProducts.viewTable")}
           >
@@ -925,6 +930,7 @@ function AdminProducts() {
             >
               <LayoutGrid className="size-4" aria-hidden />
             </button>
+          </div>
           </div>
         </>
       }

@@ -60,7 +60,7 @@ function ActivityPage() {
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("activity.search")} />
           <Select value={kind} onValueChange={(value) => setKind(value as Kind)}>
-            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("activity.filterLabel")}>
+            <SelectTrigger className="h-11 w-full rounded-xl border bg-surface sm:w-44" aria-label={t("activity.filterLabel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -13,24 +13,41 @@ export function StoreTheme({ children }: { children: ReactNode }) {
   const style = tokens as CSSProperties;
   const background = tokens["--background"] ?? "";
   const foreground = tokens["--foreground"] ?? "";
+  const mode = theme.mode;
 
-  // Paint the page canvas too, so overscroll and the area behind the shell
-  // follow the store theme instead of the fixed light :root fallback.
+  // Put the tokens on the root element too: menus, dialogs and pickers open in
+  // portals outside this wrapper and must get the same light/dark tokens.
+  const styleKey = JSON.stringify(tokens);
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
     const previousRoot = root.style.backgroundColor;
     const previousBody = body.style.backgroundColor;
     const previousColor = body.style.color;
+    const entries = Object.entries(JSON.parse(styleKey) as Record<string, string>);
+    const previousVars = entries.map(([key]) => root.style.getPropertyValue(key));
+    const hadDark = root.classList.contains("dark");
+    const previousMode = root.dataset["mode"];
+    for (const [key, value] of entries) root.style.setProperty(key, value);
+    root.dataset["mode"] = mode;
+    root.classList.toggle("dark", mode === "dark");
     root.style.backgroundColor = background;
     body.style.backgroundColor = background;
     body.style.color = foreground;
     return () => {
+      entries.forEach(([key], index) => {
+        const old = previousVars[index];
+        if (old) root.style.setProperty(key, old);
+        else root.style.removeProperty(key);
+      });
+      root.classList.toggle("dark", hadDark);
+      if (previousMode === undefined) delete root.dataset["mode"];
+      else root.dataset["mode"] = previousMode;
       root.style.backgroundColor = previousRoot;
       body.style.backgroundColor = previousBody;
       body.style.color = previousColor;
     };
-  }, [background, foreground]);
+  }, [styleKey, mode, background, foreground]);
 
   return (
     <div

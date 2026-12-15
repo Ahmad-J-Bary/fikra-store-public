@@ -23,7 +23,7 @@ const PERIODS: { value: Period; key: string }[] = [
   { value: "3days", key: "adminOrders.period3Days" },
   { value: "week", key: "adminOrders.periodWeek" },
   { value: "month", key: "adminOrders.periodMonth" },
-  { value: "all", key: "common.all" },
+  { value: "all", key: "adminOrders.allPeriods" },
 ];
 
 /** First day of the period, as YYYY-MM-DD. An empty text means no limit. */
@@ -108,19 +108,25 @@ function AdminOrders() {
             value={active}
             onValueChange={(value) => setStatusFilter(value as OrderStatus | "all")}
           >
-            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("common.status")}>
+            <SelectTrigger
+              className="h-11 min-w-0 flex-1 rounded-xl border bg-surface px-2 sm:w-44 sm:flex-none sm:px-3"
+              aria-label={t("common.status")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {tabs.map((tab) => (
                 <SelectItem key={tab} value={tab}>
-                  {tab === "all" ? t("common.all") : t(`status.${tab}`)}
+                  {tab === "all" ? t("adminOrders.allStatuses") : t(`status.${tab}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={period} onValueChange={(value) => setPeriod(value as Period)}>
-            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("adminOrders.period")}>
+            <SelectTrigger
+              className="h-11 min-w-0 flex-1 rounded-xl border bg-surface px-2 sm:w-44 sm:flex-none sm:px-3"
+              aria-label={t("adminOrders.period")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -271,7 +271,7 @@ function toProduct(p: ApiProduct): Product {
         ? { type: p.discount.type, value: p.discount.value }
         : null,
     availability: p.availability as Product["availability"],
-    status: p.status === "draft" ? "draft" : "active",
+    status: p.status === "draft" || p.status === "unpublished" ? p.status : "active",
     featured: p.featured,
     isNew: p.isNew,
     hues: p.hues.length > 0 ? p.hues : [142, 86],

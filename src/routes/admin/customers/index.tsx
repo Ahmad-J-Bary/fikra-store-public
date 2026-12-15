@@ -66,12 +66,14 @@ function CustomersPage() {
       toolbar={
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
-          <Select value={tier} onValueChange={(value) => setTier(value as PriceTier | "all")}>
-            <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t("customers.tier")}>
-              <SelectValue />
+          <Select
+            value={tier === "all" ? "" : tier}
+            onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
+          >
+            <SelectTrigger className="h-11 w-full rounded-xl border bg-surface sm:w-44" aria-label={t("customers.tier")}>
+              <SelectValue placeholder={t("customers.tierAll")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
               {PRICE_TIERS.map((value) => (
                 <SelectItem key={value} value={value}>
                   {tierLabel(t, value)}

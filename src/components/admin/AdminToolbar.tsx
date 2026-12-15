@@ -24,7 +24,7 @@ export function AdminSearch({
   className?: string;
 }) {
   return (
-    <label className={cn("relative w-full min-w-0 flex-1 sm:min-w-48", className)}>
+    <label className={cn("relative w-full min-w-0 sm:min-w-48 sm:flex-1", className)}>
       <span className="sr-only">{placeholder}</span>
       <Search
         className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -34,7 +34,7 @@ export function AdminSearch({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-11 ps-9"
+        className="h-11 rounded-xl border bg-surface ps-9 focus-visible:border-ring"
       />
     </label>
   );
