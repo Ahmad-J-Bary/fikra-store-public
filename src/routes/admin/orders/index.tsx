@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
+import { useApp, phoneDigits } from "@/lib/app-state";
 import { useLive } from "@/lib/use-live";
-import { ORDER_STATUSES, orderGrandUsd, type OrderStatus } from "@/lib/mock";
+import { ORDER_STATUSES, PRICE_TIERS, orderGrandUsd, type OrderStatus, type PriceTier } from "@/lib/mock";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminDateRange } from "@/components/admin/AdminDateRange";
 import { AdminSearch } from "@/components/admin/AdminToolbar";
@@ -17,6 +17,21 @@ import {
 } from "@/components/ui/select";
 
 type Period = "all" | "today" | "3days" | "week" | "month";
+type CouponFilter = "all" | "with" | "without";
+
+const COUPON_FILTERS: { value: CouponFilter; key: string }[] = [
+  { value: "all", key: "adminOrders.couponAll" },
+  { value: "with", key: "adminOrders.couponWith" },
+  { value: "without", key: "adminOrders.couponWithout" },
+];
+
+function tierLabel(t: (key: string) => string, tier: PriceTier) {
+  return tier === "wholesale"
+    ? t("customers.tierWholesale")
+    : tier === "half"
+      ? t("customers.tierHalf")
+      : t("customers.tierRetail");
+}
 
 const PERIODS: { value: Period; key: string }[] = [
   { value: "all", key: "adminOrders.allPeriods" },
@@ -63,6 +78,8 @@ function AdminOrders() {
     "orders.status",
     status ?? "all",
   );
+  const [tierFilter, setTierFilter] = useAdminPref<PriceTier | "all">("orders.tier", "all");
+  const [couponFilter, setCouponFilter] = useAdminPref<CouponFilter>("orders.coupon", "all");
   // A new order or a status change shows up here without reloading the page.
   useLive(() => app.reloadAdminOrders(), 10_000, { enabled: app.role === "admin" });
 
@@ -79,6 +96,16 @@ function AdminOrders() {
   const showStatus = active === "all";
   const filtered = app.orders
     .filter((order) => (active === "all" ? true : order.status === active))
+    .filter((order) =>
+      tierFilter === "all"
+        ? true
+        : (app.priceTiers[phoneDigits(order.customerPhone)] ?? "retail") === tierFilter,
+    )
+    .filter((order) => {
+      if (couponFilter === "with") return Boolean(order.couponCode);
+      if (couponFilter === "without") return !order.couponCode;
+      return true;
+    })
     .filter((order) => {
       if (!q.trim()) return true;
       const needle = q.trim().toLowerCase();
@@ -124,6 +151,43 @@ function AdminOrders() {
               </SelectContent>
             </Select>
             <Select
+              value={tierFilter === "all" ? "" : tierFilter}
+              onValueChange={(value) => setTierFilter((value || "all") as PriceTier | "all")}
+            >
+              <SelectTrigger
+                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-40 sm:px-3 lg:w-44"
+                aria-label={t("adminOrders.customerTier")}
+              >
+                <SelectValue placeholder={t("adminOrders.customerTier")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("adminOrders.allTiers")}</SelectItem>
+                {PRICE_TIERS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {tierLabel(t, value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={couponFilter === "all" ? "" : couponFilter}
+              onValueChange={(value) => setCouponFilter((value || "all") as CouponFilter)}
+            >
+              <SelectTrigger
+                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-40 sm:px-3 lg:w-44"
+                aria-label={t("adminOrders.couponFilter")}
+              >
+                <SelectValue placeholder={t("adminOrders.couponFilter")} />
+              </SelectTrigger>
+              <SelectContent>
+                {COUPON_FILTERS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {t(item.key)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
               value={period === "all" ? "" : period}
               onValueChange={(value) => setPeriod(value as Period)}
             >
@@ -149,7 +213,7 @@ function AdminOrders() {
         <div className="mt-3">
           <EmptyState
             title={
-              q || from || to || start || active !== "all"
+              q || from || to || start || active !== "all" || tierFilter !== "all" || couponFilter !== "all"
                 ? t("adminOrders.filteredEmpty")
                 : t("adminOrders.emptyTitle")
             }
@@ -195,6 +259,11 @@ function AdminOrders() {
                       <span className="ltr-iso block text-xs text-muted-foreground">
                         {order.customerPhone}
                       </span>
+                      {order.couponCode && (
+                        <span className="mt-1 inline-block rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success">
+                          {t("adminOrders.couponBadge")}
+                        </span>
+                      )}
                     </td>
                     <td className="ltr-iso px-3 py-2.5">
                       {order.lines.reduce((sum, line) => sum + line.qty, 0)}

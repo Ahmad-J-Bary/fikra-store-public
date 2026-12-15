@@ -105,67 +105,67 @@ function CustomersPage() {
     }
   };
 
-  return (
+    return (
     <AdminPage
       title={t("customers.title")}
+      actions={
+        <div className="flex shrink-0 gap-1 rounded-xl bg-surface-muted p-1">
+          <button
+            type="button"
+            onClick={() => setTab("customers")}
+            aria-pressed={tab === "customers"}
+            className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
+              tab === "customers"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            {t("customers.tabCustomers")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("applications")}
+            aria-pressed={tab === "applications"}
+            className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
+              tab === "applications"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            {t("customers.tabApplications")}
+            {pendingApplications > 0 && (
+              <span className="ltr-iso ms-1.5 rounded-full bg-danger px-1.5 text-[10px] font-black text-on-danger">
+                {pendingApplications}
+              </span>
+            )}
+          </button>
+        </div>
+      }
       toolbar={
-        <>
-          <div className="flex shrink-0 gap-1 rounded-xl bg-surface-muted p-1">
-            <button
-              type="button"
-              onClick={() => setTab("customers")}
-              aria-pressed={tab === "customers"}
-              className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
-                tab === "customers"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
+        tab === "customers" ? (
+          <>
+            <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
+            <Select
+              value={tier === "all" ? "" : tier}
+              onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
             >
-              {t("customers.tabCustomers")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("applications")}
-              aria-pressed={tab === "applications"}
-              className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
-                tab === "applications"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              {t("customers.tabApplications")}
-              {pendingApplications > 0 && (
-                <span className="ltr-iso ms-1.5 rounded-full bg-danger px-1.5 text-[10px] font-black text-on-danger">
-                  {pendingApplications}
-                </span>
-              )}
-            </button>
-          </div>
-          {tab === "customers" && (
-            <>
-              <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
-              <Select
-                value={tier === "all" ? "" : tier}
-                onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
+              <SelectTrigger
+                className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
+                aria-label={t("customers.tier")}
               >
-                <SelectTrigger
-                  className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
-                  aria-label={t("customers.tier")}
-                >
-                  <SelectValue placeholder={t("customers.tier")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
-                  {PRICE_TIERS.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {tierLabel(t, value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </>
-          )}
-        </>
+                <SelectValue placeholder={t("customers.tier")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
+                {PRICE_TIERS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {tierLabel(t, value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        ) : undefined
       }
     >
       {tab === "applications" ? (

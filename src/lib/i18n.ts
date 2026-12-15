@@ -550,7 +550,13 @@ export const dict = {
   "adminOrders.periodWeek": "آخر أسبوع",
   "adminOrders.periodMonth": "آخر شهر",
   "adminOrders.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع العميل على واتساب.",
-
+  "adminOrders.customerTier": "نوع الزبون",
+  "adminOrders.allTiers": "كل الأنواع",
+  "adminOrders.couponFilter": "كوبون الخصم",
+  "adminOrders.couponAll": "الكل",
+  "adminOrders.couponWith": "مع كوبون",
+  "adminOrders.couponWithout": "بدون كوبون",
+  "adminOrders.couponBadge": "معه كوبون",
   // ---------- admin products ----------
   "adminProducts.title": "المنتجات",
   "adminProducts.body": "أضف منتجاتك، حدّث الأسعار، وتحكّم بما يراه العميل.",
