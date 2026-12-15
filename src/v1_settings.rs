@@ -17,6 +17,8 @@ use sqlx::FromRow;
 pub struct BrandingDto {
     pub store_name: String,
     pub logo_url: Option<String>,
+    /// The store WhatsApp number. It also receives the automatic order notifications.
+    pub whatsapp: String,
 }
 
 #[derive(Deserialize)]
@@ -24,6 +26,9 @@ pub struct BrandingInput {
     pub store_name: String,
     #[serde(default)]
     pub logo_url: Option<String>,
+    /// Missing keeps the saved number.
+    #[serde(default)]
+    pub whatsapp: Option<String>,
 }
 
 pub fn router() -> Router<AppState> {
@@ -37,7 +42,7 @@ pub fn admin_router() -> Router<AppState> {
 async fn read_branding(State(state): State<AppState>) -> Result<Json<BrandingDto>, AppError> {
     let pool = state.db()?;
     let row = sqlx::query_as::<_, BrandingDto>(
-        "SELECT store_name, logo_url FROM store_branding WHERE id = TRUE",
+        "SELECT store_name, logo_url, whatsapp FROM store_branding WHERE id = TRUE",
     )
     .fetch_optional(pool)
     .await?;
@@ -45,6 +50,7 @@ async fn read_branding(State(state): State<AppState>) -> Result<Json<BrandingDto
     Ok(Json(row.unwrap_or(BrandingDto {
         store_name: String::new(),
         logo_url: None,
+        whatsapp: String::new(),
     })))
 }
 
@@ -79,17 +85,32 @@ async fn write_branding(
     }
     let logo_url = clean_url("Logo", body.logo_url)?;
 
+    let saved_whatsapp: Option<String> = sqlx::query_scalar(
+        "SELECT whatsapp FROM store_branding WHERE id = TRUE",
+    )
+    .fetch_optional(pool)
+    .await?;
+    let whatsapp = match body.whatsapp {
+        Some(raw) => crate::v1_whatsapp::normalize_phone(&raw),
+        None => saved_whatsapp.unwrap_or_default(),
+    };
+    if !whatsapp.is_empty() && !(8..=15).contains(&whatsapp.len()) {
+        return Err(AppError::validation_error("WhatsApp number is not valid"));
+    }
+
     let row = sqlx::query_as::<_, BrandingDto>(
-        "INSERT INTO store_branding (id, store_name, logo_url, updated_at)
-         VALUES (TRUE, $1, $2, now())
+        "INSERT INTO store_branding (id, store_name, logo_url, whatsapp, updated_at)
+         VALUES (TRUE, $1, $2, $3, now())
          ON CONFLICT (id) DO UPDATE
            SET store_name = EXCLUDED.store_name,
                logo_url = EXCLUDED.logo_url,
+               whatsapp = EXCLUDED.whatsapp,
                updated_at = now()
-         RETURNING store_name, logo_url",
+         RETURNING store_name, logo_url, whatsapp",
     )
     .bind(&store_name)
     .bind(&logo_url)
+    .bind(&whatsapp)
     .fetch_one(pool)
     .await?;
 

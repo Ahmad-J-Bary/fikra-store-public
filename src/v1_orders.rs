@@ -2,10 +2,11 @@ use crate::auth::{current_user, optional_user};
 use crate::errors::AppError;
 use crate::state::AppState;
 use crate::v1_products::Localized;
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
@@ -86,6 +87,9 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_my_orders).post(create_order))
         .route("/:no", get(get_my_order))
+        .route("/:no/whatsapp", post(send_whatsapp_pdf))
+        // The order PDF travels as base64 inside the JSON body.
+        .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
 }
 
 pub fn admin_router() -> Router<AppState> {
@@ -318,6 +322,37 @@ async fn create_order(
 
     tx.commit().await?;
 
+    // Tell the store owner about the new order over WhatsApp. Sending runs after
+    // the order is saved, so a WhatsApp problem never blocks the customer.
+    let mut items_text = String::new();
+    for line in &lines {
+        items_text.push_str(&format!(
+            "• {} × {} — ${:.2}\n",
+            line.name.ar, line.qty, line.unit_usd
+        ));
+    }
+    let total_text = (total * 100.0).round() / 100.0;
+    let mut text = format!(
+        "طلب جديد في المتجر\nرقم الطلب: {order_no}\nالزبون: {}\nالهاتف: {}\nالمدينة: {}\nالعنوان: {}\n\nالمنتجات:\n{items_text}الإجمالي: ${total_text:.2}",
+        body.name.trim(),
+        body.phone.trim(),
+        body.city.trim(),
+        body.address.trim(),
+    );
+    let note = body.note.trim();
+    if !note.is_empty() {
+        text.push_str(&format!("\nملاحظة: {note}"));
+    }
+    let notify_pool = pool.clone();
+    let notify_no = order_no.clone();
+    tokio::spawn(async move {
+        match crate::v1_whatsapp::send_text_to_owner(&notify_pool, &text).await {
+            Ok(true) => tracing::info!("WhatsApp order message sent for {notify_no}"),
+            Ok(false) => tracing::debug!("WhatsApp is not configured; no message sent for {notify_no}"),
+            Err(err) => tracing::warn!("WhatsApp order message failed for {notify_no}: {err}"),
+        }
+    });
+
     let orders = load_orders(&state, None).await?;
     orders
         .into_iter()
@@ -373,6 +408,98 @@ async fn update_status(
 #[derive(Deserialize)]
 pub struct StatusRequest {
     pub status: String,
+}
+
+#[derive(Deserialize)]
+pub struct WhatsAppPdfRequest {
+    /// The order PDF as base64, with or without the data URL prefix.
+    pub pdf_base64: String,
+    #[serde(default)]
+    pub file_name: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WhatsAppPdfResult {
+    pub sent: bool,
+    /// False when the server has no WhatsApp credentials yet.
+    pub configured: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Sends the order PDF file to the store owner on WhatsApp.
+async fn send_whatsapp_pdf(
+    State(state): State<AppState>,
+    Path(no): Path<String>,
+    Json(body): Json<WhatsAppPdfRequest>,
+) -> Result<Json<WhatsAppPdfResult>, AppError> {
+    let pool = state.db()?;
+    let order: Option<(String, String, f64)> = sqlx::query_as(
+        "SELECT customer_name, customer_phone, total_usd FROM orders WHERE order_no = $1",
+    )
+    .bind(&no)
+    .fetch_optional(pool)
+    .await?;
+    let (customer_name, customer_phone, total_usd) =
+        order.ok_or_else(|| AppError::not_found("Order not found"))?;
+
+    let encoded = body.pdf_base64.trim();
+    // Accept a full data URL as well as the bare base64 text.
+    let encoded = encoded
+        .split_once(',')
+        .map(|(_, data)| data)
+        .unwrap_or(encoded);
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|_| AppError::validation_error("The PDF file is not valid"))?;
+    if bytes.len() < 5 || &bytes[..4] != b"%PDF" {
+        return Err(AppError::validation_error("The uploaded file is not a PDF"));
+    }
+    if bytes.len() > 12 * 1024 * 1024 {
+        return Err(AppError::validation_error("The PDF file is too large"));
+    }
+    if !crate::v1_whatsapp::is_configured() {
+        return Ok(Json(WhatsAppPdfResult {
+            sent: false,
+            configured: false,
+            error: None,
+        }));
+    }
+
+    let clean_name = body
+        .file_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(|name| name.replace(['/', '\\'], "_"))
+        .map(|name| {
+            if name.to_ascii_lowercase().ends_with(".pdf") {
+                name
+            } else {
+                format!("{name}.pdf")
+            }
+        })
+        .unwrap_or_else(|| format!("order-{no}.pdf"));
+    let caption = format!(
+        "فاتورة الطلب {no}\n{customer_name} — {customer_phone}\nالإجمالي: ${total_usd:.2}"
+    );
+
+    match crate::v1_whatsapp::send_document_to_owner(pool, bytes, &clean_name, &caption).await {
+        Ok(sent) => Ok(Json(WhatsAppPdfResult {
+            sent,
+            configured: true,
+            error: None,
+        })),
+        Err(err) => {
+            tracing::warn!("WhatsApp order PDF failed for {no}: {err}");
+            Ok(Json(WhatsAppPdfResult {
+                sent: false,
+                configured: true,
+                error: Some(err),
+            }))
+        }
+    }
 }
 
 /// Load orders, newest first. `user` limits the result to one customer.

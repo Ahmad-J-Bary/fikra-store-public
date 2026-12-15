@@ -14,6 +14,7 @@ mod v1_orders;
 mod v1_products;
 mod v1_settings;
 mod v1_rate;
+mod v1_whatsapp;
 
 use axum::http::{header, Method};
 use config::Settings;

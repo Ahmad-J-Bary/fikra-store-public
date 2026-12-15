@@ -25,6 +25,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0008_tier_visibility.sql"),
     include_str!("../migrations/0009_customer_tiers.sql"),
     include_str!("../migrations/0010_product_sku_barcode.sql"),
+    include_str!("../migrations/0011_store_whatsapp.sql"),
 ];
 
 pub async fn migrate(pool: &DbPool) -> Result<(), sqlx::Error> {
