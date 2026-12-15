@@ -1,0 +1,65 @@
+import { api } from "./api";
+import { exportOrderPdf, orderPdfBase64, type OrderPdfInput } from "./pdf-export";
+import type { Order, Product } from "./mock";
+
+/** Everything the order PDF needs from the app state. */
+export interface OrderPdfContext {
+  products: Product[];
+  storeName: string;
+  logoUrl?: string | null | undefined;
+  footerText?: string | undefined;
+  dir: "rtl" | "ltr";
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  money: (usd: number) => string;
+  date: (iso: string, withTime?: boolean) => string;
+}
+
+export function buildOrderPdfInput(order: Order, ctx: OrderPdfContext): OrderPdfInput {
+  return {
+    order,
+    products: ctx.products,
+    storeName: ctx.storeName,
+    logoUrl: ctx.logoUrl ?? undefined,
+    footerText: ctx.footerText,
+    dir: ctx.dir,
+    money: ctx.money,
+    dateText: ctx.date(order.createdAt, true),
+    labels: {
+      title: ctx.t("invoice.title"),
+      orderNo: ctx.t("invoice.orderNo"),
+      date: ctx.t("adminOrders.created"),
+      customer: ctx.t("invoice.billTo"),
+      phone: ctx.t("common.phone"),
+      city: ctx.t("checkout.city"),
+      address: ctx.t("checkout.address"),
+      notes: ctx.t("common.notes"),
+      item: ctx.t("invoice.item"),
+      qty: ctx.t("invoice.qty"),
+      unit: ctx.t("invoice.unit"),
+      lineTotal: ctx.t("invoice.lineTotal"),
+      discount: ctx.t("common.discount"),
+      grandTotal: ctx.t("invoice.grandTotal"),
+    },
+    pageLabel: (page, total) => ctx.t("adminProducts.pdfPageOf", { page, total }),
+    fileName: `order-${order.no}.pdf`,
+  };
+}
+
+export async function downloadOrderPdf(order: Order, ctx: OrderPdfContext): Promise<void> {
+  await exportOrderPdf(buildOrderPdfInput(order, ctx));
+}
+
+export interface OrderWhatsAppResult {
+  sent: boolean;
+  configured: boolean;
+  error?: string | undefined;
+}
+
+/** Builds the order PDF and sends it to the store owner on WhatsApp. */
+export async function sendOrderPdfToWhatsApp(
+  order: Order,
+  ctx: OrderPdfContext,
+): Promise<OrderWhatsAppResult> {
+  const { fileName, base64 } = await orderPdfBase64(buildOrderPdfInput(order, ctx));
+  return api.sendOrderWhatsAppPdf(order.no, { fileName, pdfBase64: base64 });
+}

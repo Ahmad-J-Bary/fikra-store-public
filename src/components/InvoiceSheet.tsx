@@ -1,5 +1,8 @@
-import { ArrowRight, Printer } from "lucide-react";
+import { ArrowRight, FileDown, Printer } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
+import { downloadOrderPdf } from "@/lib/order-whatsapp";
 import { STORE, USD_TO_SYP } from "@/lib/store-config";
 import { formatAmount, convert } from "@/lib/format";
 import { orderTotalUsd, type Order } from "@/lib/mock";
@@ -16,6 +19,7 @@ export function InvoiceSheet({
 }) {
   const app = useApp();
   const { t } = app;
+  const [pdfBusy, setPdfBusy] = useState(false);
   const invoice = order.invoice;
   const currency = invoice?.currency ?? order.paymentCurrency;
   const total = orderTotalUsd(order);
@@ -38,14 +42,39 @@ export function InvoiceSheet({
             {invoice ? t("invoice.locked") : t("invoice.notIssued")}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
-        >
-          <Printer className="size-4" aria-hidden />
-          {t("invoice.printSave")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={pdfBusy}
+            onClick={() => {
+              setPdfBusy(true);
+              void downloadOrderPdf(order, {
+                products: app.products,
+                storeName: app.settings.storeName,
+                logoUrl: app.settings.logo,
+                footerText: app.settings.invoiceFooter,
+                dir: app.isRtl ? "rtl" : "ltr",
+                t,
+                money: (usd: number) => app.money(usd, "USD"),
+                date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
+              })
+                .catch(() => toast.error(t("common.error")))
+                .finally(() => setPdfBusy(false));
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-surface px-4 text-sm font-bold hover:bg-muted disabled:opacity-60"
+          >
+            <FileDown className="size-4" aria-hidden />
+            {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+          >
+            <Printer className="size-4" aria-hidden />
+            {t("invoice.printSave")}
+          </button>
+        </div>
       </div>
 
       <article className="print-sheet rounded-lg">

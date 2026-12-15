@@ -386,13 +386,14 @@ function CheckoutPage() {
                   setPlaced(true);
                   toast.success(t("confirm.title"));
                   void navigate({
-                    to: "/order-confirmation/$orderNo",
-                    params: { orderNo: order.no },
+                    to: "/contact",
+                    search: { order: order.no },
                   });
                 })
                 .catch((error: unknown) => {
                   // The product left the catalog: the cart is empty now, so show no message.
                   if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
+                    toast.error(t("checkout.itemUnavailable"));
                     void navigate({ to: "/cart" });
                     return;
                   }

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ChevronLeft,
+  FileDown,
   FileText,
   MessageCircle,
   MoreHorizontal,
@@ -12,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { waLink } from "@/lib/format";
+import { sendOrderPdfToWhatsApp } from "@/lib/order-whatsapp";
 import {
   nextStatus,
   orderTotalUsd,
@@ -76,6 +78,7 @@ function AdminOrderDetail() {
   const [issueCurrency, setIssueCurrency] = useState<Currency>("SYP");
   const [issueRate, setIssueRate] = useState(String(DEMO_USD_TO_SYP));
   const [notes, setNotes] = useState(order?.internalNotes ?? "");
+  const [sendingPdf, setSendingPdf] = useState(false);
 
   if (!order) {
     return (
@@ -244,8 +247,41 @@ function AdminOrderDetail() {
             <p className="mt-1 font-bold">{order.customerName}</p>
             <p className="ltr-iso text-sm text-muted-foreground">{order.customerPhone}</p>
             <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={sendingPdf}
+                onClick={() => {
+                  setSendingPdf(true);
+                  void sendOrderPdfToWhatsApp(order, {
+                    products: app.products,
+                    storeName: app.settings.storeName,
+                    logoUrl: app.settings.logo,
+                    footerText: app.settings.invoiceFooter,
+                    dir: app.isRtl ? "rtl" : "ltr",
+                    t,
+                    money: (usd: number) => app.money(usd, "USD"),
+                    date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
+                  })
+                    .then((result) => {
+                      if (result.sent) toast.success(t("adminOrders.whatsappPdfSent"));
+                      else if (!result.configured) {
+                        toast.warning(t("adminOrders.whatsappNotConfigured"));
+                      } else {
+                        toast.error(result.error ?? t("common.error"));
+                      }
+                    })
+                    .catch((error: unknown) =>
+                      toast.error(error instanceof Error ? error.message : t("common.error")),
+                    )
+                    .finally(() => setSendingPdf(false));
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
+              >
+                <FileDown className="size-4" aria-hidden />
+                {sendingPdf ? t("invoice.buildingPdf") : t("adminOrders.sendWhatsappPdf")}
+              </button>
               <a
-                href={waLink(`${t("confirm.whatsappMessage")} ${order.no}`)}
+                href={waLink(`${t("confirm.whatsappMessage")} ${order.no}`, order.customerPhone)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-success px-3 text-xs font-bold text-on-success"

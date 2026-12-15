@@ -178,6 +178,8 @@ export interface StoreBranding {
   storeName: string;
   /** Also the browser tab icon. */
   logoUrl: string | null;
+  /** The store WhatsApp number. It also receives the automatic order notifications. */
+  whatsapp?: string | undefined;
 }
 
 export class ApiError extends Error {
@@ -415,6 +417,19 @@ export const api = {
   adminOrders: async (): Promise<Order[]> =>
     (await request<ApiOrder[]>("/admin/orders")).map(toOrder),
 
+  /** Sends the order PDF file to the store owner on WhatsApp. */
+  sendOrderWhatsAppPdf: (
+    no: string,
+    input: { fileName: string; pdfBase64: string },
+  ): Promise<{ sent: boolean; configured: boolean; error?: string }> =>
+    request<{ sent: boolean; configured: boolean; error?: string }>(
+      `/orders/${encodeURIComponent(no)}/whatsapp`,
+      {
+        method: "POST",
+        body: JSON.stringify({ pdf_base64: input.pdfBase64, file_name: input.fileName }),
+      },
+    ),
+
   setOrderStatus: async (no: string, status: OrderStatus): Promise<Order> =>
     toOrder(
       await request<ApiOrder>(`/admin/orders/${encodeURIComponent(no)}/status`, {
@@ -447,12 +462,17 @@ export const api = {
   rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string }> =>
     request<{ usdToSyp: number; source: string; updatedAt: string }>("/rate"),
 
-  saveBranding: (input: { storeName: string; logoUrl: string | null }): Promise<StoreBranding> =>
+  saveBranding: (input: {
+    storeName: string;
+    logoUrl: string | null;
+    whatsapp?: string | undefined;
+  }): Promise<StoreBranding> =>
     request<StoreBranding>("/admin/settings", {
       method: "PUT",
       body: JSON.stringify({
         store_name: input.storeName,
         logo_url: input.logoUrl,
+        ...(input.whatsapp === undefined ? {} : { whatsapp: input.whatsapp }),
       }),
     }),
 

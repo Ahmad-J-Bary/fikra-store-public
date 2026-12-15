@@ -70,6 +70,7 @@ export function formatCount(n: number, lang: Lang): string {
   return new Intl.NumberFormat(lang === "ar" ? "ar-SY-u-nu-latn" : "en-US").format(n);
 }
 
-export function waLink(message: string): string {
-  return `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(message)}`;
+export function waLink(message: string, phone?: string): string {
+  const digits = (phone ?? STORE.whatsapp).replace(/\D/g, "");
+  return `https://wa.me/${digits || STORE.whatsapp}?text=${encodeURIComponent(message)}`;
 }

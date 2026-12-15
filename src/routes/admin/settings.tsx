@@ -171,7 +171,7 @@ function SettingsPage() {
     setDirtyTab(null);
     // The name and the logo (also the tab icon) are shared by every visitor.
     api
-      .saveBranding({ storeName: draft.storeName, logoUrl: draft.logo })
+      .saveBranding({ storeName: draft.storeName, logoUrl: draft.logo, whatsapp: draft.whatsapp })
       .then(() => toast.success(t("settings.saved")))
       .catch((error: unknown) =>
         toast.error(error instanceof Error ? error.message : t("editor.uploadFailed")),
@@ -193,7 +193,7 @@ function SettingsPage() {
       // Apply at once, so the header and the browser tab change right away.
       patch({ logo: value });
       app.saveSettings({ logo: value });
-      await api.saveBranding({ storeName: draft.storeName, logoUrl: value });
+      await api.saveBranding({ storeName: draft.storeName, logoUrl: value, whatsapp: draft.whatsapp });
       toast.success(t("common.done"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("editor.uploadFailed"));
@@ -246,7 +246,7 @@ function SettingsPage() {
     patch({ logo: null });
     app.saveSettings({ logo: null });
     try {
-      await api.saveBranding({ storeName: draft.storeName, logoUrl: null });
+      await api.saveBranding({ storeName: draft.storeName, logoUrl: null, whatsapp: draft.whatsapp });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("editor.uploadFailed"));
     }

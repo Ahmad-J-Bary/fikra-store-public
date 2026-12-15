@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, MessageCircle, PackageCheck, ShoppingBag, Truck } from "lucide-react";
+import { OrderWhatsAppHandoff } from "@/components/OrderWhatsAppHandoff";
 import { useApp } from "@/lib/app-state";
-import { waLink } from "@/lib/format";
 import { CopyChip, EmptyState } from "@/components/kit";
 
 export const Route = createFileRoute("/_store/order-confirmation/$orderNo")({
@@ -33,8 +33,6 @@ function ConfirmationPage() {
       </div>
     );
   }
-
-  const message = `${t("confirm.whatsappMessage")} ${order.no}`;
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-8">
@@ -77,16 +75,9 @@ function ConfirmationPage() {
         </ol>
       </section>
 
+      <OrderWhatsAppHandoff order={order} />
+
       <div className="mt-4 grid gap-2">
-        <a
-          href={waLink(message)}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-success px-5 text-base font-extrabold text-on-success"
-        >
-          <MessageCircle className="size-5" aria-hidden />
-          {t("confirm.continueWhatsapp")}
-        </a>
         <Link
           to="/account"
           search={{ tab: "orders" }}

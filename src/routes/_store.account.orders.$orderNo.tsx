@@ -106,7 +106,7 @@ function CustomerOrderPage() {
           </span>
         )}
         <a
-          href={waLink(`${t("confirm.whatsappMessage")} ${order.no}`)}
+          href={waLink(`${t("confirm.whatsappMessage")} ${order.no}`, app.settings.whatsapp)}
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-success px-4 font-bold text-on-success"

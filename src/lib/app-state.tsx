@@ -209,6 +209,32 @@ const initialState: PersistedState = {
 };
 
 const STORAGE_KEY = "fikra-proto-v1";
+const PLACED_ORDERS_KEY = "fikra-placed-orders-v1";
+
+/** Orders placed from this browser stay readable after a reload. */
+function loadPlacedOrders(): Order[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(PLACED_ORDERS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? (parsed as Order[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistPlacedOrder(order: Order) {
+  if (typeof window === "undefined") return;
+  try {
+    const rest = loadPlacedOrders().filter((item) => item.no !== order.no);
+    window.localStorage.setItem(
+      PLACED_ORDERS_KEY,
+      JSON.stringify([order, ...rest].slice(0, 30)),
+    );
+  } catch {
+    /* storage may be full or blocked */
+  }
+}
 
 export interface MediaQuota {
   usedBytes: number;
@@ -375,7 +401,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       products: [],
       // Category edits (name, order, image) and custom categories live in the browser.
       categories: stored.categories ?? [],
-      orders: [],
+      orders: loadPlacedOrders(),
       customers: [],
       media: [],
       activity: [],
@@ -414,6 +440,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ...prev.settings,
             storeName: branding.storeName || prev.settings.storeName,
             logo: branding.logoUrl,
+            whatsapp: branding.whatsapp || prev.settings.whatsapp,
           },
         }));
       })
@@ -808,14 +835,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         })
         .catch((error: unknown) => {
           // The product left the catalog or is hidden from this customer type.
-          // Empty the cart and tell the customer nothing about it.
+          // Refresh the catalog so the cart keeps only the available lines.
           if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
-            setState((prev) => ({ ...prev, cart: [], cartNote: "" }));
             void reloadCatalog().catch(() => {});
           }
           throw error;
         });
       const now = new Date().toISOString();
+      persistPlacedOrder(order);
       setState((prev) => ({
         ...prev,
         orders: [order, ...prev.orders.filter((o) => o.no !== order.no)],
