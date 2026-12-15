@@ -778,18 +778,18 @@ function AdminProducts() {
       }
       toolbar={
         <>
-          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+          <div className="w-full min-w-0 lg:w-auto lg:flex-1">
             <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
           </div>
 
-          {/* On mobile the filters sit two per row; on larger screens they join the toolbar row. */}
-          <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+          {/* Two filters per row on mobile and tablet; one toolbar row from lg. */}
+          <div className="grid w-full grid-cols-2 gap-2 lg:contents">
           <Select
-            value={statusFilter}
+            value={statusFilter === "all" ? "" : statusFilter}
             onValueChange={(value) => setStatusFilter(value as ProductStatus | "all")}
           >
-            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36" aria-label={t("common.status")}>
-              <SelectValue />
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface lg:w-32 xl:w-36" aria-label={t("common.status")}>
+              <SelectValue placeholder={t("common.status")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("adminProducts.statusAll")}</SelectItem>
@@ -798,9 +798,12 @@ function AdminProducts() {
               <SelectItem value="draft">{t("status.draft")}</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36" aria-label={t("common.category")}>
-              <SelectValue />
+          <Select
+            value={categoryFilter === "all" ? "" : categoryFilter}
+            onValueChange={setCategoryFilter}
+          >
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface lg:w-32 xl:w-36" aria-label={t("filters.category")}>
+              <SelectValue placeholder={t("filters.category")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("adminProducts.categoryAll")}</SelectItem>
@@ -812,14 +815,14 @@ function AdminProducts() {
             </SelectContent>
           </Select>
           <Select
-            value={availability}
+            value={availability === "all" ? "" : availability}
             onValueChange={(value) => setAvailability(value as Availability | "all")}
           >
             <SelectTrigger
-              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-36"
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface lg:w-32 xl:w-36"
               aria-label={t("adminProducts.colAvailability")}
             >
-              <SelectValue />
+              <SelectValue placeholder={t("adminProducts.colAvailability")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("adminProducts.availabilityAll")}</SelectItem>
@@ -830,12 +833,15 @@ function AdminProducts() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={tierFilter} onValueChange={(value) => setTierFilter(value as TierFilter)}>
+          <Select
+            value={tierFilter === "all" ? "" : tierFilter}
+            onValueChange={(value) => setTierFilter(value as TierFilter)}
+          >
             <SelectTrigger
-              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
+              className="h-11 w-full min-w-0 rounded-xl border bg-surface lg:w-36 xl:w-44"
               aria-label={t("adminProducts.priceTier")}
             >
-              <SelectValue />
+              <SelectValue placeholder={t("adminProducts.priceTier")} />
             </SelectTrigger>
             <SelectContent>
               {TIER_FILTERS.map((item) => (
@@ -846,7 +852,7 @@ function AdminProducts() {
             </SelectContent>
           </Select>
           <Popover open={colsOpen} onOpenChange={setColsOpen}>
-            <PopoverTrigger className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted sm:w-auto">
+            <PopoverTrigger className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted lg:w-auto">
               {t("adminProducts.columns")}
               <ChevronDown className="size-4" aria-hidden />
             </PopoverTrigger>
@@ -892,7 +898,7 @@ function AdminProducts() {
           </Popover>
 
           <div
-            className="inline-flex w-full items-center justify-center rounded-xl border bg-surface p-0.5 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-xl border bg-surface p-0.5 lg:w-auto"
             role="group"
             aria-label={t("adminProducts.viewTable")}
           >

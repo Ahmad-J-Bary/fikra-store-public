@@ -38,6 +38,7 @@ export const dict = {
   "common.remove": "إزالة",
   "common.undo": "تراجع",
   "common.viewAll": "عرض الكل",
+  "filters.category": "التصنيف",
   "common.viewStore": "زيارة المتجر",
   "common.goToAdmin": "لوحة المتجر",
   "common.signIn": "تسجيل الدخول",
@@ -556,7 +557,7 @@ export const dict = {
   "adminProducts.colFeatured": "مميز",
   "adminProducts.colUpdated": "آخر تحديث",
   "adminProducts.priceTier": "فئة السعر",
-  "adminProducts.statusAll": "كل المنتجات",
+  "adminProducts.statusAll": "كل الحالات",
   "adminProducts.categoryAll": "كل الأقسام",
   "adminProducts.availabilityAll": "كل الكميات",
   "adminProducts.tierAll": "لكل أنواع الزبائن",
@@ -958,10 +959,6 @@ export const dict = {
   "settings.whatsappPreview": "معاينة رابط المنتج على واتساب",
   "settings.ordering": "حالة الطلب",
   "settings.orderingHint": "إيقاف الطلب يمنع الشراء ويُبقي الكتالوج ظاهراً.",
-  "settings.maxQtyRetail": "الحد الأعلى للكمية — مفرق",
-  "settings.maxQtyHalf": "الحد الأعلى للكمية — نصف جملة",
-  "settings.maxQtyHint": "لا يمكن للزبون أن يضيف أكثر من هذه الكمية في السلة.",
-  "settings.maxQtyWholesale": "زبائن الجملة: بلا حد أقصى للكمية.",
 
   // ---------- social channels ----------
   "social.title": "تواصل معنا وتابعنا",

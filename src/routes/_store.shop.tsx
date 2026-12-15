@@ -222,17 +222,17 @@ function ShopPage() {
       <div
         role="group"
         aria-label={t("shop.filtersTitle")}
-        className="mt-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap"
+        className="mt-4 grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap"
       >
         <Select
-          value={cat || "all"}
+          value={cat}
           onValueChange={(value) => setCat(value === "all" ? "" : value)}
         >
           <SelectTrigger
-            className={cn(filterControl, "w-full sm:w-56")}
-            aria-label={t("common.category")}
+            className={cn(filterControl, "w-full lg:w-56")}
+            aria-label={t("filters.category")}
           >
-            <SelectValue />
+            <SelectValue placeholder={t("filters.category")} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("shop.allCategories")}</SelectItem>
@@ -244,12 +244,15 @@ function ShopPage() {
           </SelectContent>
         </Select>
 
-        <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
+        <Select
+          value={sort === "newest" ? "" : sort}
+          onValueChange={(value) => setSort(value as Sort)}
+        >
           <SelectTrigger
-            className={cn(filterControl, "w-full sm:w-52")}
+            className={cn(filterControl, "w-full lg:w-52")}
             aria-label={t("shop.sort")}
           >
-            <SelectValue />
+            <SelectValue placeholder={t("shop.sort")} />
           </SelectTrigger>
           <SelectContent>
             {SORT_OPTIONS.map((option) => (
@@ -261,16 +264,16 @@ function ShopPage() {
         </Select>
 
         <Select
-          value={availability ?? "all"}
+          value={availability ?? ""}
           onValueChange={(value) =>
             setAvailability(value === "all" ? null : (value as Availability))
           }
         >
           <SelectTrigger
-            className={cn(filterControl, "w-full sm:w-48")}
+            className={cn(filterControl, "w-full lg:w-48")}
             aria-label={t("shop.availability")}
           >
-            <SelectValue />
+            <SelectValue placeholder={t("shop.availability")} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("common.all")}</SelectItem>
@@ -295,13 +298,13 @@ function ShopPage() {
           <PopoverTrigger
             className={cn(
               filterControl,
-              "inline-flex w-full items-center justify-between gap-2 px-3 hover:bg-muted sm:w-auto",
+              "inline-flex w-full items-center justify-between gap-2 px-3 hover:bg-muted lg:w-auto",
               (min || max) && "border-ring",
             )}
             aria-label={t("shop.price")}
           >
-            <span className="flex min-w-0 items-center gap-2">
-              <span>{t("shop.price")}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+              <span className="shrink-0">{t("shop.price")}</span>
               {priceText && (
                 <span dir="ltr" className="truncate text-xs font-normal text-muted-foreground">
                   {priceText}
@@ -352,7 +355,7 @@ function ShopPage() {
           <button
             type="button"
             onClick={resetAll}
-            className="col-span-2 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-dashed bg-surface px-3 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground sm:col-span-1 sm:w-auto"
+            className="col-span-2 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-dashed bg-surface px-3 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground lg:col-span-1 lg:w-auto"
           >
             <X className="size-4" aria-hidden />
             {t("shop.clear")}

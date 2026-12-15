@@ -59,9 +59,12 @@ function ActivityPage() {
       toolbar={
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("activity.search")} />
-          <Select value={kind} onValueChange={(value) => setKind(value as Kind)}>
-            <SelectTrigger className="h-11 w-full rounded-xl border bg-surface sm:w-44" aria-label={t("activity.filterLabel")}>
-              <SelectValue />
+          <Select
+            value={kind === "all" ? "" : kind}
+            onValueChange={(value) => setKind(value as Kind)}
+          >
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48" aria-label={t("activity.filterLabel")}>
+              <SelectValue placeholder={t("activity.filterLabel")} />
             </SelectTrigger>
             <SelectContent>
               {kinds.map((item) => (

@@ -894,41 +894,6 @@ function SettingsPage() {
                   placeholder={t("store.pausedBody")}
                 />
               </Field>
-              <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
-                <Field
-                  label={t("settings.maxQtyRetail")}
-                  htmlFor="settings-max-qty-retail"
-                  hint={t("settings.maxQtyHint")}
-                >
-                  <Input
-                    id="settings-max-qty-retail"
-                    type="number"
-                    min={1}
-                    value={draft.retailMaxQty}
-                    onChange={(event) =>
-                      patch({ retailMaxQty: Math.max(1, Number(event.target.value) || 1) })
-                    }
-                    className="ltr-iso h-11"
-                  />
-                </Field>
-                <Field
-                  label={t("settings.maxQtyHalf")}
-                  htmlFor="settings-max-qty-half"
-                  hint={t("settings.maxQtyHint")}
-                >
-                  <Input
-                    id="settings-max-qty-half"
-                    type="number"
-                    min={1}
-                    value={draft.halfMaxQty}
-                    onChange={(event) =>
-                      patch({ halfMaxQty: Math.max(1, Number(event.target.value) || 1) })
-                    }
-                    className="ltr-iso h-11"
-                  />
-                </Field>
-              </div>
-              <p className="text-[11px] text-muted-foreground">{t("settings.maxQtyWholesale")}</p>
             </section>
           )}
 

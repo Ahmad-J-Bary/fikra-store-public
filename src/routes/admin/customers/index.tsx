@@ -70,10 +70,11 @@ function CustomersPage() {
             value={tier === "all" ? "" : tier}
             onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
           >
-            <SelectTrigger className="h-11 w-full rounded-xl border bg-surface sm:w-44" aria-label={t("customers.tier")}>
-              <SelectValue placeholder={t("customers.tierAll")} />
+            <SelectTrigger className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48" aria-label={t("customers.tier")}>
+              <SelectValue placeholder={t("customers.tier")} />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
               {PRICE_TIERS.map((value) => (
                 <SelectItem key={value} value={value}>
                   {tierLabel(t, value)}
