@@ -3,14 +3,12 @@
 use crate::adapters::http::auth::{
     create_session, current_admin, current_user, session_cookie,
 };
-use crate::domain::digits_only;
-use crate::domain::marketers::{normalize_code, valid_code, valid_pct};
+use crate::application::marketers as marketer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::marketers::{
-    DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe, NewMarketer,
+    DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe,
 };
-use crate::infrastructure::security::{hash_secret, verify_secret};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap};
@@ -90,72 +88,28 @@ async fn apply(
     State(state): State<AppState>,
     Json(body): Json<ApplyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let full_name = body.full_name.trim();
-    if full_name.is_empty() {
-        return Err(AppError::validation_error("Full name is required"));
-    }
-    let digits = digits_only(&body.phone);
-    if !(8..=15).contains(&digits.len()) {
-        return Err(AppError::validation_error("Phone number is not valid"));
-    }
-    if body.password.len() < 8 {
-        return Err(AppError::validation_error("Password must be at least 8 characters"));
-    }
     let pool = state.db()?;
-    let email = format!("{digits}@marketer.fikra.local");
-    if db::marketers::account_taken(pool, &email, &digits).await? {
-        return Err(AppError::validation_error(
-            "A marketer account already exists for this phone number",
-        ));
-    }
-    let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;
-    let password_hash = hash_secret(&body.password).map_err(AppError::Internal)?;
-    let id = Uuid::new_v4();
-    db::marketers::insert_marketer(
+    let (id, me) = marketer_use_cases::apply_marketer(
         pool,
-        &NewMarketer {
-            id,
-            email: &email,
-            password_hash: &password_hash,
-            full_name,
-            phone: body.phone.trim(),
-            instagram: body.instagram.trim(),
-            whatsapp: body.whatsapp.trim(),
-            note: body.note.trim(),
-        },
-        discount_pct,
-        commission_pct,
+        &body.full_name,
+        &body.phone,
+        &body.password,
+        &body.instagram,
+        &body.whatsapp,
+        &body.note,
     )
     .await?;
     let token = create_session(&state, id).await?;
-    let me = load_me_or_forbidden(&state, id).await?;
     Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
-}
-
-async fn load_me_or_forbidden(state: &AppState, id: Uuid) -> Result<MarketerMe, AppError> {
-    let pool = state.db()?;
-    db::marketers::load_me(pool, id)
-        .await?
-        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))
 }
 
 async fn login(
     State(state): State<AppState>,
     Json(body): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let digits = digits_only(&body.phone);
-    if digits.is_empty() || body.password.is_empty() {
-        return Err(AppError::Unauthorized("Wrong phone or password".into()));
-    }
     let pool = state.db()?;
-    let (id, hash) = db::marketers::find_marketer_login(pool, &digits)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("Wrong phone or password".into()))?;
-    if !verify_secret(&body.password, &hash) {
-        return Err(AppError::Unauthorized("Wrong phone or password".into()));
-    }
+    let (id, me) = marketer_use_cases::login_marketer(pool, &body.phone, &body.password).await?;
     let token = create_session(&state, id).await?;
-    let me = load_me_or_forbidden(&state, id).await?;
     Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
 }
 
@@ -167,18 +121,19 @@ async fn me(
     if user.role != "marketer" {
         return Err(AppError::Forbidden("Marketer account required".into()));
     }
-    Ok(Json(load_me_or_forbidden(&state, user.id).await?))
+    let pool = state.db()?;
+    let me = db::marketers::load_me(pool, user.id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))?;
+    Ok(Json(me))
 }
 
 async fn code_info(
     State(state): State<AppState>,
     Path(code): Path<String>,
 ) -> Result<Json<db::marketers::CodeInfo>, AppError> {
-    let code = normalize_code(&code);
     let pool = state.db()?;
-    let info = db::marketers::code_info(pool, &code)
-        .await?
-        .ok_or_else(|| AppError::coupon("Invalid discount code"))?;
+    let info = marketer_use_cases::code_info(pool, &code).await?;
     Ok(Json(info))
 }
 
@@ -188,7 +143,7 @@ async fn list_marketers(
 ) -> Result<Json<Vec<MarketerAdminRow>>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    Ok(Json(db::marketers::list_marketers(pool).await?))
+    Ok(Json(marketer_use_cases::list_marketers(pool).await?))
 }
 
 async fn marketer_detail(
@@ -199,10 +154,8 @@ async fn marketer_detail(
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
     let pool = state.db()?;
-    db::marketers::marketer_detail(pool, id)
-        .await?
-        .map(Json)
-        .ok_or_else(|| AppError::not_found("Marketer not found"))
+    let detail = marketer_use_cases::marketer_detail(pool, id).await?;
+    Ok(Json(detail))
 }
 
 async fn get_defaults(
@@ -211,11 +164,7 @@ async fn get_defaults(
 ) -> Result<Json<DefaultsDto>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;
-    Ok(Json(DefaultsDto {
-        customer_discount_pct: discount_pct,
-        commission_pct,
-    }))
+    Ok(Json(marketer_use_cases::get_defaults(pool).await?))
 }
 
 async fn save_defaults(
@@ -224,10 +173,8 @@ async fn save_defaults(
     Json(body): Json<DefaultsInput>,
 ) -> Result<Json<DefaultsDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let discount = valid_pct(body.customer_discount_pct, "Customer discount")?;
-    let commission = valid_pct(body.commission_pct, "Commission")?;
     let pool = state.db()?;
-    Ok(Json(db::marketers::save_defaults(pool, discount, commission).await?))
+    Ok(Json(marketer_use_cases::save_defaults(pool, body.customer_discount_pct, body.commission_pct).await?))
 }
 
 async fn approve(
@@ -238,20 +185,8 @@ async fn approve(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let code = valid_code(&body.code)?;
-    let discount = valid_pct(body.customer_discount_pct, "Customer discount")?;
-    if discount <= 0.0 {
-        return Err(AppError::validation_error("Customer discount must be more than 0"));
-    }
-    let commission = valid_pct(body.commission_pct, "Commission")?;
     let pool = state.db()?;
-    if !db::marketers::ensure_marketer(pool, id).await? {
-        return Err(AppError::not_found("Marketer not found"));
-    }
-    if db::marketers::code_taken(pool, &code, id).await? {
-        return Err(AppError::validation_error("This code is already used by another marketer"));
-    }
-    db::marketers::approve(pool, id, &code, discount, commission).await?;
+    marketer_use_cases::approve(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -263,9 +198,7 @@ async fn reject(
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
     let pool = state.db()?;
-    if !db::marketers::reject(pool, id).await? {
-        return Err(AppError::not_found("Marketer not found"));
-    }
+    marketer_use_cases::reject(pool, id).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -276,14 +209,9 @@ async fn set_status(
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
-    if body.status != "active" && body.status != "suspended" {
-        return Err(AppError::validation_error("Unknown marketer status"));
-    }
     let id = parse_id(&id)?;
     let pool = state.db()?;
-    if !db::marketers::set_status(pool, id, &body.status).await? {
-        return Err(AppError::not_found("Marketer not found"));
-    }
+    marketer_use_cases::set_status(pool, id, &body.status).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -295,20 +223,8 @@ async fn update_marketer(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let code = valid_code(&body.code)?;
-    let discount = valid_pct(body.customer_discount_pct, "Customer discount")?;
-    if discount <= 0.0 {
-        return Err(AppError::validation_error("Customer discount must be more than 0"));
-    }
-    let commission = valid_pct(body.commission_pct, "Commission")?;
     let pool = state.db()?;
-    if !db::marketers::ensure_marketer(pool, id).await? {
-        return Err(AppError::not_found("Marketer not found"));
-    }
-    if db::marketers::code_taken(pool, &code, id).await? {
-        return Err(AppError::validation_error("This code is already used by another marketer"));
-    }
-    db::marketers::update_rates(pool, id, &code, discount, commission).await?;
+    marketer_use_cases::update_marketer(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -320,13 +236,7 @@ async fn pay_commissions(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    if body.orders.is_empty() {
-        return Err(AppError::validation_error("No orders selected"));
-    }
     let pool = state.db()?;
-    if !db::marketers::ensure_marketer(pool, id).await? {
-        return Err(AppError::not_found("Marketer not found"));
-    }
-    let updated = db::marketers::pay_commissions(pool, id, &body.orders).await?;
+    let updated = marketer_use_cases::pay_commissions(pool, id, &body.orders).await?;
     Ok(Json(json!({ "success": true, "updated": updated })))
 }

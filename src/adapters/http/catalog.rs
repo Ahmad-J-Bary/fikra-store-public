@@ -1,11 +1,10 @@
 //! Products and categories. The SQL lives in infrastructure::db::catalog.
 
 use crate::adapters::http::auth::{current_admin, optional_user};
+use crate::application::catalog as catalog_use_cases;
 use crate::domain::catalog::Localized;
 use crate::errors::AppError;
-use crate::infrastructure::db;
 use crate::infrastructure::db::catalog::{CategoryInput, CategoryRow, ProductInput, ProductRow};
-use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
@@ -143,35 +142,6 @@ pub struct CategoryQuery {
     pub include_hidden: Option<bool>,
 }
 
-fn known_tier(tier: Option<&str>) -> String {
-    match tier.unwrap_or("retail") {
-        "half" => "half".to_string(),
-        "wholesale" => "wholesale".to_string(),
-        _ => "retail".to_string(),
-    }
-}
-
-/// The customer type this request is filtered by. `None` means no filter (admin).
-async fn requested_tier(
-    state: &AppState,
-    user: Option<&UserRow>,
-    phone: Option<&str>,
-    tier: Option<&str>,
-) -> Result<Option<String>, AppError> {
-    match user {
-        Some(row) if row.role == "admin" => Ok(None),
-        Some(row) => Ok(Some(row.price_tier.clone())),
-        None => match phone.map(str::trim).filter(|value| !value.is_empty()) {
-            // The server decides, so a visitor cannot pick a cheaper type for themselves.
-            Some(phone) => {
-                let pool = state.db()?;
-                Ok(Some(db::customers::tier_for_phone(pool, phone).await?))
-            }
-            None => Ok(Some(known_tier(tier))),
-        },
-    }
-}
-
 #[derive(Deserialize)]
 pub struct SaveProductRequest {
     pub name_ar: String,
@@ -271,10 +241,10 @@ async fn list_products(
 ) -> Result<Json<Vec<ProductDto>>, AppError> {
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
-    let tier = requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
     // The admin panel needs the draft rows; the storefront sees active rows only.
     let all_rows = query.include_drafts.unwrap_or(false) || user.as_ref().is_some_and(|u| u.role == "admin");
-    let rows = db::catalog::list_products(
+    let rows = catalog_use_cases::list_products(
         pool,
         all_rows,
         query.category.as_deref(),
@@ -294,8 +264,8 @@ async fn get_product(
 ) -> Result<Json<ProductDto>, AppError> {
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
-    let tier = requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
-    let row = db::catalog::get_product(pool, &id_or_slug, tier.as_deref())
+    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref())
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::from(row)))
@@ -314,9 +284,9 @@ async fn list_categories(
     let tier = if show_all {
         None
     } else {
-        requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?
+        catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?
     };
-    let rows = db::catalog::list_categories(pool, tier.as_deref()).await?;
+    let rows = catalog_use_cases::list_categories(pool, tier.as_deref()).await?;
     Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
 }
 
@@ -326,7 +296,7 @@ async fn list_all_categories(
 ) -> Result<Json<Vec<CategoryDto>>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    let rows = db::catalog::list_categories(pool, None).await?;
+    let rows = catalog_use_cases::list_categories(pool, None).await?;
     Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
 }
 
@@ -338,7 +308,7 @@ async fn delete_category(
 ) -> Result<Json<CategoryDto>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    let row = db::catalog::delete_category(pool, &slug)
+    let row = catalog_use_cases::delete_category(pool, &slug)
         .await?
         .ok_or_else(|| AppError::not_found("Category not found"))?;
     Ok(Json(CategoryDto::from(row)))
@@ -359,10 +329,10 @@ async fn save_category(
     }
     let pool = state.db()?;
     let image = body.image.unwrap_or_default();
-    let row = db::catalog::upsert_category(
+    let row = catalog_use_cases::upsert_category(
         pool,
         &slug,
-        &CategoryInput {
+        CategoryInput {
             name_ar: &body.name_ar,
             name_en: &body.name_en,
             order: body.order.unwrap_or(0),
@@ -441,7 +411,7 @@ async fn create_product(
     current_admin(&state, &headers).await?;
     check_product(&body)?;
     let pool = state.db()?;
-    let row = db::catalog::create_product(pool, &product_input(&body)).await?;
+    let row = catalog_use_cases::create_product(pool, product_input(&body)).await?;
     Ok(Json(ProductDto::from(row)))
 }
 
@@ -455,7 +425,7 @@ async fn update_product(
     check_product(&body)?;
     let pool = state.db()?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
-    let row = db::catalog::update_product(pool, id, &product_input(&body))
+    let row = catalog_use_cases::update_product(pool, id, product_input(&body))
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::from(row)))
@@ -469,7 +439,7 @@ async fn delete_product(
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
-    let row = db::catalog::delete_product(pool, id)
+    let row = catalog_use_cases::delete_product(pool, id)
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::from(row)))
