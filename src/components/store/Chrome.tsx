@@ -75,9 +75,6 @@ export function Logo({ compact }: { compact?: boolean }) {
           <span className="block max-w-24 truncate text-base font-black tracking-tight sm:max-w-32 lg:max-w-none">
             {app.settings.storeName}
           </span>
-          <span className="ltr-iso block text-[9px] font-extrabold tracking-[0.2em] text-muted-foreground">
-            FIKRA STORE
-          </span>
         </span>
       )}
     </Link>
@@ -696,7 +693,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-current/15 px-4 py-4 text-center text-xs opacity-70">
-        © {year} {app.settings.storeName} — <span className="ltr-iso">FIKRA STORE</span>
+        © {year} {app.settings.storeName}
       </div>
     </footer>
   );

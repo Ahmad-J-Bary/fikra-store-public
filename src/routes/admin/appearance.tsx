@@ -12,122 +12,12 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { ProductCard } from "@/components/store/ProductCard";
 import { BrandMark } from "@/components/store/Chrome";
 
+import { Group, DraftPreview, colorKeys, paletteKeys } from "@/components/admin/appearance-preview";
+import { themePreset } from "@/lib/app-types";
 export const Route = createFileRoute("/admin/appearance")({
   head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
   component: AppearancePage,
-});
-
-const colorKeys = ["primary", "secondary", "accent", "background", "text"] as const;
-const paletteKeys: Record<PaletteName, string> = {
-  signature: "appearance.paletteSignature",
-  warm: "appearance.paletteWarm",
-  forest: "appearance.paletteForest",
-};
-
-function Group({
-  title,
-  children,
-  hint,
-}: {
-  title: string;
-  children: React.ReactNode;
-  hint?: string;
-}) {
-  return (
-    <details open className="group rounded-2xl border bg-card">
-      <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-sm font-black">
-        {title}
-        <span className="text-[10px] font-bold text-muted-foreground group-open:hidden">+</span>
-        <span className="hidden text-[10px] font-bold text-muted-foreground group-open:inline">
-          −
-        </span>
-      </summary>
-      <div className="grid gap-2 px-3 pb-3">
-        {hint && <p className="px-1 text-[11px] text-muted-foreground">{hint}</p>}
-        {children}
-      </div>
-    </details>
-  );
-}
-
-function DraftPreview({
-  theme,
-  page,
-  device,
-}: {
-  theme: Theme;
-  page: "home" | "shop" | "product" | "cart" | "checkout";
-  device: "mobile" | "tablet" | "desktop";
-}) {
-  const app = useApp();
-  const { t } = app;
-  const products = app.activeProducts.slice(0, 2);
-  const width = device === "mobile" ? 360 : device === "tablet" ? 720 : 1000;
-  const style = storeThemeStyle(theme) as CSSProperties;
-
-  return (
-    <div
-      data-mode={theme.mode}
-      style={style}
-      className="mx-auto overflow-hidden rounded-2xl border bg-background text-foreground shadow-card"
-      aria-label={t("appearance.preview")}
-    >
-      <div style={{ maxWidth: width }} className="mx-auto">
-        <div className="flex items-center gap-2 border-b bg-surface px-3 py-2">
-          <BrandMark className="size-8" />
-          <span className="text-xs font-black">{t("app.name")}</span>
-          <span className="ms-auto flex gap-1 overflow-hidden">
-            {app.categories.slice(0, 4).map((category) => (
-              <span
-                key={category.slug}
-                className="truncate rounded-full bg-secondary px-2 py-1 text-[9px] font-bold"
-              >
-                {category.name[app.lang]}
-              </span>
-            ))}
-          </span>
-        </div>
-
-        <div className="p-3">
-          <p className="mb-2 text-[10px] font-bold text-muted-foreground">
-            {t(
-              page === "home"
-                ? "appearance.pageHome"
-                : page === "shop"
-                  ? "appearance.pageShop"
-                  : page === "product"
-                    ? "appearance.pageProduct"
-                    : page === "cart"
-                      ? "appearance.pageCart"
-                      : "appearance.pageCheckout",
-            )}
-          </p>
-
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between rounded-xl border bg-card p-3">
-              <div>
-                <p className="text-[13px] font-black">{t("home.hero1Title").split("\n")[0]}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">{t("home.hero1Body")}</p>
-              </div>
-              <span className="inline-block rounded-lg bg-primary px-3 py-1.5 text-[10px] font-bold text-primary-foreground">
-                {t("home.shopNow")}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {products.map((product) => (
-                <div key={product.id} className="pointer-events-none">
-                  <ProductCard product={product} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function AppearanceContent() {
+});export function AppearanceContent() {
   const app = useApp();
   const { t } = app;
   const [draft, setDraft] = useState<Theme>(app.theme);
@@ -146,6 +36,46 @@ export function AppearanceContent() {
     <>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <div className="grid content-start gap-2">
+          <Group title={t("appearance.preset")} hint={t("appearance.presetHint")}>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { key: "default", label: t("appearance.presetDefault") },
+                  { key: "dark", label: t("appearance.presetDark") },
+                  { key: "square", label: t("appearance.presetSquare") },
+                ] as const
+              ).map((item) => {
+                const active = themePreset(draft) === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() =>
+                      item.key === "dark"
+                        ? patch({
+                            mode: "dark",
+                            shape: "rounded",
+                            colors: paletteColors(draft.palette, "dark"),
+                          })
+                        : item.key === "square"
+                          ? patch({ shape: "square" })
+                          : patch({
+                              mode: "light",
+                              shape: "rounded",
+                              colors: paletteColors(draft.palette, "light"),
+                            })
+                    }
+                    aria-pressed={active}
+                    className="min-h-10 rounded-xl border text-[11px] font-bold data-[active=true]:border-primary data-[active=true]:bg-accent/30"
+                    data-active={active}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Group>
+
           <Group title={t("appearance.palette")} hint={t("appearance.paletteHint")}>
             <div className="grid grid-cols-3 gap-2">
               {PALETTE_KEYS.map((key) => {
@@ -214,7 +144,17 @@ export function AppearanceContent() {
                     type="color"
                     value={draft.colors[key]}
                     onChange={(event) => patchColors({ [key]: event.target.value })}
-                    aria-label={key}
+                    aria-label={
+                      key === "primary"
+                        ? t("appearance.primary")
+                        : key === "secondary"
+                          ? t("appearance.secondary")
+                          : key === "accent"
+                            ? t("appearance.accent")
+                            : key === "background"
+                              ? t("appearance.background")
+                              : t("appearance.text")
+                    }
                     className="size-8 cursor-pointer rounded border bg-transparent"
                   />
                 </span>
@@ -292,7 +232,7 @@ export function AppearanceContent() {
                   type="button"
                   onClick={() => setDevice(key)}
                   aria-pressed={device === key}
-                  aria-label={key}
+                  aria-label={key === "mobile" ? "هاتف" : key === "tablet" ? "لوحي" : "سطح المكتب"}
                   className="grid size-8 place-items-center rounded data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                   data-active={device === key}
                 >

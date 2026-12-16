@@ -80,7 +80,7 @@ function AboutPage() {
       </section>
 
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        {app.settings.storeName} — <span className="ltr-iso">FIKRA STORE</span>
+        {app.settings.storeName}
       </p>
     </div>
   );

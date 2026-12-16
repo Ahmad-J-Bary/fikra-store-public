@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
+import { otpErrorMessage } from "@/lib/otp-errors";
 import { cn } from "@/lib/utils";
 import { EmptyState, Field } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -36,30 +38,41 @@ function LoginPage() {
     void navigate({ to: redirect || "/account" });
   };
 
-  const sendCode = () => {
+  const sendCode = async () => {
     if (!/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ""))) {
       setError(t("checkout.phoneInvalid"));
       return;
     }
     setError(null);
-    setCode("");
-    setStep(2);
+    setBusy(true);
+    try {
+      await api.requestOtp(phone);
+      setCode("");
+      setStep(2);
+      toast.success(`${t("auth.otpSent")} ${phone}`);
+    } catch (err) {
+      setError(otpErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const verify = () => {
-    if (code !== "123456") {
-      setError(t("auth.otpTitle"));
+  const verify = async () => {
+    if (code.trim().length !== 6) {
+      setError(t("auth.wrongCode"));
       return;
     }
     setBusy(true);
-    app.signInCustomer({ name: name.trim() || "عميل", phone });
-    setBusy(false);
-    afterLogin();
-  };
-
-  const useDemo = () => {
-    app.signInCustomer({ name: "عميل تجريبي", phone: "+963 900 000 000" });
-    afterLogin();
+    setError(null);
+    try {
+      const result = await api.verifyOtp(phone, code.trim());
+      app.signInCustomer({ name: name.trim() || result.user.fullName || "عميل", phone });
+      afterLogin();
+    } catch (err) {
+      setError(otpErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (app.role === "customer" && app.customer) {
@@ -135,16 +148,9 @@ function LoginPage() {
                 autoComplete="tel"
               />
             </Field>
-            <Button onClick={sendCode} className="h-11 rounded-xl font-extrabold">
-              {t("auth.sendCode")}
+            <Button onClick={sendCode} disabled={busy} className="h-11 rounded-xl font-extrabold">
+              {busy ? t("auth.sending") : t("auth.sendCode")}
             </Button>
-            <button
-              type="button"
-              onClick={useDemo}
-              className="min-h-11 rounded-xl border bg-surface text-sm font-bold hover:bg-muted"
-            >
-              {t("auth.useDemoCustomer")}
-            </button>
           </div>
         ) : (
           <div className="grid gap-3">
@@ -191,10 +197,8 @@ function LoginPage() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setCode("");
-                setError(null);
-              }}
+              onClick={() => void sendCode()}
+              disabled={busy}
               className="min-h-9 text-xs font-bold text-muted-foreground underline-offset-4 hover:underline"
             >
               {t("auth.resend")}

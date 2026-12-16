@@ -1,17 +1,6 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { StoreTheme } from "@/components/theme/StoreTheme";
-import { StoreChrome } from "@/components/store/Chrome";
+import { createFileRoute } from "@tanstack/react-router";
+import { StoreLayout } from "@/components/templates/StoreLayout";
 
 export const Route = createFileRoute("/_store")({
   component: StoreLayout,
 });
-
-function StoreLayout() {
-  return (
-    <StoreTheme>
-      <StoreChrome>
-        <Outlet />
-      </StoreChrome>
-    </StoreTheme>
-  );
-}

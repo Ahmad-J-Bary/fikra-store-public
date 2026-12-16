@@ -5,6 +5,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./styles/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -69,15 +70,13 @@
   --font-sans: var(--font-store), "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
   --font-display: var(--font-display-store), var(--font-store), sans-serif;
 
-  --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-rise: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
-  --animate-fab: fab-float 3.2s ease-in-out infinite;
 }
 
 /* ---------- Storefront tokens (overridden at runtime by the Appearance studio) ---------- */
 :root {
-  --radius: 1rem;
+  --radius: 0.75rem;
   --bw: 1px;
   --blur: 14px;
   --dur-fast: 120ms;
@@ -165,73 +164,6 @@
   --radius: 1.75rem;
 }
 
-/* ---------- Style presets ---------- */
-[data-preset="flat"] {
-  --shadow-1: none;
-  --shadow-2: 0 1px 0 var(--border);
-  --shadow-3: 0 6px 18px rgba(0, 0, 0, 0.08);
-}
-[data-preset="flat"] .surface {
-  box-shadow: none;
-}
-
-[data-preset="neumorphism"] {
-  --surface-muted: #eceee7;
-  --shadow-1: 6px 6px 14px rgba(24, 35, 30, 0.09), -6px -6px 14px rgba(255, 255, 255, 0.85);
-  --shadow-2: 10px 10px 26px rgba(24, 35, 30, 0.14), -8px -8px 22px rgba(255, 255, 255, 0.9);
-  --shadow-3: 16px 16px 40px rgba(24, 35, 30, 0.2), -10px -10px 30px rgba(255, 255, 255, 0.9);
-  --border: rgba(24, 35, 30, 0.06);
-}
-[data-preset="neumorphism"] .surface {
-  border-color: transparent;
-  background: var(--surface);
-}
-
-[data-preset="glassmorphism"] {
-  --surface: rgba(255, 255, 255, 0.62);
-  --surface-raised: rgba(255, 255, 255, 0.78);
-  --border: rgba(255, 255, 255, 0.55);
-  --shadow-1: 0 8px 30px rgba(20, 40, 32, 0.1);
-  --shadow-2: 0 20px 50px rgba(20, 40, 32, 0.16);
-}
-[data-preset="glassmorphism"] .surface {
-  backdrop-filter: blur(var(--blur)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
-}
-
-[data-preset="liquid-glass"] {
-  --surface: rgba(255, 255, 255, 0.5);
-  --surface-raised: rgba(255, 255, 255, 0.72);
-  --border: rgba(255, 255, 255, 0.65);
-  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 34px rgba(18, 38, 30, 0.14);
-  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 26px 60px rgba(18, 38, 30, 0.2);
-}
-[data-preset="liquid-glass"] .surface {
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  position: relative;
-  overflow: hidden;
-}
-[data-preset="liquid-glass"] .surface::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.55), transparent 42%);
-}
-
-[data-preset="y2k"] {
-  --bw: 2px;
-  --surface: #ffffff;
-  --background: #f5f0ff;
-  --border: #1b1033;
-  --shadow-1: 4px 4px 0 var(--border);
-  --shadow-2: 8px 8px 0 var(--border);
-  --shadow-3: 12px 12px 0 var(--border);
-}
-[data-preset="y2k"] .surface {
-  border-width: var(--bw);
-}
 
 /* ---------- Motion levels ---------- */
 [data-anim="none"] *,
@@ -255,24 +187,6 @@
   animation: fade 0.4s var(--ease) both;
 }
 
-@keyframes fab-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-7px) rotate(-4deg);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
 @keyframes rise {
   from {
     opacity: 0;
@@ -386,14 +300,7 @@
 }
 
 @utility skeleton {
-  background-image: linear-gradient(
-    90deg,
-    var(--color-muted) 0%,
-    color-mix(in srgb, var(--color-muted) 55%, var(--color-card)) 50%,
-    var(--color-muted) 100%
-  );
-  background-size: 200% 100%;
-  animation: var(--animate-shimmer);
+  background-color: var(--color-muted);
 }
 
 @utility no-scrollbar {

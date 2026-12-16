@@ -1,0 +1,145 @@
+import type { PriceTier } from "@/lib/mock";
+import { authApi } from "@/features/auth/api";
+import { DEFAULT_THEME, maxQtyForTier } from "@/lib/app-types";
+import { paletteColors, type Mode } from "@/lib/palettes";
+import { uid } from "./persistence";
+import type { AppContextValue } from "./app-context";
+import type { PersistedState } from "./model";
+
+export function useStorefrontActions({
+  state: _state,
+  setState,
+  patch,
+  customerTier,
+}: {
+  state: PersistedState;
+  setState: React.Dispatch<React.SetStateAction<PersistedState>>;
+  patch: (next: Partial<PersistedState>) => void;
+  customerTier: PriceTier;
+}): Pick<AppContextValue, "setRole" | "setCurrency" | "setStoreStatus" | "setTwoStep" | "setTheme" | "setThemeColors" | "toggleMode" | "resetTheme" | "saveSettings" | "signInCustomer" | "signOut" | "signInAdmin" | "addToCart" | "setQty" | "removeLine" | "clearCart" | "setCartNote" | "toggleFavorite" | "addAddress" | "updateAddress" | "removeAddress" | "setDefaultAddress" | "setPayment" | "setInternalNotes"> {
+  void _state;
+  return {
+      setRole: (role) => setState((prev) => ({ ...prev, role })),
+      setCurrency: (currency) => patch({ currency }),
+      setStoreStatus: (storeStatus) => patch({ storeStatus }),
+      setTwoStep: (twoStep) => patch({ twoStep }),
+      setTheme: (themePatch) =>
+        setState((prev) => ({ ...prev, theme: { ...prev.theme, ...themePatch } })),
+      setThemeColors: (colorsPatch) =>
+        setState((prev) => ({
+          ...prev,
+          theme: { ...prev.theme, colors: { ...prev.theme.colors, ...colorsPatch } },
+        })),
+      toggleMode: () =>
+        setState((prev) => {
+          const mode: Mode = prev.theme.mode === "dark" ? "light" : "dark";
+          return {
+            ...prev,
+            theme: {
+              ...prev.theme,
+              mode,
+              colors: paletteColors(prev.theme.palette ?? "signature", mode),
+            },
+          };
+        }),
+      resetTheme: () => patch({ theme: DEFAULT_THEME }),
+      saveSettings: (settingsPatch) =>
+        setState((prev) => ({ ...prev, settings: { ...prev.settings, ...settingsPatch } })),
+      signInCustomer: ({ name, phone }) =>
+        setState((prev) => ({
+          ...prev,
+          role: "customer",
+          customer: { name, phone },
+          addresses: prev.addresses,
+        })),
+      signOut: () => {
+        void authApi.logout().catch(() => {
+          /* offline: clear the local session anyway */
+        });
+        setState((prev) => ({ ...prev, role: "guest", customer: null }));
+      },
+      signInAdmin: () => setState((prev) => ({ ...prev, role: "admin" })),
+      addToCart: (productId, qty = 1) =>
+        setState((prev) => {
+          const cap = maxQtyForTier(prev.settings, customerTier);
+          const existing = prev.cart.find((l) => l.productId === productId);
+          return {
+            ...prev,
+            cart: existing
+              ? prev.cart.map((l) =>
+                  l.productId === productId
+                    ? { ...l, qty: Math.max(1, Math.min(cap, l.qty + qty)) }
+                    : l,
+                )
+              : [...prev.cart, { productId, qty: Math.max(1, Math.min(cap, qty)) }],
+          };
+        }),
+      setQty: (productId, qty) =>
+        setState((prev) => {
+          const cap = maxQtyForTier(prev.settings, customerTier);
+          return {
+            ...prev,
+            cart: prev.cart.map((l) =>
+              l.productId === productId ? { ...l, qty: Math.max(1, Math.min(cap, qty)) } : l,
+            ),
+          };
+        }),
+      removeLine: (productId) => {
+        setState((prev) => {
+          const cart = prev.cart.filter((l) => l.productId !== productId);
+          if (cart.length === prev.cart.length) return prev;
+          return { ...prev, cart, coupon: cart.length === 0 ? null : prev.coupon };
+        });
+      },
+      clearCart: () => patch({ cart: [], coupon: null }),
+      setCartNote: (cartNote) => patch({ cartNote }),
+      toggleFavorite: (productId) =>
+        setState((prev) => ({
+          ...prev,
+          favorites: prev.favorites.includes(productId)
+            ? prev.favorites.filter((id) => id !== productId)
+            : [...prev.favorites, productId],
+        })),
+      addAddress: (address) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: [...prev.addresses, { ...address, id: uid("addr") }],
+        })),
+      updateAddress: (address) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: prev.addresses.map((a) => (a.id === address.id ? address : a)),
+        })),
+      removeAddress: (id) =>
+        setState((prev) => ({ ...prev, addresses: prev.addresses.filter((a) => a.id !== id) })),
+      setDefaultAddress: (id) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: [
+            ...prev.addresses.filter((a) => a.id === id),
+            ...prev.addresses.filter((a) => a.id !== id),
+          ],
+        })),
+      setPayment: (no, status, currency) => {
+        const now = new Date().toISOString();
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) =>
+            o.no === no
+              ? {
+                  ...o,
+                  paymentStatus: status,
+                  paymentCurrency: currency ?? o.paymentCurrency,
+                  paidAt: status === "paid" ? now : o.paidAt,
+                }
+              : o,
+          ),
+        }));
+      },
+      setInternalNotes: (no, internalNotes) =>
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) => (o.no === no ? { ...o, internalNotes } : o)),
+        })),
+  };
+}

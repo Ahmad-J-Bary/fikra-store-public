@@ -5,7 +5,6 @@ export type Currency = "SYP" | "USD";
 
 const SYP_LABEL: Record<Lang, string> = {
   ar: "ل.س",
-  en: "SYP",
 };
 
 /** Convert from the base USD price used by the demo catalog into a display currency. */

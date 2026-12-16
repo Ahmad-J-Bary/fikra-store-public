@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useApp } from "@/lib/app-state";
 import { storeThemeStyle } from "@/lib/palettes";
+import { themePreset } from "@/lib/app-types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,6 +15,7 @@ export function StoreTheme({ children }: { children: ReactNode }) {
   const background = tokens["--background"] ?? "";
   const foreground = tokens["--foreground"] ?? "";
   const mode = theme.mode;
+  const preset = themePreset(theme);
 
   // Put the tokens on the root element too: menus, dialogs and pickers open in
   // portals outside this wrapper and must get the same light/dark tokens.
@@ -28,8 +30,10 @@ export function StoreTheme({ children }: { children: ReactNode }) {
     const previousVars = entries.map(([key]) => root.style.getPropertyValue(key));
     const hadDark = root.classList.contains("dark");
     const previousMode = root.dataset["mode"];
+    const previousPreset = root.dataset["preset"];
     for (const [key, value] of entries) root.style.setProperty(key, value);
     root.dataset["mode"] = mode;
+    root.dataset["preset"] = preset;
     root.classList.toggle("dark", mode === "dark");
     root.style.backgroundColor = background;
     body.style.backgroundColor = background;
@@ -43,17 +47,20 @@ export function StoreTheme({ children }: { children: ReactNode }) {
       root.classList.toggle("dark", hadDark);
       if (previousMode === undefined) delete root.dataset["mode"];
       else root.dataset["mode"] = previousMode;
+      if (previousPreset === undefined) delete root.dataset["preset"];
+      else root.dataset["preset"] = previousPreset;
       root.style.backgroundColor = previousRoot;
       body.style.backgroundColor = previousBody;
       body.style.color = previousColor;
     };
-  }, [styleKey, mode, background, foreground]);
+  }, [styleKey, mode, preset, background, foreground]);
 
   return (
     <div
       data-store-theme
       data-palette={theme.palette}
       data-mode={theme.mode}
+      data-preset={preset}
       style={style}
       className={cn("min-h-screen bg-background text-foreground", theme.mode === "dark" && "dark")}
     >

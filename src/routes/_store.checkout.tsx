@@ -3,7 +3,8 @@ import { Check, ChevronLeft, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
-import { ApiError, ITEM_UNAVAILABLE } from "@/lib/api";
+import { otpErrorMessage } from "@/lib/otp-errors";
+import { api, ApiError, ITEM_UNAVAILABLE } from "@/lib/api";
 import { finalUsd } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 import { EmptyState, Field, Skeleton } from "@/components/kit";
@@ -39,6 +40,9 @@ function CheckoutPage() {
   const [note, setNote] = useState(app.cartNote);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
 
   const blocked = app.cartDetails.length === 0 || !app.canOrder || app.cartHasSoldOut;
   const total = app.cartGrandTotalUsd;
@@ -79,6 +83,43 @@ function CheckoutPage() {
     if (!address.trim()) next.address = t("checkout.requiredField");
     setErrors(next);
     return Object.keys(next).length === 0;
+  };
+
+  const sendOtp = async () => {
+    if (!/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ""))) {
+      setErrors((prev) => ({ ...prev, phone: t("checkout.phoneInvalid") }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, phone: undefined, otp: undefined }));
+    setSending(true);
+    try {
+      await api.requestOtp(phone);
+      setCodeSent(true);
+      setCode("");
+      toast.success(`${t("auth.otpSent")} ${phone}`);
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, phone: otpErrorMessage(error, t) }));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    if (code.trim().length !== 6) {
+      setErrors((prev) => ({ ...prev, otp: t("auth.wrongCode") }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, otp: undefined }));
+    setOtpBusy(true);
+    try {
+      const result = await api.verifyOtp(phone, code.trim());
+      app.signInCustomer({ name: name.trim() || result.user.fullName || "عميل", phone });
+      setStep(2);
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, otp: otpErrorMessage(error, t) }));
+    } finally {
+      setOtpBusy(false);
+    }
   };
 
   const steps = [
@@ -162,55 +203,62 @@ function CheckoutPage() {
                   autoComplete="tel"
                 />
               </Field>
-              <div className="grid gap-1.5">
-                <span className="text-sm font-bold">{t("auth.otpTitle")}</span>
-                <InputOTP
-                  maxLength={6}
-                  value={code}
-                  onChange={setCode}
-                  containerClassName="justify-start"
-                  aria-label={t("auth.otpTitle")}
-                >
-                  <InputOTPGroup className="ltr-iso">
-                    {[0, 1, 2, 3, 4, 5].map((index) => (
-                      <InputOTPSlot
-                        key={index}
-                        index={index}
-                        className="size-11 rounded-lg border-y border-s first:border-s"
-                      />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
-                <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
-                {errors.otp && (
-                  <p role="alert" className="text-xs font-bold text-danger">
-                    {errors.otp}
-                  </p>
-                )}
-              </div>
+              {codeSent && (
+                <div className="grid gap-1.5">
+                  <span className="text-sm font-bold">{t("auth.otpTitle")}</span>
+                  <InputOTP
+                    maxLength={6}
+                    value={code}
+                    onChange={setCode}
+                    containerClassName="justify-start"
+                    aria-label={t("auth.otpTitle")}
+                  >
+                    <InputOTPGroup className="ltr-iso">
+                      {[0, 1, 2, 3, 4, 5].map((index) => (
+                        <InputOTPSlot
+                          key={index}
+                          index={index}
+                          className="size-11 rounded-lg border-y border-s first:border-s"
+                        />
+                      ))}
+                    </InputOTPGroup>
+                  </InputOTP>
+                  <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
+                  {errors.otp && (
+                    <p role="alert" className="text-xs font-bold text-danger">
+                      {errors.otp}
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={() => {
-                    if (!/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ""))) {
-                      setErrors((prev) => ({ ...prev, phone: t("checkout.phoneInvalid") }));
-                      return;
-                    }
-                    setErrors((prev) => ({ ...prev, otp: undefined, phone: undefined }));
-                    app.signInCustomer({ name: name.trim() || "عميل", phone });
-                    setStep(2);
-                  }}
-                  className="h-11 rounded-xl px-4 font-extrabold"
-                >
-                  <Check className="size-4" aria-hidden />
-                  {t("auth.verify")}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="min-h-11 px-3 text-sm font-bold text-primary underline-offset-4 hover:underline"
-                >
-                  متابعة بدون تحقق
-                </button>
+                {!codeSent ? (
+                  <Button
+                    onClick={() => void sendOtp()}
+                    disabled={sending}
+                    className="h-11 rounded-xl px-4 font-extrabold"
+                  >
+                    {sending ? t("auth.sending") : t("auth.sendCode")}
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      onClick={() => void verifyOtp()}
+                      disabled={otpBusy}
+                      className="h-11 rounded-xl px-4 font-extrabold"
+                    >
+                      {otpBusy ? t("auth.sending") : t("auth.verify")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => void sendOtp()}
+                      disabled={sending}
+                      className="h-11 rounded-xl px-4 font-bold"
+                    >
+                      {sending ? t("auth.sending") : t("auth.resend")}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </section>
@@ -403,6 +451,7 @@ function CheckoutPage() {
                   address: address.trim(),
                   note: note.trim(),
                   discountCode: app.coupon?.code,
+                  expectedTotal: total,
                 })
                 .then((order) => {
                   setPlaced(true);
@@ -419,12 +468,18 @@ function CheckoutPage() {
                     void navigate({ to: "/cart" });
                     return;
                   }
+                  if (error instanceof ApiError && error.code === "unauthorized") {
+                    toast.error(t("auth.otpTitle"));
+                    app.signOut();
+                    setStep(1);
+                    return;
+                  }
                   if (error instanceof ApiError && error.code === "invalid_coupon") {
                     toast.error(t("coupon.invalid"));
                     app.removeCoupon();
                     return;
                   }
-                  toast.error(error instanceof Error ? error.message : "Order failed");
+                  toast.error(otpErrorMessage(error, t));
                 })
                 .finally(() => setPlacing(false));
             }}

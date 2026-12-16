@@ -348,9 +348,6 @@ function HomePage() {
             </div>
             <div className="hidden text-end md:block">
               <p className="text-4xl font-black text-primary">{STORE.name[app.lang]}</p>
-              <p className="ltr-iso mt-1 text-[10px] font-black tracking-[0.3em] text-muted-foreground">
-                FIKRA STORE
-              </p>
             </div>
           </div>
         </section>
