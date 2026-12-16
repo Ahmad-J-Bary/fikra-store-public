@@ -1,9 +1,10 @@
 //! Live exchange rate scraped from sp-today.com.
 //! Returns the USD to new Syrian pound rate.
 
-use axum::Json;
-use axum::Router;
+use crate::errors::AppError;
+use crate::state::AppState;
 use axum::routing::get;
+use axum::{Json, Router};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -14,28 +15,24 @@ pub struct RateDto {
     pub updated_at: String,
 }
 
-pub fn router() -> Router<crate::state::AppState> {
+pub fn router() -> Router<AppState> {
     Router::new().route("/", get(read_rate))
 }
 
-async fn read_rate() -> Result<Json<RateDto>, crate::errors::AppError> {
+async fn read_rate() -> Result<Json<RateDto>, AppError> {
     let body = reqwest::get("https://sp-today.com/en/currencies")
         .await
-        .map_err(|e| crate::errors::AppError::service_unavailable(&e.to_string()))?
+        .map_err(|e| AppError::service_unavailable(&e.to_string()))?
         .text()
         .await
-        .map_err(|e| crate::errors::AppError::service_unavailable(&e.to_string()))?;
-
-    // The USD row looks like: US Dollar</span>...</td><td ...>154.75<...
+        .map_err(|e| AppError::service_unavailable(&e.to_string()))?;
     let rate = parse_usd(&body).ok_or_else(|| {
-        crate::errors::AppError::service_unavailable("Could not parse USD rate from sp-today.com")
+        AppError::service_unavailable("Could not parse USD rate from sp-today.com")
     })?;
-
-    let updated_at = chrono::Utc::now().to_rfc3339();
     Ok(Json(RateDto {
         usd_to_syp: rate,
         source: "sp-today.com".to_string(),
-        updated_at,
+        updated_at: chrono::Utc::now().to_rfc3339(),
     }))
 }
 
@@ -47,30 +44,21 @@ fn parse_usd(html: &str) -> Option<f64> {
     // Find the first number with two decimals after "US Dollar".
     let mut i = 0;
     while i < slice.len() {
-        // look for a digit
         if slice.as_bytes()[i].is_ascii_digit() {
-            // try to parse a float starting here
             let rest = &slice[i..];
-            // collect digits, dot
             let mut j = 0;
             let bytes = rest.as_bytes();
-            while j < bytes.len()
-                && (bytes[j].is_ascii_digit() || bytes[j] == b'.')
-            {
+            while j < bytes.len() && (bytes[j].is_ascii_digit() || bytes[j] == b'.') {
                 j += 1;
             }
-            if j >= 4 {
-                if let Ok(v) = rest[..j].parse::<f64>() {
-                    // ensure it looks like a rate (>= 10)
-                    if v >= 10.0 {
-                        return Some(v);
-                    }
-                }
+            if j >= 4
+                && let Ok(v) = rest[..j].parse::<f64>()
+                && v >= 10.0
+            {
+                return Some(v);
             }
-            i += 1;
-        } else {
-            i += 1;
         }
+        i += 1;
     }
     None
 }

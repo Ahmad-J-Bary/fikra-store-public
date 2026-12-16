@@ -1,0 +1,46 @@
+use crate::adapters::http::{
+    catalog, customers, identity, marketers, media, notifications, orders, rate, settings,
+};
+use crate::state::AppState;
+use axum::http::{header, HeaderValue};
+use axum::routing::get;
+use axum::Router;
+use tower_http::services::ServeDir;
+use tower_http::set_header::SetResponseHeaderLayer;
+
+pub fn router(state: AppState) -> Router {
+    let media_dir = state.config.media_dir.clone();
+
+    let api = Router::new()
+        .route("/health", get(|| async { "OK" }))
+        .nest("/v1/auth", identity::router())
+        .nest("/v1/products", catalog::router())
+        .nest("/v1/settings", settings::router())
+        .nest("/v1/rate", rate::router())
+        .nest("/v1/orders", orders::router())
+        .nest("/v1/customers", customers::router())
+        .nest("/v1/marketers", marketers::router())
+        .nest("/v1/admin", identity::admin_router())
+        .nest("/v1/admin/orders", orders::admin_router())
+        .nest("/v1/admin/customers", customers::admin_router())
+        .nest("/v1/admin/marketers", marketers::admin_router())
+        .nest("/v1/admin/categories", catalog::admin_router())
+        .nest("/v1/admin/media", media::router())
+        .nest("/v1/admin/settings", settings::admin_router())
+        .nest("/v1/admin/notifications", notifications::router())
+        .nest("/v1/admin/activity", notifications::activity_router());
+
+    // Uploaded files are served from disk. Names are random, so they can be cached for good.
+    let media = Router::new()
+        .nest_service("/", ServeDir::new(&media_dir))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=31536000, immutable"),
+        ));
+
+    Router::new()
+        .route("/health", get(|| async { "OK" }))
+        .nest("/api", api)
+        .nest("/media", media)
+        .with_state(state)
+}

@@ -1,5 +1,4 @@
-use argon2::password_hash::{rand_core::OsRng, PasswordHasher, SaltString};
-use argon2::Argon2;
+use crate::infrastructure::security::hash_secret;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -102,12 +101,7 @@ async fn seed_admin(pool: &PgPool) -> Result<(), sqlx::Error> {
         .await?;
 
     if exists.is_none() {
-        let salt = SaltString::generate(&mut OsRng);
-        let hash = Argon2::default()
-            .hash_password(b"admin12345", &salt)
-            .expect("password hash")
-            .to_string();
-
+        let hash = hash_secret("admin12345").unwrap_or_default();
         sqlx::query(
             "INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,$4,$5,'admin')",
         )

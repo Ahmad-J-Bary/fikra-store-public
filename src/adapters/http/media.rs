@@ -1,16 +1,14 @@
-//! Media service: upload, list, delete and serve product images and videos.
-//! Files are written to disk (MEDIA_DIR) and recorded in the `media_files` table.
+//! Media upload, list, delete and serve for product images and videos.
 
-use crate::auth::current_admin;
+use crate::adapters::http::auth::current_admin;
 use crate::errors::AppError;
+use crate::infrastructure::db;
+use crate::infrastructure::db::media::{MediaListResponse, MediaRow, NewMedia, QuotaDto, UploadResponse};
 use crate::state::AppState;
 use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
 use axum::http::HeaderMap;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use chrono::{DateTime, Utc};
-use serde::Serialize;
-use sqlx::FromRow;
 use std::path::PathBuf;
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
@@ -19,61 +17,6 @@ pub const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_VIDEO_BYTES: usize = 200 * 1024 * 1024;
 /// Whole-request limit: one video plus some images.
 pub const MAX_REQUEST_BYTES: usize = MAX_VIDEO_BYTES + MAX_IMAGE_BYTES * 4;
-
-const DEFAULT_QUOTA_BYTES: i64 = 5 * 1024 * 1024 * 1024;
-
-pub fn media_dir() -> PathBuf {
-    PathBuf::from(std::env::var("MEDIA_DIR").unwrap_or_else(|_| "uploads".to_string()))
-}
-
-pub fn quota_bytes() -> i64 {
-    std::env::var("MEDIA_QUOTA_BYTES")
-        .ok()
-        .and_then(|value| value.parse::<i64>().ok())
-        .filter(|value| *value > 0)
-        .unwrap_or(DEFAULT_QUOTA_BYTES)
-}
-
-#[derive(FromRow, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MediaRow {
-    pub id: Uuid,
-    pub url: String,
-    pub file_name: String,
-    pub original_name: String,
-    pub mime: String,
-    pub kind: String,
-    pub size_bytes: i64,
-    pub created_at: DateTime<Utc>,
-    pub used_in: i64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuotaDto {
-    pub used_bytes: i64,
-    pub total_bytes: i64,
-    pub file_count: i64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MediaListResponse {
-    pub items: Vec<MediaRow>,
-    pub quota: QuotaDto,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UploadResponse {
-    pub items: Vec<MediaRow>,
-}
-
-const SELECT_MEDIA: &str = "SELECT m.id, m.url, m.file_name, m.original_name, m.mime, m.kind,
-        m.size_bytes, m.created_at,
-        (SELECT count(*) FROM products p
-          WHERE p.images @> ARRAY[m.url] OR p.video_url = m.url) AS used_in
-     FROM media_files m";
 
 /// Identify a file from its first bytes. The browser-supplied type is not trusted.
 fn detect(data: &[u8]) -> Option<(&'static str, &'static str, &'static str)> {
@@ -123,29 +66,19 @@ pub fn router() -> Router<AppState> {
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
 }
 
-async fn list_media(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<MediaListResponse>, AppError> {
+async fn list_media(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<MediaListResponse>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-
-    let items = sqlx::query_as::<_, MediaRow>(&format!(
-        "{SELECT_MEDIA} ORDER BY m.created_at DESC"
-    ))
-    .fetch_all(pool)
-    .await?;
-
-    let (file_count, used_bytes): (i64, Option<i64>) =
-        sqlx::query_as("SELECT count(*)::bigint, COALESCE(sum(size_bytes), 0)::bigint FROM media_files")
-            .fetch_one(pool)
-            .await?;
-
-    Ok(Json(MediaListResponse {
-        items,
-        quota: QuotaDto {
-            used_bytes: used_bytes.unwrap_or(0),
-            total_bytes: quota_bytes(),
-            file_count,
-        },
-    }))
+    let mut response = db::media::list_media(pool).await?;
+    response.quota = QuotaDto {
+        used_bytes: response.quota.used_bytes,
+        total_bytes: state.storage.quota_bytes(),
+        file_count: response.quota.file_count,
+    };
+    Ok(Json(response))
 }
 
 fn unsupported(name: &str) -> AppError {
@@ -188,16 +121,13 @@ async fn upload_media(
 ) -> Result<Json<UploadResponse>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    let dir = media_dir();
+    let dir = state.storage.media_dir();
     tokio::fs::create_dir_all(&dir)
         .await
         .map_err(|err| AppError::Internal(format!("Cannot create the media folder: {err}")))?;
 
-    let mut saved = Vec::new();
-    let mut used: i64 =
-        sqlx::query_scalar("SELECT COALESCE(sum(size_bytes), 0)::bigint FROM media_files")
-            .fetch_one(pool)
-            .await?;
+    let mut saved: Vec<MediaRow> = Vec::new();
+    let mut used = db::media::used_bytes(pool).await?;
 
     while let Some(mut field) = multipart
         .next_field()
@@ -226,22 +156,18 @@ async fn upload_media(
                 head.extend_from_slice(&chunk);
                 match detect(&head) {
                     Some((kind, mime, ext)) => {
-                        let limit = if kind == "video" {
-                            MAX_VIDEO_BYTES
-                        } else {
-                            MAX_IMAGE_BYTES
-                        };
+                        let limit = if kind == "video" { MAX_VIDEO_BYTES } else { MAX_IMAGE_BYTES };
                         if total > limit {
                             return Err(too_large(&original_name, limit));
                         }
                         let file_name = format!("{id}.{ext}");
                         let path = dir.join(&file_name);
-                        let mut file = tokio::fs::File::create(&path).await.map_err(|err| {
-                            AppError::Internal(format!("Cannot save the file: {err}"))
-                        })?;
-                        file.write_all(&head).await.map_err(|err| {
-                            AppError::Internal(format!("Cannot save the file: {err}"))
-                        })?;
+                        let mut file = tokio::fs::File::create(&path)
+                            .await
+                            .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
+                        file.write_all(&head)
+                            .await
+                            .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
                         chosen = Some((kind, mime, file_name));
                         handle = Some(file);
                         guard = Some(TempFile { path, keep: false });
@@ -257,18 +183,14 @@ async fn upload_media(
             let Some((kind, _, _)) = chosen else {
                 unreachable!()
             };
-            let limit = if kind == "video" {
-                MAX_VIDEO_BYTES
-            } else {
-                MAX_IMAGE_BYTES
-            };
+            let limit = if kind == "video" { MAX_VIDEO_BYTES } else { MAX_IMAGE_BYTES };
             if total > limit {
                 return Err(too_large(&original_name, limit));
             }
             if let Some(file) = handle.as_mut() {
-                file.write_all(&chunk).await.map_err(|err| {
-                    AppError::Internal(format!("Cannot save the file: {err}"))
-                })?;
+                file.write_all(&chunk)
+                    .await
+                    .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
             }
         }
 
@@ -285,39 +207,35 @@ async fn upload_media(
                 .await
                 .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
         }
-        if used + total as i64 > quota_bytes() {
+        if used + total as i64 > state.storage.quota_bytes() {
             return Err(AppError::Validation(
                 "Store storage is full. Delete some files and try again.".to_string(),
             ));
         }
 
         let url = format!("/media/{file_name}");
-        let insert = sqlx::query(
-            "INSERT INTO media_files (id, url, file_name, original_name, mime, kind, size_bytes)
-             VALUES ($1,$2,$3,$4,$5,$6,$7)",
+        let insert = db::media::insert_media(
+            pool,
+            &NewMedia {
+                id,
+                url: &url,
+                file_name: &file_name,
+                original_name: &original_name,
+                mime,
+                kind,
+                size_bytes: total as i64,
+            },
         )
-        .bind(id)
-        .bind(&url)
-        .bind(&file_name)
-        .bind(&original_name)
-        .bind(mime)
-        .bind(kind)
-        .bind(total as i64)
-        .execute(pool)
         .await;
 
         let mut guard = guard.expect("a saved file always has a guard");
-        if let Err(err) = insert {
+        let row = match insert {
+            Ok(row) => row,
             // The guard removes the file when it is dropped.
-            return Err(err.into());
-        }
+            Err(err) => return Err(err.into()),
+        };
         guard.keep = true;
         used += total as i64;
-
-        let row = sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} WHERE m.id = $1"))
-            .bind(id)
-            .fetch_one(pool)
-            .await?;
         saved.push(row);
     }
 
@@ -338,10 +256,7 @@ async fn delete_media(
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("File not found"))?;
-
-    let row = sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} WHERE m.id = $1"))
-        .bind(id)
-        .fetch_optional(pool)
+    let row = db::media::fetch_media(pool, id)
         .await?
         .ok_or_else(|| AppError::not_found("File not found"))?;
 
@@ -352,15 +267,10 @@ async fn delete_media(
         )));
     }
 
-    sqlx::query("DELETE FROM media_files WHERE id = $1")
-        .bind(id)
-        .execute(pool)
-        .await?;
-
-    let disk_path = media_dir().join(&row.file_name);
+    db::media::delete_media(pool, id).await?;
+    let disk_path = state.storage.media_dir().join(&row.file_name);
     if let Err(err) = tokio::fs::remove_file(&disk_path).await {
         tracing::warn!("Could not delete {}: {err}", disk_path.display());
     }
-
     Ok(Json(UploadResponse { items: vec![row] }))
 }

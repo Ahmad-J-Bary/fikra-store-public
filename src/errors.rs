@@ -1,3 +1,4 @@
+use crate::domain::DomainError;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde::Serialize;
@@ -19,10 +20,30 @@ pub enum AppError {
     /// A discount code that the order may not use.
     #[error("{0}")]
     Coupon(String),
+    /// The order state machine refused the move.
+    #[error("{0}")]
+    Conflict(String),
+    /// The client sent a total that does not match the server total.
+    #[error("{0}")]
+    TotalMismatch(String),
     #[error("{0}")]
     ServiceUnavailable(String),
     #[error("{0}")]
     Internal(String),
+}
+
+impl From<DomainError> for AppError {
+    fn from(err: DomainError) -> Self {
+        match err {
+            DomainError::Validation(message) => AppError::Validation(message),
+            DomainError::Unauthorized(message) => AppError::Unauthorized(message),
+            DomainError::Forbidden(message) => AppError::Forbidden(message),
+            DomainError::NotFound(message) => AppError::NotFound(message),
+            DomainError::Unavailable(message) => AppError::Unavailable(message),
+            DomainError::Coupon(message) => AppError::Coupon(message),
+            DomainError::InvalidTransition { .. } => AppError::Conflict(err.to_string()),
+        }
+    }
 }
 
 impl From<sqlx::Error> for AppError {
@@ -60,6 +81,8 @@ impl AppError {
             AppError::NotFound(_) => StatusCode::NOT_FOUND,
             AppError::Unavailable(_) => StatusCode::CONFLICT,
             AppError::Coupon(_) => StatusCode::BAD_REQUEST,
+            AppError::Conflict(_) => StatusCode::CONFLICT,
+            AppError::TotalMismatch(_) => StatusCode::CONFLICT,
             AppError::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -68,9 +91,16 @@ impl AppError {
     /// A machine readable reason, for cases the store must handle without a message.
     pub fn code(&self) -> Option<&'static str> {
         match self {
+            AppError::Validation(_) => Some("validation_error"),
+            AppError::Unauthorized(_) => Some("unauthorized"),
+            AppError::Forbidden(_) => Some("forbidden"),
+            AppError::NotFound(_) => Some("not_found"),
             AppError::Unavailable(_) => Some("item_unavailable"),
             AppError::Coupon(_) => Some("invalid_coupon"),
-            _ => None,
+            AppError::Conflict(_) => Some("invalid_transition"),
+            AppError::TotalMismatch(_) => Some("total_mismatch"),
+            AppError::ServiceUnavailable(_) => Some("service_unavailable"),
+            AppError::Internal(_) => Some("internal_error"),
         }
     }
 
@@ -92,6 +122,10 @@ impl AppError {
 
     pub fn service_unavailable(msg: &str) -> Self {
         AppError::ServiceUnavailable(msg.to_string())
+    }
+
+    pub fn conflict(msg: &str) -> Self {
+        AppError::Conflict(msg.to_string())
     }
 }
 

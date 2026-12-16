@@ -1,27 +1,21 @@
-use crate::auth::current_admin;
-use crate::errors::AppError;
-use crate::state::AppState;
-use crate::v1_products::Localized;
-use axum::extract::{Path, Query, State};
-use axum::http::HeaderMap;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use crate::domain::catalog::Localized;
+use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
 
 #[derive(FromRow)]
-struct NotificationRow {
-    id: Uuid,
-    kind: String,
-    title_ar: String,
-    title_en: String,
-    body_ar: String,
-    body_en: String,
-    link: String,
-    read_at: Option<DateTime<Utc>>,
-    created_at: DateTime<Utc>,
+pub struct NotificationRow {
+    pub id: Uuid,
+    pub kind: String,
+    pub title_ar: String,
+    pub title_en: String,
+    pub body_ar: String,
+    pub body_en: String,
+    pub link: String,
+    pub read_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
@@ -60,15 +54,15 @@ pub struct ReadRequest {
 }
 
 #[derive(FromRow)]
-struct ActivityRow {
-    id: Uuid,
-    actor: String,
-    action_ar: String,
-    action_en: String,
-    target_ar: String,
-    target_en: String,
-    kind: String,
-    created_at: DateTime<Utc>,
+pub struct ActivityRow {
+    pub id: Uuid,
+    pub actor: String,
+    pub action_ar: String,
+    pub action_en: String,
+    pub target_ar: String,
+    pub target_en: String,
+    pub kind: String,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
@@ -102,20 +96,7 @@ pub struct CreateActivityRequest {
     pub target_en: String,
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/", get(list_notifications))
-        .route("/summary", get(summary))
-        .route("/read", post(mark_read))
-        .route("/read-all", post(mark_all_read))
-        .route("/:id", axum::routing::delete(delete_notification))
-}
-
-pub fn activity_router() -> Router<AppState> {
-    Router::new().route("/", get(list_activity).post(create_activity))
-}
-
-fn to_dto(row: NotificationRow) -> NotificationDto {
+pub fn to_dto(row: NotificationRow) -> NotificationDto {
     NotificationDto {
         id: row.id.to_string(),
         kind: row.kind,
@@ -127,12 +108,7 @@ fn to_dto(row: NotificationRow) -> NotificationDto {
     }
 }
 
-async fn list_notifications(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<NotificationListDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    let pool = state.db()?;
+pub async fn list_notifications(pool: &DbPool) -> Result<NotificationListDto, sqlx::Error> {
     let rows = sqlx::query_as::<_, NotificationRow>(
         "SELECT id, kind, title_ar, title_en, body_ar, body_en, link, read_at, created_at
          FROM notifications ORDER BY created_at DESC LIMIT 50",
@@ -142,18 +118,13 @@ async fn list_notifications(
     let unread: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
         .fetch_one(pool)
         .await?;
-    Ok(Json(NotificationListDto {
+    Ok(NotificationListDto {
         items: rows.into_iter().map(to_dto).collect(),
         unread,
-    }))
+    })
 }
 
-async fn summary(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<NotificationSummaryDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    let pool = state.db()?;
+pub async fn summary(pool: &DbPool) -> Result<NotificationSummaryDto, sqlx::Error> {
     let unread: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
         .fetch_one(pool)
         .await?;
@@ -165,34 +136,15 @@ async fn summary(
     let latest: Option<DateTime<Utc>> = sqlx::query_scalar("SELECT MAX(created_at) FROM notifications")
         .fetch_one(pool)
         .await?;
-    Ok(Json(NotificationSummaryDto {
+    Ok(NotificationSummaryDto {
         unread,
         unread_orders,
         latest_at: latest.map(|at| at.to_rfc3339()).unwrap_or_default(),
-    }))
-}
-
-async fn mark_read(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<ReadRequest>,
-) -> Result<Json<NotificationSummaryDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    let ids: Vec<Uuid> = body.ids.iter().filter_map(|id| Uuid::parse_str(id).ok()).collect();
-    mark_ids(&state, &ids).await
-}
-
-async fn mark_all_read(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<NotificationSummaryDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    mark_ids(&state, &[]).await
+    })
 }
 
 /// Mark the given notifications read, or every unread one when no ids are given.
-async fn mark_ids(state: &AppState, ids: &[Uuid]) -> Result<Json<NotificationSummaryDto>, AppError> {
-    let pool = state.db()?;
+pub async fn mark_read(pool: &DbPool, ids: &[Uuid]) -> Result<NotificationSummaryDto, sqlx::Error> {
     if ids.is_empty() {
         sqlx::query("UPDATE notifications SET read_at = now() WHERE read_at IS NULL")
             .execute(pool)
@@ -211,64 +163,49 @@ async fn mark_ids(state: &AppState, ids: &[Uuid]) -> Result<Json<NotificationSum
     )
     .fetch_one(pool)
     .await?;
-    Ok(Json(NotificationSummaryDto { unread, unread_orders, latest_at: String::new() }))
+    Ok(NotificationSummaryDto {
+        unread,
+        unread_orders,
+        latest_at: String::new(),
+    })
 }
 
-async fn delete_notification(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    let uuid = Uuid::parse_str(&id).map_err(|_| AppError::validation_error("Unknown notification"))?;
+pub async fn delete_notification(pool: &DbPool, id: Uuid) -> Result<(), sqlx::Error> {
     sqlx::query("DELETE FROM notifications WHERE id = $1")
-        .bind(uuid)
+        .bind(id)
         .execute(pool)
         .await?;
-    Ok(Json(serde_json::json!({ "success": true })))
+    Ok(())
 }
 
-async fn list_activity(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(query): Query<ActivityQuery>,
-) -> Result<Json<Vec<ActivityDto>>, AppError> {
-    current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    let limit = query.limit.unwrap_or(200).clamp(1, 500);
-    let kind = query.kind.unwrap_or_default();
+pub async fn list_activity(pool: &DbPool, kind: &str, limit: i64) -> Result<Vec<ActivityDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, ActivityRow>(
         "SELECT id, actor, action_ar, action_en, target_ar, target_en, kind, created_at
          FROM activity_log
          WHERE ($1 = '' OR kind = $1)
          ORDER BY created_at DESC LIMIT $2",
     )
-    .bind(&kind)
+    .bind(kind)
     .bind(limit)
     .fetch_all(pool)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|row| ActivityDto {
-                id: row.id.to_string(),
-                at: row.created_at.to_rfc3339(),
-                actor: row.actor,
-                action: Localized { ar: row.action_ar, en: row.action_en },
-                target: Localized { ar: row.target_ar, en: row.target_en },
-                kind: row.kind,
-            })
-            .collect(),
-    ))
+    Ok(rows
+        .into_iter()
+        .map(|row| ActivityDto {
+            id: row.id.to_string(),
+            at: row.created_at.to_rfc3339(),
+            actor: row.actor,
+            action: Localized { ar: row.action_ar, en: row.action_en },
+            target: Localized { ar: row.target_ar, en: row.target_en },
+            kind: row.kind,
+        })
+        .collect())
 }
 
-async fn create_activity(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<CreateActivityRequest>,
-) -> Result<Json<ActivityDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    let pool = state.db()?;
+pub async fn create_activity(
+    pool: &DbPool,
+    body: &CreateActivityRequest,
+) -> Result<ActivityDto, sqlx::Error> {
     let id = Uuid::new_v4();
     let created_at: DateTime<Utc> = sqlx::query_scalar(
         "INSERT INTO activity_log (id, actor, action_ar, action_en, target_ar, target_en, kind)
@@ -283,14 +220,14 @@ async fn create_activity(
     .bind(&body.kind)
     .fetch_one(pool)
     .await?;
-    Ok(Json(ActivityDto {
+    Ok(ActivityDto {
         id: id.to_string(),
         at: created_at.to_rfc3339(),
-        actor: body.actor,
-        action: Localized { ar: body.action_ar, en: body.action_en },
-        target: Localized { ar: body.target_ar, en: body.target_en },
-        kind: body.kind,
-    }))
+        actor: body.actor.clone(),
+        action: Localized { ar: body.action_ar.clone(), en: body.action_en.clone() },
+        target: Localized { ar: body.target_ar.clone(), en: body.target_en.clone() },
+        kind: body.kind.clone(),
+    })
 }
 
 /// Add one notification. Safe to call inside the order transaction.
@@ -335,11 +272,11 @@ pub async fn log(
     )
     .bind(Uuid::new_v4())
     .bind(actor)
+    .bind(kind)
     .bind(action_ar)
     .bind(action_en)
     .bind(target_ar)
     .bind(target_en)
-    .bind(kind)
     .execute(conn)
     .await?;
     Ok(())
