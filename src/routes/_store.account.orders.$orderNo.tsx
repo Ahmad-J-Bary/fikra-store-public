@@ -66,7 +66,7 @@ function CustomerOrderPage() {
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm font-bold">{line.name[app.lang]}</p>
+                  <p className="line-clamp-2 text-sm font-bold">{line.name.ar}</p>
                   <p className="ltr-iso text-xs text-muted-foreground">
                     {line.qty} × {app.money(line.unitUsd)}
                     {line.discountPct > 0 && ` · -${line.discountPct}%`}

@@ -223,7 +223,7 @@ function SettingsPage() {
           <DialogHeader>
             <DialogTitle>{t("settings.rateOverride")}</DialogTitle>
             <DialogDescription>
-              {t("settings.rateSource")}: {DEMO_RATE_SOURCE[app.lang]}
+              {t("settings.rateSource")}: {DEMO_RATE_SOURCE.ar}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">

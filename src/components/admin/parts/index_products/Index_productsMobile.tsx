@@ -58,7 +58,7 @@ export function Index_productsMobile(props: Record<string, any>) {
                           }}
                           className="line-clamp-2 text-start text-sm font-bold"
                         >
-                          {product.name[app.lang]}
+                          {product.name.ar}
                         </button>
                         <PriceBlock product={product} />
                         <div className="flex flex-wrap items-center gap-1.5">

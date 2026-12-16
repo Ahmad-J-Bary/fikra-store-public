@@ -5,18 +5,16 @@ export type MapProvider = "google" | "openstreetmap";
 
 /** Static store details. Business data (products, orders, users) comes from the API. */
 export const STORE = {
-  name: { ar: "متجر فكرة", en: "FIKRA Store" },
+  name: { ar: "متجر فكرة" },
   slug: "fikra-store",
   tagline: {
     ar: "منتجات ذكية مختارة بعناية، وطلب سهل عبر واتساب.",
-    en: "Carefully picked smart products, ordered easily on WhatsApp.",
   },
   whatsapp: "963947986971",
   phone: "+963 947 986 971",
   email: "hello@fikra.store",
   address: {
     ar: "طريق الدانا الزراعي — شارع المولات، الدانا، إدلب",
-    en: "Al-Dana agricultural road — Al-Mallat St, Al-Dana, Idlib",
   },
   location: {
     /** The pin on Google Maps for متجر فكرة. */
@@ -28,12 +26,11 @@ export const STORE = {
     embedUrl: "https://www.google.com/maps?q=36.2059333,36.7617075&z=17&hl=ar&output=embed",
     zoom: 16,
   },
-  hours: { ar: "كل يوم ١٠:٠٠ صباحاً — ٨:٠٠ مساءً", en: "Daily 10:00 — 20:00" },
-  legalName: { ar: "فكرة للتجارة والتوزيع", en: "Fikra Trading & Distribution" },
+  hours: { ar: "كل يوم ١٠:٠٠ صباحاً — ٨:٠٠ مساءً" },
+  legalName: { ar: "فكرة للتجارة والتوزيع" },
   invoicePrefix: "FK",
   invoiceFooter: {
     ar: "شكراً لثقتك بنا. الفاتورة صادرة عن المتجر ولا تُعدّل بعد الإصدار.",
-    en: "Thank you for your trust. Invoices are final once issued.",
   },
 } as const;
 
@@ -45,7 +42,6 @@ export function setUsdToSyp(value: number) {
 
 export const RATE_SOURCE = {
   ar: "سعر السوق الموحّد",
-  en: "Unified market rate",
 };
 export const RATE_UPDATED = "2026-12-01T09:00:00.000Z";
 

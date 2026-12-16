@@ -131,7 +131,7 @@ function AdminProducts() {
           if (!q.trim()) return true;
           const needle = q.trim().toLowerCase();
           return (
-            product.name[app.lang].toLowerCase().includes(needle) ||
+            product.name.ar.toLowerCase().includes(needle) ||
             product.name.ar.includes(needle) ||
             (product.barcode ?? "").toLowerCase().includes(needle)
           );

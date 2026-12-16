@@ -33,9 +33,9 @@ export const notificationsApi = {
         actor: entry.actor,
         kind: entry.kind,
         action_ar: entry.action.ar,
-        action_en: entry.action.en,
+        action_en: entry.action.ar,
         target_ar: entry.target.ar,
-        target_en: entry.target.en,
+        target_en: entry.target.ar,
       }),
     });
   },

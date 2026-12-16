@@ -136,7 +136,7 @@ export function Settings_adminPart2(props: Record<string, any>) {
                   {t("settings.rateSource")}:{" "}
                   {draft.rateMode === "manual"
                     ? t("settings.rateManual")
-                    : (liveRate?.source ?? DEMO_RATE_SOURCE[app.lang])}{" "}
+                    : (liveRate?.source ?? DEMO_RATE_SOURCE.ar)}{" "}
                   · {t("settings.rateUpdated")}:{" "}
                   {draft.rateMode === "manual"
                     ? app.date(new Date().toISOString(), true)

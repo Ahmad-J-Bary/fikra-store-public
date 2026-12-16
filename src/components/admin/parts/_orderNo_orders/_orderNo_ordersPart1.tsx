@@ -95,7 +95,7 @@ export function _orderNo_ordersPart1(props: Record<string, any>) {
                                 />
                               )}
                             </span>
-                            <span className="line-clamp-2 font-bold">{line.name[app.lang]}</span>
+                            <span className="line-clamp-2 font-bold">{line.name.ar}</span>
                           </span>
                         </td>
                         <td className="ltr-iso px-3 py-2.5 text-xs">{product?.barcode ?? "—"}</td>

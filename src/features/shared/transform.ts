@@ -72,11 +72,11 @@ export function toMedia(m: ApiMedia): MediaItem {
 export function productPayload(p: Product) {
   return {
     name_ar: p.name.ar,
-    name_en: p.name.en,
+    name_en: p.name.ar,
     description_ar: p.description.ar,
-    description_en: p.description.en,
+    description_en: p.description.ar,
     details_ar: p.details.ar,
-    details_en: p.details.en,
+    details_en: p.details.ar,
     category: p.category,
     price_usd: p.priceUsd,
     wholesale_price_usd: p.wholesalePrice ?? null,

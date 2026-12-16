@@ -350,7 +350,7 @@ function orderRowHtml(input: OrderPdfInput, line: Order["lines"][number], index:
   const img = image
     ? `<img src="${esc(image)}" crossorigin="anonymous" alt="" style="width:${IMG}px;height:${IMG}px;display:block;object-fit:cover" />`
     : "";
-  const name = esc(line.name.ar || line.name.en);
+  const name = esc(line.name.ar || line.name.ar);
   const discount =
     line.discountPct > 0
       ? `<div style="margin-top:4px"><span style="display:inline-block;border-radius:999px;padding:2px 9px;font-size:9px;font-weight:700;background:${TONES.muted.bg};color:${TONES.muted.fg}">${esc(input.labels.discount)} -${line.discountPct}%</span></div>`

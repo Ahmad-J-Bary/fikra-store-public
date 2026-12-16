@@ -37,7 +37,7 @@ export function Index_productsRow(props: Record<string, any>) {
                       >
                         <td className="px-2 py-1.5">
                           <Checkbox
-                            aria-label={product.name[app.lang]}
+                            aria-label={product.name.ar}
                             checked={selected.includes(product.id)}
                             onCheckedChange={(checked) =>
                               setSelected((prev) =>
@@ -80,7 +80,7 @@ export function Index_productsRow(props: Record<string, any>) {
                                 }}
                                 className="mx-auto line-clamp-2 text-center font-bold hover:underline"
                               >
-                                {product.name[app.lang]}
+                                {product.name.ar}
                               </button>
                             </div>
                           </td>
@@ -116,7 +116,7 @@ export function Index_productsRow(props: Record<string, any>) {
                                 </SelectItem>
                                 {app.categories.map((category) => (
                                   <SelectItem key={category.slug} value={category.slug}>
-                                    {category.name[app.lang]}
+                                    {category.name.ar}
                                   </SelectItem>
                                 ))}
                               </SelectContent>

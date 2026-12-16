@@ -79,7 +79,7 @@ export function DraftPreview({
                 key={category.slug}
                 className="truncate rounded-full bg-secondary px-2 py-1 text-[9px] font-bold"
               >
-                {category.name[app.lang]}
+                {category.name.ar}
               </span>
             ))}
           </span>

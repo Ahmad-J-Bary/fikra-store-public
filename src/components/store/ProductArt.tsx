@@ -40,7 +40,7 @@ export function ProductArt({
       >
         <img
           src={image}
-          alt={product.name.en || product.name.ar}
+          alt={product.name.ar || product.name.ar}
           loading="lazy"
           className="size-full object-cover"
         />

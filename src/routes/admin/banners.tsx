@@ -29,8 +29,8 @@ export function BannersContent() {
       id: `b${Date.now()}`,
       titleKey: "banners.slideTitle",
       bodyKey: "banners.slideSubtitle",
-      title: { ar: title, en: title },
-      body: { ar: body, en: body },
+      title: { ar: title},
+      body: { ar: body},
       hue: (app.banners.length * 67 + 40) % 360,
       active: true,
       href: "/shop",
@@ -100,22 +100,22 @@ export function BannersContent() {
                 />
                 <div className="grid min-w-0 flex-1 gap-1.5">
                   <Input
-                    value={banner.title?.[app.lang] ?? t(banner.titleKey)}
+                    value={banner.title?.ar ?? t(banner.titleKey)}
                     onChange={(event) =>
                       app.saveBanner({
                         ...banner,
-                        title: { ar: event.target.value, en: event.target.value },
+                        title: { ar: event.target.value},
                       })
                     }
                     aria-label={t("banners.slideTitle")}
                     className="h-9 text-xs font-bold"
                   />
                   <Input
-                    value={banner.body?.[app.lang] ?? t(banner.bodyKey)}
+                    value={banner.body?.ar ?? t(banner.bodyKey)}
                     onChange={(event) =>
                       app.saveBanner({
                         ...banner,
-                        body: { ar: event.target.value, en: event.target.value },
+                        body: { ar: event.target.value},
                       })
                     }
                     aria-label={t("banners.slideSubtitle")}

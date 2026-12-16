@@ -27,7 +27,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
           to="/product/$"
           params={{ _splat: product.slug }}
           className="block"
-          aria-label={product.name[app.lang]}
+          aria-label={product.name.ar}
         >
           <ProductArt
             product={product}
@@ -66,7 +66,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
           params={{ _splat: product.slug }}
           className="line-clamp-2 text-sm font-bold leading-snug hover:underline sm:text-[15px]"
         >
-          {product.name[app.lang]}
+          {product.name.ar}
         </Link>
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 pt-1">
           <PriceBlock product={product} />
@@ -82,9 +82,9 @@ export function ProductCard({ product, className }: { product: Product; classNam
             }
             onClick={() => {
               app.addToCart(product.id);
-              toast.success(t("product.added"), { description: product.name[app.lang] });
+              toast.success(t("product.added"), { description: product.name.ar });
             }}
-            aria-label={`${t("product.addToCart")} — ${product.name[app.lang]}`}
+            aria-label={`${t("product.addToCart")} — ${product.name.ar}`}
             className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
           >
             <Plus className="size-5" aria-hidden />

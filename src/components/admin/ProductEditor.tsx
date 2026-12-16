@@ -67,8 +67,8 @@ export function ProductEditor({ initial }: { initial?: Product }) {
   const [form, setForm] = useState<FormState>({
     images: initial?.images ?? [],
     videoUrl: initial?.videoUrl ?? "",
-    name: initial?.name[app.lang] ?? "",
-    description: initial?.description[app.lang] ?? "",
+    name: initial?.name.ar ?? "",
+    description: initial?.description.ar ?? "",
     category: initial?.category ?? "",
     hues: initial?.hues ?? [],
     price: initial ? String(initial.priceUsd) : "",

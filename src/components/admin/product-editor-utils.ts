@@ -120,7 +120,7 @@ export function buildDraftProduct(
   form: FormState,
   initial: Product | undefined,
   t: (key: string) => string,
-  categories: { slug: string; name: { ar: string; en: string } }[],
+  categories: { slug: string; name: { ar: string;} }[],
 ): Product {
 const discount: Discount | null = form.discountOn
     ? { type: form.discountType, value: num(form.discountValue) }
@@ -136,10 +136,9 @@ const discount: Discount | null = form.discountOn
     slug,
     name: {
       ar: form.name || t("editor.namePlaceholder"),
-      en: form.name || t("editor.namePlaceholder"),
     },
-    description: { ar: form.description, en: form.description },
-    details: { ar: form.description, en: form.description },
+    description: { ar: form.description},
+    details: { ar: form.description},
     category: form.category,
     priceUsd: num(form.price),
     wholesalePrice: num(form.wholesalePrice) > 0 ? num(form.wholesalePrice) : undefined,

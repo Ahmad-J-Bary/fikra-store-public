@@ -95,7 +95,7 @@ export function A4Preview({ settings }: { settings: StoreSettings }) {
         <tbody>
           {(order?.lines ?? []).slice(0, 3).map((line) => (
             <tr key={line.productId} className="border-b border-gray-100">
-              <td className="py-1">{line.name[app.lang]}</td>
+              <td className="py-1">{line.name.ar}</td>
               <td className="ltr-iso py-1 text-end">{line.qty}</td>
               <td className="ltr-iso py-1 text-end">
                 {formatAmount(line.unitUsd * line.qty, "USD")}

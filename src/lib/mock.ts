@@ -3,7 +3,7 @@
  * Business data (products, orders, customers) now comes from the Rust API.
  */
 
-export type Localized = { ar: string; en: string };
+export type Localized = { ar: string;};
 export type Availability = "available" | "limited" | "soldout";
 export type ProductStatus = "draft" | "active" | "unpublished";
 export type OrderStatus = "new" | "confirmed" | "completed" | "cancelled";

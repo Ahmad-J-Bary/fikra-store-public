@@ -120,7 +120,7 @@ export function BulkBar({
             <SelectItem value={NO_CATEGORY}>{t("adminProducts.noCategory")}</SelectItem>
             {app.categories.map((category) => (
               <SelectItem key={category.slug} value={category.slug}>
-                {category.name[app.lang]}
+                {category.name.ar}
               </SelectItem>
             ))}
           </SelectContent>

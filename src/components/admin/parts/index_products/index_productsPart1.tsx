@@ -125,7 +125,7 @@ export function Index_productsPart1(props: Record<string, any>) {
                       }}
                       className="line-clamp-2 text-start text-sm font-bold hover:underline"
                     >
-                      {product.name[app.lang]}
+                      {product.name.ar}
                     </button>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ProductStatusBadge status={product.status} />

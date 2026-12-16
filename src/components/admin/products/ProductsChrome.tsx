@@ -105,7 +105,7 @@ export function ProductsToolbar(props: Record<string, any>) {
                 <SelectItem value="all">{t("adminProducts.categoryAll")}</SelectItem>
                 {app.categories.map((category) => (
                   <SelectItem key={category.slug} value={category.slug}>
-                    {category.name[app.lang]}
+                    {category.name.ar}
                   </SelectItem>
                 ))}
               </SelectContent>

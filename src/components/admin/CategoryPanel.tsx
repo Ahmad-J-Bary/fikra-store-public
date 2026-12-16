@@ -33,7 +33,7 @@ export function CategoryPanel({
 }) {
   const app = useApp();
   const { t } = app;
-  const [name, setName] = useState(category?.name[app.lang] ?? category?.name.ar ?? "");
+  const [name, setName] = useState(category?.name.ar ?? category?.name.ar ?? "");
   const [image, setImage] = useState<string | undefined>(category?.image);
   const [active, setActive] = useState(category?.active ?? true);
   const [visibleToRetail, setVisibleToRetail] = useState(category?.visibleToRetail ?? true);
@@ -66,7 +66,7 @@ export function CategoryPanel({
     try {
       await app.saveCategory({
         slug: category?.slug ?? (slugify(name) || `cat-${Date.now()}`),
-        name: { ar: name.trim(), en: name.trim() },
+        name: { ar: name.trim()},
         active,
         image,
         visibleToRetail,

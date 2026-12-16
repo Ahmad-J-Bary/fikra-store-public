@@ -391,7 +391,7 @@ function CheckoutPage() {
                 <ProductArt product={product} className="size-full" iconClass="size-6" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-1 text-sm font-bold">{product.name[app.lang]}</p>
+                <p className="line-clamp-1 text-sm font-bold">{product.name.ar}</p>
                 <p className="ltr-iso text-xs text-muted-foreground">
                   {qty} × {app.money(finalUsd(product))}
                 </p>

@@ -73,7 +73,7 @@ function ProductPage() {
   const fav = app.favorites.includes(product.id);
   const productUrl =
     typeof window === "undefined" ? "" : `${window.location.origin}/product/${product.slug}`;
-  const waMessage = `${t("product.whatsappMessage")} ${product.name[app.lang]} — ${productUrl} — ${t("common.quantity")}: ${qty}`;
+  const waMessage = `${t("product.whatsappMessage")} ${product.name.ar} — ${productUrl} — ${t("common.quantity")}: ${qty}`;
 
   const next = (dir: 1 | -1) => setIndex((i) => (i + dir + total) % total);
 
@@ -81,7 +81,7 @@ function ProductPage() {
     const url = productUrl;
     try {
       if (navigator.share) {
-        await navigator.share({ title: product.name[app.lang], url });
+        await navigator.share({ title: product.name.ar, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -113,7 +113,7 @@ function ProductPage() {
           </>
         )}
         <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="line-clamp-1 font-bold text-foreground">{product.name[app.lang]}</span>
+        <span className="line-clamp-1 font-bold text-foreground">{product.name.ar}</span>
       </nav>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
@@ -139,7 +139,7 @@ function ProductPage() {
                 playsInline
                 preload="metadata"
                 className="aspect-square w-full bg-ink object-contain"
-                aria-label={product.name[app.lang]}
+                aria-label={product.name.ar}
               />
             ) : (
               <ProductArt
@@ -263,11 +263,11 @@ function ProductPage() {
           </div>
 
           <h1 className="text-2xl font-black leading-tight md:text-3xl">
-            {product.name[app.lang]}
+            {product.name.ar}
           </h1>
           <PriceBlock product={product} large qty={qty} />
           <WholesalePrices product={product} />
-          <p className="text-sm text-muted-foreground">{product.description[app.lang]}</p>
+          <p className="text-sm text-muted-foreground">{product.description.ar}</p>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">{t("product.quantity")}</span>
@@ -286,7 +286,7 @@ function ProductPage() {
               disabled={soldOut || !app.canOrder}
               onClick={() => {
                 app.addToCart(product.id, qty);
-                toast.success(t("product.added"), { description: product.name[app.lang] });
+                toast.success(t("product.added"), { description: product.name.ar });
               }}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-5 font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
@@ -346,10 +346,10 @@ function ProductPage() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="description" className="text-sm text-muted-foreground">
-              {product.description[app.lang]}
+              {product.description.ar}
             </TabsContent>
             <TabsContent value="details" className="text-sm text-muted-foreground">
-              {product.details[app.lang]}
+              {product.details.ar}
             </TabsContent>
           </Tabs>
 
@@ -367,7 +367,7 @@ function ProductPage() {
       {/* sticky mobile action bar */}
       <div className="fixed inset-x-0 bottom-13 z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-1 text-xs font-bold">{product.name[app.lang]}</p>
+          <p className="line-clamp-1 text-xs font-bold">{product.name.ar}</p>
           <PriceBlock product={product} qty={qty} />
         </div>
         <button
@@ -385,7 +385,7 @@ function ProductPage() {
 
       <Dialog open={zoom} onOpenChange={setZoom}>
         <DialogContent className="max-w-3xl overflow-hidden p-0">
-          <DialogTitle className="sr-only">{product.name[app.lang]}</DialogTitle>
+          <DialogTitle className="sr-only">{product.name.ar}</DialogTitle>
           <ProductArt
             product={product}
             index={index}

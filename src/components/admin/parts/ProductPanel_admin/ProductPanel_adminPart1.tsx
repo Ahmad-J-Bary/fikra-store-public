@@ -116,7 +116,7 @@ export function ProductPanel_adminPart1(props: Record<string, any>) {
                     <SelectContent>
                       {app.categories.map((category) => (
                         <SelectItem key={category.slug} value={category.slug}>
-                          {category.name[app.lang]}
+                          {category.name.ar}
                         </SelectItem>
                       ))}
                     </SelectContent>

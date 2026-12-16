@@ -121,7 +121,7 @@ function ShopPage() {
       if (display < minValue || display > maxValue) return false;
       if (search.q) {
         const needle = search.q.toLowerCase();
-        const hay = `${product.name.ar} ${product.name.en} ${product.category}`.toLowerCase();
+        const hay = `${product.name.ar} ${product.name.ar} ${product.category}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -134,9 +134,9 @@ function ShopPage() {
       case "priceDesc":
         return [...list].sort((a, b) => finalUsd(b) - finalUsd(a));
       case "nameAsc":
-        return [...list].sort((a, b) => a.name[app.lang].localeCompare(b.name[app.lang], "ar"));
+        return [...list].sort((a, b) => a.name.ar.localeCompare(b.name.ar, "ar"));
       case "nameDesc":
-        return [...list].sort((a, b) => b.name[app.lang].localeCompare(a.name[app.lang], "ar"));
+        return [...list].sort((a, b) => b.name.ar.localeCompare(a.name.ar, "ar"));
       default:
         return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
@@ -230,7 +230,7 @@ function ShopPage() {
             <SelectItem value="all">{t("shop.allCategories")}</SelectItem>
             {app.storeCategories.map((category) => (
               <SelectItem key={category.slug} value={category.slug}>
-                {category.name[app.lang]} ({categoryCounts.get(category.slug) ?? 0})
+                {category.name.ar} ({categoryCounts.get(category.slug) ?? 0})
               </SelectItem>
             ))}
           </SelectContent>

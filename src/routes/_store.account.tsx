@@ -158,7 +158,7 @@ function AccountPage() {
     ? myOrders.filter(
         (order) =>
           order.no.toLowerCase().includes(orderQuery.toLowerCase()) ||
-          order.lines.some((line) => line.name[app.lang].includes(orderQuery)),
+          order.lines.some((line) => line.name.ar.includes(orderQuery)),
       )
     : myOrders;
 

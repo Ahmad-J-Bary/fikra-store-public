@@ -86,7 +86,7 @@ export function ProductEditor_adminPart5(props: Record<string, any>) {
                 <ul className="mt-2 grid gap-1.5 text-[11px] text-muted-foreground">
                   {app.activity.slice(0, 3).map((entry) => (
                     <li key={entry.id}>
-                      {entry.action[app.lang]} — {app.date(entry.at)}
+                      {entry.action.ar} — {app.date(entry.at)}
                     </li>
                   ))}
                 </ul>
@@ -141,7 +141,7 @@ export function ProductEditor_adminPart5(props: Record<string, any>) {
                 const slug = slugify(newCategory);
                 app.saveCategory({
                   slug: slug || `cat-${Date.now()}`,
-                  name: { ar: newCategory, en: newCategory },
+                  name: { ar: newCategory},
                   active: true,
                   order: app.categories.length,
                 });

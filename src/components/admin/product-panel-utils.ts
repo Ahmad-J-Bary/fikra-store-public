@@ -139,9 +139,9 @@ export function buildPanelProduct(args: {
       editingId && product?.slug
         ? product.slug
         : [mainCategoryName, form.name].map((part) => (part ? slugify(part) : "")).filter(Boolean).join("/") || "product",
-    name: { ar: form.name, en: form.name },
-    description: { ar: form.description, en: form.description },
-    details: { ar: form.description, en: form.description },
+    name: { ar: form.name},
+    description: { ar: form.description},
+    details: { ar: form.description},
     category: form.category,
     priceUsd: num(form.price),
     halfWholesalePrice: prices.halfFinal > 0 ? prices.halfFinal : undefined,

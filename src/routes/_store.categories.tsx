@@ -87,7 +87,7 @@ function CategoriesPage() {
                   {category.image ? (
                     <img
                       src={mediaUrl(category.image)}
-                      alt={category.name[app.lang]}
+                      alt={category.name.ar}
                       loading="lazy"
                       className="aspect-4/3 w-full rounded-2xl object-cover"
                     />
@@ -97,7 +97,7 @@ function CategoriesPage() {
                     </span>
                   )}
                   <span className="text-sm font-extrabold sm:text-base">
-                    {category.name[app.lang]}
+                    {category.name.ar}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("categoriesPage.productsCount", { count: category.count })}

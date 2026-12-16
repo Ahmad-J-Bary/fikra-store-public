@@ -82,14 +82,14 @@ function HeroCarousel() {
             {t("home.heroBadge")}
           </span>
           <h1 className="mt-3 text-3xl font-black leading-[1.2] tracking-tight md:text-5xl">
-            {(slide.title?.[app.lang] ?? t(slide.titleKey)).split("\n").map((line) => (
+            {(slide.title?.ar ?? t(slide.titleKey)).split("\n").map((line) => (
               <span key={line} className="block">
                 {line}
               </span>
             ))}
           </h1>
           <p className="mt-3 max-w-md text-sm text-muted-foreground md:text-base">
-            {slide.body?.[app.lang] ?? t(slide.bodyKey)}
+            {slide.body?.ar ?? t(slide.bodyKey)}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
@@ -111,7 +111,7 @@ function HeroCarousel() {
           {slide.image ? (
             <img
               src={mediaUrl(slide.image)}
-              alt={slide.title?.[app.lang] ?? t(slide.titleKey)}
+              alt={slide.title?.ar ?? t(slide.titleKey)}
               className="absolute inset-0 size-full object-cover"
             />
           ) : (
@@ -250,7 +250,7 @@ function HomePage() {
                   {category.image ? (
                     <img
                       src={mediaUrl(category.image)}
-                      alt={category.name[app.lang]}
+                      alt={category.name.ar}
                       loading="lazy"
                       className="size-12 rounded-2xl object-cover sm:size-14"
                     />
@@ -260,7 +260,7 @@ function HomePage() {
                     </span>
                   )}
                   <span className="text-[11px] font-bold leading-snug sm:text-sm">
-                    {category.name[app.lang]}
+                    {category.name.ar}
                   </span>
                 </Link>
               );
@@ -347,7 +347,7 @@ function HomePage() {
               </Link>
             </div>
             <div className="hidden text-end md:block">
-              <p className="text-4xl font-black text-primary">{STORE.name[app.lang]}</p>
+              <p className="text-4xl font-black text-primary">{STORE.name.ar}</p>
             </div>
           </div>
         </section>

@@ -60,12 +60,12 @@ function SearchPage() {
     return {
       products: app.activeProducts
         .filter((product) =>
-          normalizeArabic(`${product.name.ar} ${product.name.en}`).includes(normalizedTerm),
+          normalizeArabic(`${product.name.ar} ${product.name.ar}`).includes(normalizedTerm),
         )
         .slice(0, 6),
       categories: app.storeCategories
         .filter((category) =>
-          normalizeArabic(`${category.name.ar} ${category.name.en}`).includes(normalizedTerm),
+          normalizeArabic(`${category.name.ar} ${category.name.ar}`).includes(normalizedTerm),
         )
         .slice(0, 4),
     };
@@ -76,7 +76,7 @@ function SearchPage() {
       needle
         ? app.activeProducts.filter((product) =>
             normalizeArabic(
-              `${product.name.ar} ${product.name.en} ${product.description.ar}`,
+              `${product.name.ar} ${product.name.ar} ${product.description.ar}`,
             ).includes(needle),
           )
         : [],
@@ -191,7 +191,7 @@ function SearchPage() {
                     className="flex min-h-11 items-center gap-3 rounded-xl border bg-surface px-3 text-start text-sm font-bold hover:bg-muted"
                   >
                     <Icon className="size-4 shrink-0" aria-hidden />
-                    {category.name[app.lang]}
+                    {category.name.ar}
                     <span className="ms-auto text-[10px] font-bold text-muted-foreground">
                       {t("search.categories")}
                     </span>
@@ -202,11 +202,11 @@ function SearchPage() {
                 <button
                   key={product.id}
                   type="button"
-                  onClick={() => submit(product.name[app.lang])}
+                  onClick={() => submit(product.name.ar)}
                   className="flex min-h-11 items-center gap-3 rounded-xl border bg-surface px-3 text-start text-sm font-bold hover:bg-muted"
                 >
                   <Search className="size-4 shrink-0" aria-hidden />
-                  <span className="line-clamp-1">{product.name[app.lang]}</span>
+                  <span className="line-clamp-1">{product.name.ar}</span>
                 </button>
               ))}
             </div>

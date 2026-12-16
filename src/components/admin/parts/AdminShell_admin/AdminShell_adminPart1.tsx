@@ -118,10 +118,10 @@ export function AdminShell_adminPart1(props: Record<string, any>) {
                   const label = (
                     <span className="grid gap-0.5">
                       <span className={cn("text-xs", item.read ? "font-bold" : "font-black")}>
-                        {item.title[app.lang]}
+                        {item.title.ar}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
-                        {item.body[app.lang]}
+                        {item.body.ar}
                       </span>
                     </span>
                   );

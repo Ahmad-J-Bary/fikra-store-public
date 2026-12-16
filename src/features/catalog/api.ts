@@ -21,7 +21,7 @@ export const catalogApi = {
         method: "PUT",
         body: JSON.stringify({
           name_ar: category.name.ar,
-          name_en: category.name.en,
+          name_en: category.name.ar,
           active: category.active,
           image: category.image ?? "",
           order: category.order,

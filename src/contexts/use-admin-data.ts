@@ -199,7 +199,6 @@ export function useAdminData({
             actor: "You",
             action: {
               ar: exists ? "عدّل منتجاً" : "أضاف منتجاً",
-              en: exists ? "Updated a product" : "Added a product",
             },
             target: saved.name,
             kind: "product",

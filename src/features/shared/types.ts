@@ -1,6 +1,6 @@
 import type { MediaItem } from "@/lib/mock";
 /* API and domain DTO types shared by the feature api modules. */
-export type ApiLocalized = { ar: string; en: string };
+export type ApiLocalized = { ar: string;};
 
 export type ApiDiscount = { type: string; value: number } | null;
 
@@ -243,8 +243,8 @@ export interface MediaLibrary {
 export interface NotificationItem {
   id: string;
   kind: string;
-  title: { ar: string; en: string };
-  body: { ar: string; en: string };
+  title: { ar: string;};
+  body: { ar: string;};
   /** Admin path of the related record, e.g. /admin/orders/FK-1024. */
   link: string;
   read: boolean;

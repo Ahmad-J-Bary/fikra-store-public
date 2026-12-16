@@ -48,8 +48,8 @@ function ActivityPage() {
       if (!q.trim()) return true;
       const needle = q.trim().toLowerCase();
       return (
-        entry.action[app.lang].toLowerCase().includes(needle) ||
-        entry.target[app.lang].toLowerCase().includes(needle)
+        entry.action.ar.toLowerCase().includes(needle) ||
+        entry.target.ar.toLowerCase().includes(needle)
       );
     });
 
@@ -115,8 +115,8 @@ function ActivityPage() {
                     <td className="px-3 py-2.5 font-bold">
                       {entry.actor === "You" ? t("activity.you") : entry.actor}
                     </td>
-                    <td className="px-3 py-2.5">{entry.action[app.lang]}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{entry.target[app.lang]}</td>
+                    <td className="px-3 py-2.5">{entry.action.ar}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{entry.target.ar}</td>
                   </tr>
                 ))}
               </tbody>
@@ -127,10 +127,10 @@ function ActivityPage() {
             {entries.map((entry) => (
               <li key={entry.id} className="grid gap-1 rounded-2xl border bg-card p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold">{entry.action[app.lang]}</span>
+                  <span className="font-bold">{entry.action.ar}</span>
                   <span className="text-[10px] text-muted-foreground">{app.date(entry.at)}</span>
                 </div>
-                <span className="text-xs text-muted-foreground">{entry.target[app.lang]}</span>
+                <span className="text-xs text-muted-foreground">{entry.target.ar}</span>
                 <span className="text-[10px] text-muted-foreground">
                   {entry.actor === "You" ? t("activity.you") : entry.actor}
                 </span>

@@ -8,33 +8,28 @@ export const Route = createFileRoute("/_store/privacy")({
 });
 
 const sections = [
-  { id: "what", ar: "ما نجمعه", en: "What we collect" },
-  { id: "why", ar: "لماذا نجمعه", en: "Why we collect it" },
-  { id: "storage", ar: "مكان التخزين", en: "Where it is stored" },
-  { id: "sharing", ar: "المشاركة مع أطراف أخرى", en: "Sharing with others" },
-  { id: "rights", ar: "حقوقك", en: "Your rights" },
+  { id: "what", ar: "ما نجمعه" },
+  { id: "why", ar: "لماذا نجمعه" },
+  { id: "storage", ar: "مكان التخزين" },
+  { id: "sharing", ar: "المشاركة مع أطراف أخرى" },
+  { id: "rights", ar: "حقوقك" },
 ];
 
-const body: Record<string, { ar: string; en: string }> = {
+const body: Record<string, { ar: string;}> = {
   what: {
     ar: "نجمع اسمك ورقم هاتفك وعنوان التوصيل وملاحظات الطلب فقط.",
-    en: "We collect your name, phone number, delivery address and order notes only.",
   },
   why: {
     ar: "نحتاجها للتأكد من الطلب وترتيب التوصيل والتواصل معك بشأنه.",
-    en: "We need them to confirm the order, arrange delivery and talk to you about it.",
   },
   storage: {
     ar: "في هذا النموذج التجريبي تُحفظ بياناتك في متصفح جهازك فقط.",
-    en: "In this prototype, your data stays in your own browser storage only.",
   },
   sharing: {
     ar: "لا نبيع بياناتك ولا نشاركها مع أي طرف آخر.",
-    en: "We never sell your data and never share it with anyone else.",
   },
   rights: {
     ar: "يمكنك طلب حذف بياناتك بالتواصل معنا على واتساب في أي وقت.",
-    en: "You can ask us to delete your data on WhatsApp at any time.",
   },
 };
 
@@ -68,7 +63,7 @@ function PrivacyPage() {
                   href={`#${section.id}`}
                   className="block rounded-lg px-2 py-1.5 font-bold hover:bg-muted"
                 >
-                  {section[app.lang]}
+                  {section.ar}
                 </a>
               </li>
             ))}
@@ -82,8 +77,8 @@ function PrivacyPage() {
               id={section.id}
               className="scroll-mt-24 rounded-2xl border bg-card p-4"
             >
-              <h2 className="font-black">{section[app.lang]}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{body[section.id]![app.lang]}</p>
+              <h2 className="font-black">{section.ar}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{body[section.id]!.ar}</p>
             </section>
           ))}
         </div>

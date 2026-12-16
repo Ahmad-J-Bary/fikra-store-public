@@ -88,8 +88,8 @@ export function ProductPanel({
     return {
       images: product.images ?? [],
       videoUrl: product.videoUrl ?? "",
-      name: product.name?.ar ?? product.name?.[app.lang] ?? "",
-      description: product.description?.ar ?? product.description?.[app.lang] ?? "",
+      name: product.name?.ar ?? product.name?.ar ?? "",
+      description: product.description?.ar ?? product.description?.ar ?? "",
       category: product.category ?? "",
       price: product.priceUsd != null ? String(product.priceUsd) : "",
       halfWholesalePrice:
@@ -139,7 +139,7 @@ export function ProductPanel({
     const slug = slugify(name) || `cat-${Date.now()}`;
     app.saveCategory({
       slug,
-      name: { ar: name, en: name },
+      name: { ar: name},
       active: true,
       order: app.categories.length,
     });

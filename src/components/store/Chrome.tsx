@@ -382,7 +382,7 @@ export function CartContents({
                   onClick={onNavigate}
                   className="line-clamp-2 text-sm font-bold leading-snug hover:underline"
                 >
-                  {product.name[app.lang]}
+                  {product.name.ar}
                 </Link>
                 <button
                   type="button"
@@ -390,14 +390,14 @@ export function CartContents({
                     const removed = { productId: product.id, qty };
                     app.removeLine(product.id);
                     toast.success(t("cart.removed"), {
-                      description: product.name[app.lang],
+                      description: product.name.ar,
                       action: {
                         label: t("common.undo"),
                         onClick: () => app.addToCart(removed.productId, removed.qty),
                       },
                     });
                   }}
-                  aria-label={`${t("common.remove")} ${product.name[app.lang]}`}
+                  aria-label={`${t("common.remove")} ${product.name.ar}`}
                   className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
                 >
                   <X className="size-4" aria-hidden />
@@ -627,7 +627,7 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="grid gap-3">
           <Logo />
-          <p className="max-w-xs text-sm opacity-80">{STORE.tagline[app.lang]}</p>
+          <p className="max-w-xs text-sm opacity-80">{STORE.tagline.ar}</p>
           <div className="mt-1 text-ink-foreground dark:text-foreground">
             <SocialLinks variant="footer" />
           </div>

@@ -32,7 +32,7 @@ function CategoriesPage() {
     const needle = q.trim().toLowerCase();
     return (
       category.name.ar.toLowerCase().includes(needle) ||
-      category.name.en.toLowerCase().includes(needle)
+      category.name.ar.toLowerCase().includes(needle)
     );
   });
   const selectedSlug = panel?.slug ?? null;
@@ -151,7 +151,7 @@ function CategoriesPage() {
                         />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold">{category.name[app.lang]}</p>
+                        <p className="truncate text-sm font-bold">{category.name.ar}</p>
                         <p className="text-[11px] text-muted-foreground">
                           <span className="ltr-iso">{count}</span> {t("categories.products")}
                           {!category.active && ` · ${t("status.draft")}`}

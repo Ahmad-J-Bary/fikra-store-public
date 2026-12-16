@@ -98,7 +98,7 @@ export function PdfDialog({
       case "name":
         return {
           kind: "strong",
-          text: product.name[app.lang] || product.name.ar,
+          text: product.name.ar || product.name.ar,
         };
       case "barcode":
         return { kind: "text", text: product.barcode ?? "—", mono: true };

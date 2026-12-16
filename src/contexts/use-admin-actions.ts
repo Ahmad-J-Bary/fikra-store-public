@@ -106,7 +106,7 @@ export function useAdminActions({
             ...original,
             id: uid("p"),
             slug: `${original.slug}-copy`,
-            name: { ar: `${original.name.ar} (نسخة)`, en: `${original.name.en} (copy)` },
+            name: { ar: `${original.name.ar} (نسخة)` },
             status: "draft",
             featured: false,
             isNew: true,
@@ -126,8 +126,8 @@ export function useAdminActions({
         patchProduct(id, { priceUsd });
         logActivity({
           actor: "You",
-          action: { ar: "غيّر سعر منتج", en: "Changed a product price" },
-          target: { ar: id, en: id },
+          action: { ar: "غيّر سعر منتج" },
+          target: { ar: id},
           kind: "price",
         });
       },
