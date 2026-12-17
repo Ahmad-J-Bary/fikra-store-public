@@ -180,10 +180,8 @@ pub async fn create_order(
                 .zip(product.discount_value),
             product.half_wholesale_price_usd,
             product.wholesale_price_usd,
-            product.half_wholesale_min_qty,
-            product.wholesale_min_qty,
         );
-        let unit = pricing.unit_price(tier_enum, item.qty);
+        let unit = pricing.unit_price(tier_enum);
         let pct = discount_pct(pricing.price, unit);
 
         subtotal += unit * Decimal::from(item.qty);
@@ -279,7 +277,7 @@ pub async fn create_order(
         &mut tx,
         "order",
         "طلب جديد",
-        "New order",
+        "طلب جديد",
         &format!("{} · {}", body.name.trim(), order_no),
         &format!("{} · {}", body.name.trim(), order_no),
         &format!("/admin/orders/{}", order_no),
@@ -291,7 +289,7 @@ pub async fn create_order(
         body.name.trim(),
         "order",
         "أنشأ طلباً",
-        "Placed an order",
+        "أنشأ طلباً",
         &order_no,
         &order_no,
     )
@@ -388,7 +386,7 @@ pub async fn update_order_status(
         admin_email,
         "order",
         "غيّر حالة الطلب",
-        "Changed order status",
+        "غيّر حالة الطلب",
         no,
         no,
     )
@@ -422,7 +420,7 @@ pub async fn cancel_order(
         &user.email,
         "order",
         "ألغى طلبه",
-        "Cancelled the order",
+        "ألغى طلبه",
         no,
         no,
     )

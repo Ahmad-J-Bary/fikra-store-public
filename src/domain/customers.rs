@@ -45,8 +45,6 @@ pub struct PricingInput {
     pub discount: Option<Discount>,
     pub half_wholesale_price: Option<Decimal>,
     pub wholesale_price: Option<Decimal>,
-    pub half_min_qty: i32,
-    pub wholesale_min_qty: i32,
 }
 
 fn to_decimal(value: f64) -> Decimal {
@@ -64,8 +62,6 @@ impl PricingInput {
         discount: Option<(&str, f64)>,
         half_wholesale_price: Option<f64>,
         wholesale_price: Option<f64>,
-        half_min_qty: i32,
-        wholesale_min_qty: i32,
     ) -> Self {
         let discount = discount.map(|(kind, value)| Discount {
             kind: if kind == "amount" { DiscountKind::Amount } else { DiscountKind::Percent },
@@ -76,8 +72,6 @@ impl PricingInput {
             discount,
             half_wholesale_price: opt_decimal(half_wholesale_price),
             wholesale_price: opt_decimal(wholesale_price),
-            half_min_qty,
-            wholesale_min_qty,
         }
     }
 
@@ -94,21 +88,19 @@ impl PricingInput {
         }
     }
 
-    /// Unit price for a tier and quantity. The admin sets a quantity range per product:
-    /// from wholesale_min_qty the wholesale price applies, before it the half price.
-    pub fn unit_price(&self, tier: PriceTier, qty: i32) -> Decimal {
+    /// Unit price for a customer tier. Wholesale and half-wholesale prices no longer depend on quantity.
+    pub fn unit_price(&self, tier: PriceTier) -> Decimal {
         let retail = self.retail_unit();
         match tier {
             PriceTier::Retail => retail,
-            PriceTier::Half | PriceTier::Wholesale => {
-                if qty >= self.wholesale_min_qty {
-                    self.wholesale_price.or(self.half_wholesale_price).unwrap_or(retail)
-                } else if qty >= self.half_min_qty {
-                    self.half_wholesale_price.or(self.wholesale_price).unwrap_or(retail)
-                } else {
-                    retail
-                }
-            }
+            PriceTier::Half => self
+                .half_wholesale_price
+                .or(self.wholesale_price)
+                .unwrap_or(retail),
+            PriceTier::Wholesale => self
+                .wholesale_price
+                .or(self.half_wholesale_price)
+                .unwrap_or(retail),
         }
     }
 }
@@ -151,32 +143,25 @@ mod tests {
             discount: Some(Discount { kind: DiscountKind::Percent, value: dec!(10) }),
             half_wholesale_price: Some(dec!(85)),
             wholesale_price: Some(dec!(70)),
-            half_min_qty: 3,
-            wholesale_min_qty: 10,
         }
     }
 
     #[test]
     fn retail_pays_the_discounted_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Retail, 50), dec!(90));
+        assert_eq!(p.unit_price(PriceTier::Retail), dec!(90));
     }
 
     #[test]
-    fn wholesale_uses_half_then_wholesale_range() {
+    fn wholesale_uses_wholesale_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Wholesale, 1), dec!(90));
-        assert_eq!(p.unit_price(PriceTier::Wholesale, 3), dec!(85));
-        assert_eq!(p.unit_price(PriceTier::Wholesale, 9), dec!(85));
-        assert_eq!(p.unit_price(PriceTier::Wholesale, 10), dec!(70));
+        assert_eq!(p.unit_price(PriceTier::Wholesale), dec!(70));
     }
 
     #[test]
-    fn half_tier_uses_the_same_ranges() {
+    fn half_tier_uses_half_wholesale_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Half, 2), dec!(90));
-        assert_eq!(p.unit_price(PriceTier::Half, 4), dec!(85));
-        assert_eq!(p.unit_price(PriceTier::Half, 12), dec!(70));
+        assert_eq!(p.unit_price(PriceTier::Half), dec!(85));
     }
 
     #[test]
@@ -186,8 +171,6 @@ mod tests {
             discount: Some(Discount { kind: DiscountKind::Amount, value: dec!(15) }),
             half_wholesale_price: None,
             wholesale_price: None,
-            half_min_qty: 1,
-            wholesale_min_qty: 10,
         };
         assert_eq!(p.retail_unit(), dec!(0));
     }
@@ -211,8 +194,8 @@ mod tests {
         let p = input();
         let mut total = dec!(0);
         for (qty, tier) in [(2, PriceTier::Wholesale), (10, PriceTier::Wholesale), (1, PriceTier::Retail)] {
-            total += p.unit_price(tier, qty) * Decimal::from(qty);
+            total += p.unit_price(tier) * Decimal::from(qty);
         }
-        assert_eq!(total, dec!(970));
+        assert_eq!(total, dec!(930));
     }
 }

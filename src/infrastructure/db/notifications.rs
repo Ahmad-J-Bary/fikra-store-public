@@ -272,11 +272,11 @@ pub async fn log(
     )
     .bind(Uuid::new_v4())
     .bind(actor)
-    .bind(kind)
     .bind(action_ar)
     .bind(action_en)
     .bind(target_ar)
     .bind(target_en)
+    .bind(kind)
     .execute(conn)
     .await?;
     Ok(())

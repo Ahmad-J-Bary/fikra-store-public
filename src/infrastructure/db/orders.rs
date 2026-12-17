@@ -84,8 +84,6 @@ pub struct ProductPick {
     pub availability: String,
     pub wholesale_price_usd: Option<f64>,
     pub half_wholesale_price_usd: Option<f64>,
-    pub half_wholesale_min_qty: i32,
-    pub wholesale_min_qty: i32,
     pub visible_to_retail: bool,
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
@@ -208,11 +206,11 @@ pub async fn find_product(
     tx: &mut Transaction<'_, Postgres>,
     key: &str,
 ) -> Result<Option<ProductPick>, sqlx::Error> {
-    type Pick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, i32, i32, bool, bool, bool, String);
+    type Pick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, bool, bool, bool, String);
     let product: Option<Pick> = sqlx::query_as(
         "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
-                wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty,
-                wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale,
+                wholesale_price_usd, half_wholesale_price_usd,
+                visible_to_retail, visible_to_half, visible_to_wholesale,
                 category_slug
          FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
     )
@@ -230,8 +228,6 @@ pub async fn find_product(
             availability,
             wholesale_price_usd,
             half_wholesale_price_usd,
-            half_wholesale_min_qty,
-            wholesale_min_qty,
             visible_to_retail,
             visible_to_half,
             visible_to_wholesale,
@@ -246,8 +242,6 @@ pub async fn find_product(
             availability,
             wholesale_price_usd,
             half_wholesale_price_usd,
-            half_wholesale_min_qty,
-            wholesale_min_qty,
             visible_to_retail,
             visible_to_half,
             visible_to_wholesale,

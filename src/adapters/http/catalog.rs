@@ -32,8 +32,6 @@ pub struct ProductDto {
     pub price_usd: f64,
     pub wholesale_price_usd: Option<f64>,
     pub half_wholesale_price_usd: Option<f64>,
-    pub half_wholesale_min_qty: i32,
-    pub wholesale_min_qty: i32,
     pub visible_to_retail: bool,
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
@@ -65,8 +63,6 @@ impl From<ProductRow> for ProductDto {
             price_usd: row.price_usd,
             wholesale_price_usd: row.wholesale_price_usd,
             half_wholesale_price_usd: row.half_wholesale_price_usd,
-            half_wholesale_min_qty: row.half_wholesale_min_qty,
-            wholesale_min_qty: row.wholesale_min_qty,
             visible_to_retail: row.visible_to_retail,
             visible_to_half: row.visible_to_half,
             visible_to_wholesale: row.visible_to_wholesale,
@@ -152,10 +148,6 @@ pub struct SaveProductRequest {
     pub wholesale_price_usd: Option<f64>,
     #[serde(default)]
     pub half_wholesale_price_usd: Option<f64>,
-    #[serde(default)]
-    pub half_wholesale_min_qty: Option<i32>,
-    #[serde(default)]
-    pub wholesale_min_qty: Option<i32>,
     #[serde(default)]
     pub visible_to_retail: Option<bool>,
     #[serde(default)]
@@ -374,19 +366,6 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
             "Wholesale price must not be higher than the half-wholesale price",
         ));
     }
-    let half_from = body.half_wholesale_min_qty.unwrap_or(1);
-    let wholesale_from = body.wholesale_min_qty.unwrap_or(10);
-    if half_from < 1 {
-        return Err(AppError::validation_error("The half-wholesale quantity must be at least 1"));
-    }
-    if wholesale_from < 1 {
-        return Err(AppError::validation_error("The wholesale quantity must be at least 1"));
-    }
-    if wholesale_from <= half_from {
-        return Err(AppError::validation_error(
-            "The wholesale quantity must be higher than the half-wholesale quantity",
-        ));
-    }
     if let Some(discount) = &body.discount {
         if discount.kind != "percent" && discount.kind != "amount" {
             return Err(AppError::validation_error("Discount type must be percent or amount"));
@@ -466,8 +445,6 @@ fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
         stock: body.stock,
         wholesale_price_usd: body.wholesale_price_usd,
         half_wholesale_price_usd: body.half_wholesale_price_usd,
-        half_wholesale_min_qty: body.half_wholesale_min_qty.unwrap_or(1),
-        wholesale_min_qty: body.wholesale_min_qty.unwrap_or(10),
         visible_to_retail: body.visible_to_retail.unwrap_or(true),
         visible_to_half: body.visible_to_half.unwrap_or(true),
         visible_to_wholesale: body.visible_to_wholesale.unwrap_or(true),

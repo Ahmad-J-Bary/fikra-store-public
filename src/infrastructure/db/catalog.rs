@@ -17,8 +17,6 @@ pub struct ProductRow {
     pub price_usd: f64,
     pub wholesale_price_usd: Option<f64>,
     pub half_wholesale_price_usd: Option<f64>,
-    pub half_wholesale_min_qty: i32,
-    pub wholesale_min_qty: i32,
     pub visible_to_retail: bool,
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
@@ -52,10 +50,10 @@ pub struct CategoryRow {
     pub visible_to_wholesale: bool,
 }
 
-const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, sku, barcode, created_at, updated_at";
+const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en, category_slug, price_usd, wholesale_price_usd, half_wholesale_price_usd, visible_to_retail, visible_to_half, visible_to_wholesale, discount_type, discount_value, availability, status, featured, is_new, hues, image_url, images, video_url, stock, sku, barcode, created_at, updated_at";
 
 /// Same column list, qualified for queries that join the categories table.
-const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.half_wholesale_min_qty, p.wholesale_min_qty, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.video_url, p.stock, p.sku, p.barcode, p.created_at, p.updated_at";
+const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.video_url, p.stock, p.sku, p.barcode, p.created_at, p.updated_at";
 
 const CATEGORY_COLUMNS: &str =
     "slug, name_ar, name_en, sort_order, active, image_url, visible_to_retail, visible_to_half, visible_to_wholesale";
@@ -251,8 +249,6 @@ pub struct ProductInput<'a> {
     pub stock: i32,
     pub wholesale_price_usd: Option<f64>,
     pub half_wholesale_price_usd: Option<f64>,
-    pub half_wholesale_min_qty: i32,
-    pub wholesale_min_qty: i32,
     pub visible_to_retail: bool,
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
@@ -284,9 +280,9 @@ pub async fn create_product(pool: &DbPool, input: &ProductInput<'_>) -> Result<P
         "INSERT INTO products (id, slug, name_ar, name_en, description_ar, description_en, details_ar, details_en,
             category_slug, price_usd, discount_type, discount_value, availability, status, featured, is_new,
             hues, image_url, images, video_url, stock, wholesale_price_usd, half_wholesale_price_usd,
-            half_wholesale_min_qty, wholesale_min_qty, visible_to_retail, visible_to_half, visible_to_wholesale,
+            visible_to_retail, visible_to_half, visible_to_wholesale,
             sku, barcode)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)",
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)",
     )
     .bind(id)
     .bind(&slug)
@@ -311,8 +307,6 @@ pub async fn create_product(pool: &DbPool, input: &ProductInput<'_>) -> Result<P
     .bind(input.stock)
     .bind(input.wholesale_price_usd)
     .bind(input.half_wholesale_price_usd)
-    .bind(input.half_wholesale_min_qty)
-    .bind(input.wholesale_min_qty)
     .bind(input.visible_to_retail)
     .bind(input.visible_to_half)
     .bind(input.visible_to_wholesale)
@@ -339,9 +333,9 @@ pub async fn update_product(
             status = COALESCE($13, status), featured = COALESCE($14, featured),
             is_new = COALESCE($15, is_new), hues = $16, image_url = $17,
             images = $18, video_url = $19, stock = $20, wholesale_price_usd = $21,
-            half_wholesale_price_usd = $22, half_wholesale_min_qty = $23, wholesale_min_qty = $24,
-            visible_to_retail = $25, visible_to_half = $26, visible_to_wholesale = $27,
-            sku = $28, barcode = $29,
+            half_wholesale_price_usd = $22,
+            visible_to_retail = $23, visible_to_half = $24, visible_to_wholesale = $25,
+            sku = $26, barcode = $27,
             updated_at = now()
          WHERE id = $1",
     )
@@ -367,8 +361,6 @@ pub async fn update_product(
     .bind(input.stock)
     .bind(input.wholesale_price_usd)
     .bind(input.half_wholesale_price_usd)
-    .bind(input.half_wholesale_min_qty)
-    .bind(input.wholesale_min_qty)
     .bind(input.visible_to_retail)
     .bind(input.visible_to_half)
     .bind(input.visible_to_wholesale)
