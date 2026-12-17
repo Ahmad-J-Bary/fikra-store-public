@@ -4,8 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { otpErrorMessage } from "@/lib/otp-errors";
-import { api, ApiError, ITEM_UNAVAILABLE } from "@/lib/api";
+import { api, ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/lib/api";
 import { finalUsd } from "@/lib/mock";
+import { cartLineKey } from "@/contexts/model";
 import { cn } from "@/lib/utils";
 import { EmptyState, Field, Skeleton } from "@/components/kit";
 import { useSimulatedLoad } from "@/lib/use-simulated-load";
@@ -385,13 +386,30 @@ function CheckoutPage() {
       <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 3 && "hidden")}>
         <h2 className="text-sm font-black">{t("checkout.stepReview")}</h2>
         <ul className="mt-3 grid gap-2">
-          {app.cartDetails.map(({ product, qty, lineUsd }) => (
-            <li key={product.id} className="flex items-center gap-3 rounded-2xl border p-2">
+          {app.cartDetails.map(({ product, color, colorId, qty, lineUsd }) => (
+            <li
+              key={cartLineKey({ productId: product.id, colorId })}
+              className="flex items-center gap-3 rounded-2xl border p-2"
+            >
               <span className="size-14 overflow-hidden rounded-xl">
-                <ProductArt product={product} className="size-full" iconClass="size-6" />
+                {color?.image ? (
+                  <img
+                    src={mediaUrl(color.image)}
+                    alt={product.name.ar}
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <ProductArt product={product} className="size-full" iconClass="size-6" />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-1 text-sm font-bold">{product.name.ar}</p>
+                {color && (
+                  <p className="text-xs font-bold text-muted-foreground">
+                    {t("product.color")}: {color.name}
+                  </p>
+                )}
                 <p className="ltr-iso text-xs text-muted-foreground">
                   {qty} × {app.money(finalUsd(product))}
                 </p>

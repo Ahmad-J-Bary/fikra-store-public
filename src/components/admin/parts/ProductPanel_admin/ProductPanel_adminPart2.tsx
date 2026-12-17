@@ -38,6 +38,8 @@ import {
 } from "@/components/ui/select";
 import { AvailabilitySegmented, BlockTitle, ToggleRow } from "@/components/admin/product-panel-fields-a";
 import { PriceField, DiscountBlock } from "@/components/admin/product-panel-fields-b";
+import { ProductColorsField } from "@/components/admin/ProductColorsField";
+import { RemoveProductImageButton } from "@/components/admin/RemoveProductImageButton";
 
 export function ProductPanel_adminPart2(props: Record<string, any>) {
   const { errors, form, imagesInput, money, patch, prices, sectionProps, setErrors, symbol, t, uploadFiles, uploading, videoInput } = props;
@@ -134,14 +136,17 @@ export function ProductPanel_adminPart2(props: Record<string, any>) {
                           {t("editor.mainImage")}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        aria-label={t("editor.removeImage")}
-                        onClick={() => patch({ images: form.images.filter((_, i) => i !== index) })}
+                      <RemoveProductImageButton
+                        url={url}
+                        colors={form.colors}
+                        onRemoveImage={() =>
+                          patch({ images: form.images.filter((_, i) => i !== index) })
+                        }
+                        onRemoveColor={(ids: string[]) =>
+                          patch({ colors: form.colors.filter((color: { id: string }) => !ids.includes(color.id)) })
+                        }
                         className="absolute inset-e-1 top-1 grid size-8 place-items-center rounded-lg bg-danger text-on-danger opacity-100 transition focus-visible:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
-                      >
-                        <X className="size-3" aria-hidden />
-                      </button>
+                      />
                       {index > 0 && (
                         <button
                           type="button"
@@ -171,6 +176,27 @@ export function ProductPanel_adminPart2(props: Record<string, any>) {
                   void uploadFiles(event.target.files);
                   event.target.value = "";
                 }}
+              />
+            </PanelSection>
+
+            <PanelSection
+              icon={<Tags className="size-3.5" aria-hidden />}
+              title={t("editor.colors")}
+              badge={form.colors.length > 0 ? String(form.colors.length) : undefined}
+              {...sectionProps("colors")}
+            >
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {t("editor.colorsHint")}
+              </p>
+              <ProductColorsField
+                colors={form.colors}
+                images={form.images}
+                onChange={(colors) => patch({ colors })}
+                onImageAdded={(url) =>
+                  patch({
+                    images: form.images.includes(url) ? form.images : [...form.images, url],
+                  })
+                }
               />
             </PanelSection>
 

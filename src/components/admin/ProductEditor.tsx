@@ -71,6 +71,7 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     description: initial?.description.ar ?? "",
     category: initial?.category ?? "",
     hues: initial?.hues ?? [],
+    colors: initial?.colors ?? [],
     price: initial ? String(initial.priceUsd) : "",
     wholesalePrice: initial?.wholesalePrice != null ? String(initial.wholesalePrice) : "",
     halfWholesalePrice:

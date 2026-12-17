@@ -39,6 +39,15 @@ export interface Product {
   hues: number[];
   /** Uploaded images from the media library. The first one is the main image. */
   images?: string[] | undefined;
+  /** Optional product colors. Each color has a name, an optional hex value and an optional image. */
+  colors?:
+    | {
+        id: string;
+        name: string;
+        hex?: string | undefined;
+        image?: string | undefined;
+      }[]
+    | undefined;
   stock?: number | undefined;
   barcode?: string | undefined;
   videoUrl?: string | undefined;

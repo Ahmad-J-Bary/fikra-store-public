@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { finalUsd, tierUnitUsd, tierVisible } from "@/lib/mock";
 import { phoneDigits } from "@/lib/phone";
 import { mergeCategories } from "./persistence";
-import type { CartDetail, PersistedState, Role } from "./model";
+import type { CartDetail, CartLine, PersistedState, Role } from "./model";
 
 export function useCatalog({ state, setState, customerTier }: {
   state: PersistedState;
@@ -111,15 +111,56 @@ export function useCatalog({ state, setState, customerTier }: {
 
   const visibleProductIds = useMemo(() => new Set(storeProducts.map((p) => p.id)), [storeProducts]);
 
-  // The customer may hold a product the admin hides later, or that leaves the catalog.
-  // The cart drops those lines, so the order never fails on a hidden row.
+  // Keep the cart clean: drop lines for hidden or removed products, drop a line
+  // whose chosen color no longer exists, merge duplicate lines and fix bad quantities.
   useEffect(() => {
     if (state.products.length === 0) return;
     setState((prev) => {
-      const cart = prev.cart.filter((line) => visibleProductIds.has(line.productId));
-      return cart.length === prev.cart.length ? prev : { ...prev, cart };
+      const seen = new Map<string, number>();
+      const next: CartLine[] = [];
+      for (const line of prev.cart) {
+        if (!line || typeof line.productId !== "string") continue;
+        const productId: string = line.productId;
+        const product = prev.products.find((p) => p.id === productId);
+        if (!product || !visibleProductIds.has(product.id)) continue;
+        const colorId =
+          typeof line.colorId === "string" && line.colorId.trim() ? line.colorId : null;
+        if (colorId && !(product.colors ?? []).some((color) => color.id === colorId)) continue;
+        const qty =
+          Number.isFinite(line.qty) && line.qty >= 1 ? Math.floor(line.qty) : 1;
+        const key = `${productId}::${colorId ?? ""}`;
+        const at = seen.get(key);
+        const current = at === undefined ? undefined : next[at];
+        if (at === undefined || !current) {
+          seen.set(key, next.length);
+          next.push({ productId, colorId, qty });
+        } else {
+          next[at] = { ...current, qty: current.qty + qty };
+        }
+      }
+      let same = next.length === prev.cart.length;
+      if (same) {
+        for (let index = 0; index < next.length; index += 1) {
+          const line = next[index];
+          const before = prev.cart[index];
+          if (!line || !before) {
+            same = false;
+            break;
+          }
+          if (
+            line.productId !== before.productId ||
+            (line.colorId ?? null) !== (before.colorId ?? null) ||
+            line.qty !== before.qty
+          ) {
+            same = false;
+            break;
+          }
+        }
+      }
+      if (same) return prev;
+      return { ...prev, cart: next, coupon: next.length === 0 ? null : prev.coupon };
     });
-  }, [visibleProductIds, state.products.length]);
+  }, [visibleProductIds, state.products]);
 
   const cartDetails = useMemo<CartDetail[]>(
     () =>
@@ -129,7 +170,11 @@ export function useCatalog({ state, setState, customerTier }: {
           // A hidden product stays out of the cart, even before the cleanup runs.
           if (!product || !visibleProductIds.has(product.id)) return null;
           const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
-          return { product, qty: line.qty, lineUsd: unit * line.qty };
+          const colorId = line.colorId ?? null;
+          const color = colorId
+            ? product.colors?.find((item) => item.id === colorId)
+            : undefined;
+          return { product, color, colorId, qty: line.qty, lineUsd: unit * line.qty };
         })
         .filter((x): x is CartDetail => x !== null),
     [state.cart, state.products, customerTier, visibleProductIds],

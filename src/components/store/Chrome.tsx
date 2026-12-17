@@ -20,6 +20,8 @@ import { useApp } from "@/lib/app-state";
 import { STORE } from "@/lib/store-config";
 import { waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { mediaUrl } from "@/lib/api";
+import { cartLineKey } from "@/contexts/model";
 import { QtyStepper } from "@/components/kit";
 import { ProductArt } from "./ProductArt";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -364,15 +366,31 @@ export function CartContents({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ul className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pe-1">
-        {app.cartDetails.map(({ product, qty, lineUsd }) => (
-          <li key={product.id} className="flex gap-3 rounded-2xl border bg-surface p-2.5">
+        {app.cartDetails.map(({ product, color, colorId, qty, lineUsd }) => (
+          <li
+            key={cartLineKey({ productId: product.id, colorId })}
+            className="flex gap-3 rounded-2xl border bg-surface p-2.5"
+          >
             <Link
               to="/product/$"
               params={{ _splat: product.slug }}
               onClick={onNavigate}
               className="size-20 shrink-0 overflow-hidden rounded-xl"
             >
-              <ProductArt product={product} className="size-full rounded-none" iconClass="size-7" />
+              {color?.image ? (
+                <img
+                  src={mediaUrl(color.image)}
+                  alt={product.name.ar}
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <ProductArt
+                  product={product}
+                  className="size-full rounded-none"
+                  iconClass="size-7"
+                />
+              )}
             </Link>
             <div className="grid min-w-0 flex-1 gap-1">
               <div className="flex items-start justify-between gap-2">
@@ -387,13 +405,14 @@ export function CartContents({
                 <button
                   type="button"
                   onClick={() => {
-                    const removed = { productId: product.id, qty };
-                    app.removeLine(product.id);
+                    const removed = { productId: product.id, colorId, qty };
+                    app.removeLine(product.id, colorId);
                     toast.success(t("cart.removed"), {
                       description: product.name.ar,
                       action: {
                         label: t("common.undo"),
-                        onClick: () => app.addToCart(removed.productId, removed.qty),
+                        onClick: () =>
+                          app.addToCart(removed.productId, removed.qty, removed.colorId),
                       },
                     });
                   }}
@@ -403,6 +422,28 @@ export function CartContents({
                   <X className="size-4" aria-hidden />
                 </button>
               </div>
+              {color && (
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold">
+                  <span
+                    aria-hidden
+                    className="size-3.5 overflow-hidden rounded-full border"
+                    style={color.image ? undefined : { background: color.hex }}
+                  >
+                    {color.image ? (
+                      <img
+                        src={mediaUrl(color.image)}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : !color.hex ? (
+                      <span className="grid size-full place-items-center bg-secondary text-[8px] text-foreground">
+                        {color.name.slice(0, 1)}
+                      </span>
+                    ) : null}
+                  </span>
+                  {color.name}
+                </span>
+              )}
               <p className="ltr-iso text-xs text-muted-foreground">{app.money(lineUsd / qty)}</p>
               {product.availability === "soldout" && (
                 <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
@@ -411,8 +452,7 @@ export function CartContents({
                 <QtyStepper
                   compact
                   value={qty}
-                  max={app.maxQty}
-                  onChange={(next) => app.setQty(product.id, next)}
+                  onChange={(next) => app.setQty(product.id, next, colorId)}
                 />
                 <span className="ltr-iso text-sm font-extrabold">{app.money(lineUsd)}</span>
               </div>

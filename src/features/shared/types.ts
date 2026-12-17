@@ -4,6 +4,13 @@ export type ApiLocalized = { ar: string;};
 
 export type ApiDiscount = { type: string; value: number } | null;
 
+export interface ApiProductColor {
+  id: string;
+  name: string;
+  hex?: string | null;
+  image?: string | null;
+}
+
 export interface ApiProduct {
   id: string;
   slug: string;
@@ -26,6 +33,7 @@ export interface ApiProduct {
   hues: number[];
   imageUrl: string;
   images: string[];
+  colors?: ApiProductColor[];
   videoUrl: string | null;
   stock: number;
   barcode?: string | null;

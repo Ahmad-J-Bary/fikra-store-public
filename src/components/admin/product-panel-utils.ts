@@ -1,8 +1,11 @@
 import { toast } from "sonner";
 import type { Availability, Discount, Product, ProductStatus } from "@/lib/mock";
 
+import type { ProductColor } from "@/components/admin/product-editor-utils";
+
 interface PanelForm {
   images: string[];
+  colors: ProductColor[];
   videoUrl: string;
   name: string;
   description: string;
@@ -30,6 +33,7 @@ interface PanelForm {
 
 export const emptyForm = (): PanelForm => ({
   images: [],
+  colors: [],
   videoUrl: "",
   name: "",
   description: "",
@@ -146,6 +150,7 @@ export function buildPanelProduct(args: {
     isNew: form.isNew,
     hues: [150, 90],
     images: form.images,
+    colors: form.colors.length > 0 ? form.colors : undefined,
     videoUrl: form.videoUrl || undefined,
     barcode: form.barcode || undefined,
     createdAt: editingId && product?.createdAt ? product.createdAt : new Date().toISOString(),

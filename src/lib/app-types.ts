@@ -1,4 +1,4 @@
-import { nextStatus, orderTotalUsd, type PriceTier } from "./mock";
+import { nextStatus, orderTotalUsd } from "./mock";
 import { USD_TO_SYP, type MapProvider } from "./store-config";
 import type { SocialLink } from "./socials";
 import type { Currency } from "./mock";
@@ -49,10 +49,6 @@ export interface StoreSettings {
   invoicePrefix: string;
   invoiceFooter: string;
   orderingMessage: string;
-  /** Highest cart quantity for a retail customer. */
-  retailMaxQty: number;
-  /** Highest cart quantity for a half-wholesale customer. Wholesale has no limit. */
-  halfMaxQty: number;
   baseCurrency: Currency;
   enabledCurrencies: Currency[];
   seoTitle: string;
@@ -63,13 +59,6 @@ export interface StoreSettings {
   /** "live" uses the rate fetched from sp-today.com; "manual" uses manualRate. */
   rateMode: "live" | "manual";
   manualRate: number;
-}
-
-/** Highest quantity a customer of this tier may order. Wholesale has no limit. */
-export function maxQtyForTier(settings: StoreSettings, tier: PriceTier): number {
-  if (tier === "wholesale") return Number.POSITIVE_INFINITY;
-  if (tier === "half") return settings.halfMaxQty ?? 500;
-  return settings.retailMaxQty ?? 20;
 }
 
 /** Order lifecycle helpers shared by the admin screens. */

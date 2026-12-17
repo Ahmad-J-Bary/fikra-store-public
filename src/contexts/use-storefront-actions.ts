@@ -1,6 +1,6 @@
 import type { PriceTier } from "@/lib/mock";
 import { authApi } from "@/features/auth/api";
-import { DEFAULT_THEME, maxQtyForTier } from "@/lib/app-types";
+import { DEFAULT_THEME } from "@/lib/app-types";
 import { paletteColors, type Mode } from "@/lib/palettes";
 import { uid } from "./persistence";
 import type { AppContextValue } from "./app-context";
@@ -10,7 +10,6 @@ export function useStorefrontActions({
   state: _state,
   setState,
   patch,
-  customerTier,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
@@ -59,34 +58,40 @@ export function useStorefrontActions({
         setState((prev) => ({ ...prev, role: "guest", customer: null }));
       },
       signInAdmin: () => setState((prev) => ({ ...prev, role: "admin" })),
-      addToCart: (productId, qty = 1) =>
+      addToCart: (productId, qty = 1, colorId = null) =>
         setState((prev) => {
-          const cap = maxQtyForTier(prev.settings, customerTier);
-          const existing = prev.cart.find((l) => l.productId === productId);
+          const key = colorId?.trim() ? colorId : null;
+          const add = Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1;
+          const matches = (l: { productId: string; colorId?: string | null }) =>
+            l.productId === productId && (l.colorId ?? null) === key;
+          const existing = prev.cart.find(matches);
           return {
             ...prev,
             cart: existing
               ? prev.cart.map((l) =>
-                  l.productId === productId
-                    ? { ...l, qty: Math.max(1, Math.min(cap, l.qty + qty)) }
-                    : l,
+                  matches(l) ? { ...l, qty: Math.max(1, l.qty + add) } : l,
                 )
-              : [...prev.cart, { productId, qty: Math.max(1, Math.min(cap, qty)) }],
+              : [...prev.cart, { productId, colorId: key, qty: add }],
           };
         }),
-      setQty: (productId, qty) =>
+      setQty: (productId, qty, colorId = null) => {
+        const key = colorId?.trim() ? colorId : null;
+        const nextQty = Number.isFinite(qty) ? Math.max(1, Math.floor(qty)) : 1;
+        setState((prev) => ({
+          ...prev,
+          cart: prev.cart.map((l) =>
+            l.productId === productId && (l.colorId ?? null) === key
+              ? { ...l, qty: nextQty }
+              : l,
+          ),
+        }));
+      },
+      removeLine: (productId, colorId = null) => {
+        const key = colorId?.trim() ? colorId : null;
         setState((prev) => {
-          const cap = maxQtyForTier(prev.settings, customerTier);
-          return {
-            ...prev,
-            cart: prev.cart.map((l) =>
-              l.productId === productId ? { ...l, qty: Math.max(1, Math.min(cap, qty)) } : l,
-            ),
-          };
-        }),
-      removeLine: (productId) => {
-        setState((prev) => {
-          const cart = prev.cart.filter((l) => l.productId !== productId);
+          const cart = prev.cart.filter(
+            (l) => !(l.productId === productId && (l.colorId ?? null) === key),
+          );
           if (cart.length === prev.cart.length) return prev;
           return { ...prev, cart, coupon: cart.length === 0 ? null : prev.coupon };
         });

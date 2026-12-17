@@ -41,10 +41,6 @@ export interface StoreSettings {
   invoicePrefix: string;
   invoiceFooter: string;
   orderingMessage: string;
-  /** Highest cart quantity for a retail customer. */
-  retailMaxQty: number;
-  /** Highest cart quantity for a half-wholesale customer. Wholesale has no limit. */
-  halfMaxQty: number;
   baseCurrency: Currency;
   enabledCurrencies: Currency[];
   seoTitle: string;
@@ -71,8 +67,6 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   invoicePrefix: STORE.invoicePrefix,
   invoiceFooter: STORE.invoiceFooter.ar,
   orderingMessage: "",
-  retailMaxQty: 20,
-  halfMaxQty: 500,
   baseCurrency: "USD",
   enabledCurrencies: ["USD", "SYP"],
   seoTitle: "متجر فكرة — منتجات ذكية",
@@ -88,13 +82,28 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 
 export interface CartLine {
   productId: string;
+  /** The chosen color of the product, or null when the product has no colors. */
+  colorId?: string | null;
   qty: number;
+}
+
+export interface CartColor {
+  id: string;
+  name: string;
+  hex?: string | undefined;
+  image?: string | undefined;
 }
 
 export interface CartDetail {
   product: Product;
+  color: CartColor | undefined;
+  colorId: string | null;
   qty: number;
   lineUsd: number;
+}
+
+export function cartLineKey(line: { productId: string; colorId?: string | null }): string {
+  return `${line.productId}::${line.colorId ?? ""}`;
 }
 
 export interface CustomerSession {

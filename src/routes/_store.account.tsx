@@ -318,7 +318,7 @@ function AccountPage() {
             <section className="grid gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-black">{t("account.orders")}</h2>
-                <label className="relative">
+                <label className="relative block">
                   <span className="sr-only">{t("account.searchOrders")}</span>
                   <Search
                     className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"

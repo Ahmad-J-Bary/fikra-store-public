@@ -22,8 +22,6 @@ export interface AppContextValue extends PersistedState {
   removeCoupon: () => void;
   /** Wholesale tier of the signed-in customer. Guests always get retail. */
   customerTier: PriceTier;
-  /** Highest quantity the signed-in customer may order. Infinity for wholesale. */
-  maxQty: number;
   t: (key: string, vars?: Record<string, string | number>) => string;
   money: (usd: number, currency?: Currency) => string;
   date: (iso: string, withTime?: boolean) => string;
@@ -32,7 +30,7 @@ export interface AppContextValue extends PersistedState {
   storeCategories: Category[];
   categoryName: (slug: string) => string;
   productById: (id: string) => Product | undefined;
-  cartQty: (productId: string) => number;
+  cartQty: (productId: string, colorId?: string | null) => number;
   setRole: (role: Role) => void;
   setCurrency: (currency: Currency) => void;
   setStoreStatus: (status: StoreStatus) => void;
@@ -46,9 +44,9 @@ export interface AppContextValue extends PersistedState {
   signInCustomer: (input: { name: string; phone: string }) => void;
   signOut: () => void;
   signInAdmin: () => void;
-  addToCart: (productId: string, qty?: number) => void;
-  setQty: (productId: string, qty: number) => void;
-  removeLine: (productId: string) => void;
+  addToCart: (productId: string, qty?: number, colorId?: string | null) => void;
+  setQty: (productId: string, qty: number, colorId?: string | null) => void;
+  removeLine: (productId: string, colorId?: string | null) => void;
   clearCart: () => void;
   setCartNote: (note: string) => void;
   setCustomerTier: (phone: string, tier: PriceTier) => Promise<void>;

@@ -3,7 +3,6 @@
  * state, catalog/cart, admin data, and action hooks. Pages keep using useApp().
  */
 import { useMemo, type ReactNode } from "react";
-import { maxQtyForTier } from "@/lib/app-types";
 import { AppContext, type AppContextValue } from "@/contexts/app-context";
 import { useBaseStore } from "@/contexts/use-base-store";
 import { useCatalog } from "@/contexts/use-catalog";
@@ -76,7 +75,6 @@ function AppProvider({ children }: { children: ReactNode }) {
       couponDiscountUsd: catalog.couponDiscountUsd,
       cartGrandTotalUsd: catalog.cartGrandTotalUsd,
       customerTier,
-      maxQty: maxQtyForTier(state.settings, customerTier),
       storeCategories: catalog.storeCategories,
       t,
       money,
@@ -85,8 +83,10 @@ function AppProvider({ children }: { children: ReactNode }) {
       categoryName: (slug: string) =>
         state.categories.find((c) => c.slug === slug)?.name[state.lang] ?? "",
       productById: (id: string) => state.products.find((p) => p.id === id),
-      cartQty: (productId: string) =>
-        state.cart.find((l) => l.productId === productId)?.qty ?? 0,
+      cartQty: (productId: string, colorId?: string | null) =>
+        state.cart.find(
+          (l) => l.productId === productId && (l.colorId ?? null) === (colorId ?? null),
+        )?.qty ?? 0,
       ...orders,
       ...storefront,
       ...admin,

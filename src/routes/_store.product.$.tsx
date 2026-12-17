@@ -1,20 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
   Maximize2,
-  MessageCircle,
   Play,
   Share2,
   ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-state";
 import { mediaUrl } from "@/lib/api";
-import { waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   AvailabilityBadge,
   EmptyState,
@@ -24,7 +26,6 @@ import {
 } from "@/components/kit";
 import { ProductArt } from "@/components/store/ProductArt";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_store/product/$")({
   head: () => ({ meta: [{ title: "منتج | متجر فكرة" }] }),
@@ -41,9 +42,26 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
+  const [colorOpen, setColorOpen] = useState(false);
+  const [descOpen, setDescOpen] = useState(false);
   const touchX = useRef<number | null>(null);
   const videoSrc = mediaUrl(product?.videoUrl);
   const videoMeta = useVideoMeta(videoSrc);
+
+  const productId = product?.id;
+  useEffect(() => {
+    setQty(1);
+    setIndex(0);
+    setZoom(false);
+    setDescOpen(false);
+    const list = product?.colors ?? [];
+    const firstImage = product?.images?.[0];
+    const match = list.find((color) => color.image && color.image === firstImage);
+    setSelectedColorId(match?.id ?? list[0]?.id ?? null);
+    // Only reset when another product opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
 
   if (!product) {
     return (
@@ -64,18 +82,40 @@ function ProductPage() {
     );
   }
 
+  const colors = product.colors ?? [];
   // Real photos first. The hue placeholders are only for products without a photo.
-  const images = product.images?.length ? product.images : product.hues;
+  // A color image that is not in the product images still shows in the gallery.
+  const colorImages = colors
+    .map((color) => color.image)
+    .filter((image): image is string => Boolean(image));
+  const images = product.images?.length
+    ? Array.from(new Set([...product.images, ...colorImages]))
+    : product.hues;
   const hasVideo = Boolean(videoSrc);
   const isVideo = hasVideo && index === images.length;
   const total = images.length + (hasVideo ? 1 : 0);
   const soldOut = product.availability === "soldout";
   const fav = app.favorites.includes(product.id);
+  const selectedColor = colors.find((color) => color.id === selectedColorId);
+  const description = product.description.ar?.trim();
+  const longDescription = description.length > 140;
   const productUrl =
     typeof window === "undefined" ? "" : `${window.location.origin}/product/${product.slug}`;
-  const waMessage = `${t("product.whatsappMessage")} ${product.name.ar} — ${productUrl} — ${t("common.quantity")}: ${qty}`;
 
-  const next = (dir: 1 | -1) => setIndex((i) => (i + dir + total) % total);
+  const goTo = (nextIndex: number) => {
+    const normalized = ((nextIndex % total) + total) % total;
+    setIndex(normalized);
+    const url = product.images?.[normalized];
+    const match = url ? colors.find((color) => color.image === url) : undefined;
+    setSelectedColorId(match ? match.id : null);
+  };
+  const next = (dir: 1 | -1) => goTo(index + dir);
+
+  const selectColor = (color: { id: string; image?: string | undefined }) => {
+    setSelectedColorId(color.id);
+    const imageIndex = color.image ? (product.images?.indexOf(color.image) ?? -1) : -1;
+    if (imageIndex >= 0) setIndex(imageIndex);
+  };
 
   const share = async () => {
     const url = productUrl;
@@ -92,7 +132,7 @@ function ProductPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-5 pb-24 lg:pb-8">
+    <div className="mx-auto max-w-7xl px-4 pt-3 pb-24 sm:pt-5 lg:pb-8">
       <nav
         aria-label={t("content.home")}
         className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
@@ -116,10 +156,10 @@ function ProductPage() {
         <span className="line-clamp-1 font-bold text-foreground">{product.name.ar}</span>
       </nav>
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-3 grid gap-4 sm:mt-4 sm:gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
         <section aria-label={t("product.gallery")}>
           <div
-            className="relative overflow-hidden rounded-4xl border bg-card"
+            className="relative overflow-hidden rounded-3xl border bg-card sm:rounded-4xl"
             onTouchStart={(event) => {
               touchX.current = event.touches[0]?.clientX ?? null;
             }}
@@ -145,7 +185,7 @@ function ProductPage() {
               <ProductArt
                 product={product}
                 index={index}
-                iconClass="size-28 md:size-40"
+                iconClass="size-24 sm:size-28 md:size-40"
                 className="rounded-none"
               />
             )}
@@ -159,7 +199,7 @@ function ProductPage() {
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label={t("product.zoom")}
-                className="absolute inset-e-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                className="absolute inset-e-3 top-3 grid size-10 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-11"
               >
                 <Maximize2 className="size-4" aria-hidden />
               </button>
@@ -170,7 +210,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(-1)}
                   aria-label={t("common.previous")}
-                  className="absolute inset-s-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                  className="absolute inset-s-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-10"
                 >
                   <ChevronRight className="size-4 rtl:hidden" aria-hidden />
                   <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
@@ -179,7 +219,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(1)}
                   aria-label={t("common.next")}
-                  className="absolute inset-e-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+                  className="absolute inset-e-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-10"
                 >
                   <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
                   <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
@@ -189,22 +229,22 @@ function ProductPage() {
           </div>
 
           {total > 1 && (
-            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+            <div className="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar sm:mt-3 sm:gap-2">
               {images.map((_, i) => (
                 <button
                   key={i}
                   type="button"
-                  onClick={() => setIndex(i)}
+                  onClick={() => goTo(i)}
                   aria-label={`${t("product.gallery")} ${i + 1}`}
                   aria-current={i === index}
                   className={cn(
-                    "size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition",
+                    "size-14 shrink-0 overflow-hidden rounded-xl border-2 transition sm:size-16 md:size-20 md:rounded-2xl",
                     i === index
                       ? "border-primary"
                       : "border-transparent opacity-75 hover:opacity-100",
                   )}
                 >
-                  <ProductArt product={product} index={i} iconClass="size-6" />
+                  <ProductArt product={product} index={i} iconClass="size-5 sm:size-6" />
                 </button>
               ))}
               {videoSrc && (
@@ -214,7 +254,7 @@ function ProductPage() {
                   aria-label={t("media.video")}
                   aria-current={isVideo}
                   className={cn(
-                    "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition",
+                    "relative size-14 shrink-0 overflow-hidden rounded-xl border-2 bg-ink transition sm:size-16 md:size-20 md:rounded-2xl",
                     isVideo ? "border-primary" : "border-transparent opacity-75 hover:opacity-100",
                   )}
                 >
@@ -247,8 +287,8 @@ function ProductPage() {
           )}
         </section>
 
-        <section className="grid content-start gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <section className="grid content-start gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
             <AvailabilityBadge value={product.availability} />
             {product.featured && (
               <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
@@ -262,46 +302,164 @@ function ProductPage() {
             )}
           </div>
 
-          <h1 className="text-2xl font-black leading-tight md:text-3xl">
+          <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl">
             {product.name.ar}
           </h1>
           <PriceBlock product={product} large qty={qty} />
           <WholesalePrices product={product} />
-          <p className="text-sm text-muted-foreground">{product.description.ar}</p>
+
+          {description && (
+            <div className="rounded-2xl border bg-surface-muted/50 px-3 py-2">
+              <p
+                className={cn(
+                  "whitespace-pre-line text-sm leading-relaxed text-muted-foreground",
+                  longDescription && !descOpen && "line-clamp-2",
+                )}
+              >
+                {description}
+              </p>
+              {longDescription && (
+                <button
+                  type="button"
+                  onClick={() => setDescOpen((open) => !open)}
+                  className="mt-1 text-xs font-bold text-primary"
+                >
+                  {descOpen ? t("product.readLess") : t("product.readMore")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {colors.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 text-sm font-bold">{t("product.color")}</span>
+              <Popover open={colorOpen} onOpenChange={setColorOpen}>
+                <PopoverTrigger
+                  aria-label={t("product.color")}
+                  className="inline-flex h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border bg-surface px-3 text-sm font-bold shadow-none hover:bg-muted sm:max-w-xs"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {selectedColor && (
+                      <span
+                        aria-hidden
+                        className="size-6 shrink-0 overflow-hidden rounded-full border"
+                        style={
+                          selectedColor.image ? undefined : { background: selectedColor.hex }
+                        }
+                      >
+                        {selectedColor.image ? (
+                          <img
+                            src={mediaUrl(selectedColor.image)}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        ) : !selectedColor.hex ? (
+                          <span className="grid size-full place-items-center bg-secondary text-[10px] text-foreground">
+                            {selectedColor.name.slice(0, 1)}
+                          </span>
+                        ) : null}
+                      </span>
+                    )}
+                    <span className="truncate">{selectedColor?.name}</span>
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 rounded-2xl p-1.5">
+                  <div
+                    role="radiogroup"
+                    aria-label={t("product.color")}
+                    className="grid max-h-72 gap-1 overflow-y-auto"
+                  >
+                    {colors.map((color) => {
+                      const active = color.id === selectedColorId;
+                      const src = mediaUrl(color.image);
+                      return (
+                        <button
+                          key={color.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            selectColor(color);
+                            setColorOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-start transition",
+                            active
+                              ? "border-primary bg-accent/40"
+                              : "border-transparent hover:bg-muted",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className="size-5 shrink-0 overflow-hidden rounded-full border"
+                            style={{ background: color.hex }}
+                          >
+                            {!color.hex && color.image && (
+                              <img
+                                src={mediaUrl(color.image)}
+                                alt=""
+                                className="size-full object-cover"
+                              />
+                            )}
+                            {!color.hex && !color.image && (
+                              <span className="grid size-full place-items-center bg-secondary text-[9px] font-black text-foreground">
+                                {color.name.slice(0, 1)}
+                              </span>
+                            )}
+                          </span>
+                          {src && (
+                            <img
+                              src={src}
+                              alt={color.name}
+                              loading="lazy"
+                              className="size-9 shrink-0 rounded-lg border object-cover"
+                            />
+                          )}
+                          <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                            {color.name}
+                          </span>
+                          {active && (
+                            <Check className="size-4 shrink-0 text-primary" strokeWidth={3} aria-hidden />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">{t("product.quantity")}</span>
-            <QtyStepper value={qty} onChange={setQty} max={app.maxQty} />
+            <QtyStepper value={qty} onChange={setQty} />
           </div>
 
-          {Number.isFinite(app.maxQty) && (
-            <p className="text-xs text-muted-foreground">
-              {t("product.qtyLimit", { n: app.maxQty })}
-            </p>
-          )}
-
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={soldOut || !app.canOrder}
               onClick={() => {
-                app.addToCart(product.id, qty);
-                toast.success(t("product.added"), { description: product.name.ar });
+                app.addToCart(product.id, qty, selectedColorId);
+                toast.success(t("product.added"), {
+                  description: selectedColor
+                    ? `${product.name.ar} — ${selectedColor.name}`
+                    : product.name.ar,
+                });
               }}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-5 font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary px-3 text-[13px] font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <ShoppingBag className="size-5" aria-hidden />
+              <ShoppingBag className="size-4 shrink-0 sm:size-5" aria-hidden />
               {soldOut ? t("status.soldout") : t("product.addToCart")}
             </button>
-            <a
-              href={waLink(waMessage)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-success bg-success-soft px-5 font-extrabold text-success"
+            <Link
+              to="/cart"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-primary bg-surface px-3 text-[13px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <MessageCircle className="size-5" aria-hidden />
-              {soldOut ? t("product.askWhatsapp") : t("product.orderWhatsapp")}
-            </a>
+              <ShoppingCart className="size-4 shrink-0 sm:size-5" aria-hidden />
+              {t("product.cart")}
+            </Link>
           </div>
 
           {soldOut && (
@@ -313,7 +471,7 @@ function ProductPage() {
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => {
@@ -321,7 +479,7 @@ function ProductPage() {
                 toast.success(fav ? t("common.remove") : t("product.favorited"));
               }}
               aria-pressed={fav}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
             >
               <Heart className={cn("size-4", fav && "fill-danger text-danger")} aria-hidden />
               {fav ? t("product.favorited") : t("product.favorite")}
@@ -329,34 +487,17 @@ function ProductPage() {
             <button
               type="button"
               onClick={() => void share()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
             >
               <Share2 className="size-4" aria-hidden />
               {t("product.share")}
             </button>
           </div>
 
-          <Tabs defaultValue="description">
-            <TabsList className="w-full">
-              <TabsTrigger value="description" className="flex-1">
-                {t("product.description")}
-              </TabsTrigger>
-              <TabsTrigger value="details" className="flex-1">
-                {t("product.details")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="description" className="text-sm text-muted-foreground">
-              {product.description.ar}
-            </TabsContent>
-            <TabsContent value="details" className="text-sm text-muted-foreground">
-              {product.details.ar}
-            </TabsContent>
-          </Tabs>
-
           <Link
             to="/shop"
             search={{ cat: product.category }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-bold hover:bg-accent"
+            className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold hover:bg-accent"
           >
             {t("product.categoryLink")}: {app.categoryName(product.category)}
             <ChevronLeft className="size-3.5" aria-hidden />
@@ -370,12 +511,23 @@ function ProductPage() {
           <p className="line-clamp-1 text-xs font-bold">{product.name.ar}</p>
           <PriceBlock product={product} qty={qty} />
         </div>
+        <Link
+          to="/cart"
+          aria-label={t("product.cart")}
+          className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-primary bg-surface text-primary"
+        >
+          <ShoppingCart className="size-5" aria-hidden />
+        </Link>
         <button
           type="button"
           disabled={soldOut || !app.canOrder}
           onClick={() => {
-            app.addToCart(product.id, qty);
-            toast.success(t("product.added"));
+            app.addToCart(product.id, qty, selectedColorId);
+            toast.success(t("product.added"), {
+              description: selectedColor
+                ? `${product.name.ar} — ${selectedColor.name}`
+                : product.name.ar,
+            });
           }}
           className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground disabled:bg-muted disabled:text-muted-foreground"
         >

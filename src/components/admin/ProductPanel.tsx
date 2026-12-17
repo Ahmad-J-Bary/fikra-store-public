@@ -38,11 +38,13 @@ import {
 import { AvailabilitySegmented, BlockTitle, ToggleRow } from "@/components/admin/product-panel-fields-a";
 import { PriceField, DiscountBlock } from "@/components/admin/product-panel-fields-b";
 import { buildPanelProduct, computePanelPrices, emptyForm, num, slugify, uploadPanelMedia, validatePanelForm } from "@/components/admin/product-panel-utils";
+import type { ProductColor } from "@/components/admin/product-editor-utils";
 import { ProductPanel_adminPart1 } from "@/components/admin/parts/ProductPanel_admin/ProductPanel_adminPart1";
 import { ProductPanel_adminPart2 } from "@/components/admin/parts/ProductPanel_admin/ProductPanel_adminPart2";
 import { ProductPanel_adminPart3 } from "@/components/admin/parts/ProductPanel_admin/ProductPanel_adminPart3";
 interface FormState {
   images: string[];
+  colors: ProductColor[];
   videoUrl: string;
   name: string;
   description: string;
@@ -67,7 +69,7 @@ interface FormState {
   isNew: boolean;
   barcode: string;
 }
-type PanelSectionKey = "basics" | "media" | "retail" | "half" | "wholesale" | "extras";
+type PanelSectionKey = "basics" | "media" | "colors" | "retail" | "half" | "wholesale" | "extras";
 export function ProductPanel({
   product = null,
   duplicate = false,
@@ -85,6 +87,7 @@ export function ProductPanel({
     if (!product) return emptyForm();
     return {
       images: product.images ?? [],
+      colors: product.colors ?? [],
       videoUrl: product.videoUrl ?? "",
       name: product.name?.ar ?? product.name?.ar ?? "",
       description: product.description?.ar ?? product.description?.ar ?? "",

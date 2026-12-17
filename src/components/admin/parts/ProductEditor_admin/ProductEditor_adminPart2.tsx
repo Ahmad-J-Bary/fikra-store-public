@@ -54,6 +54,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { autoSlug, num, type FormState } from "@/components/admin/product-editor-utils";
+import { ProductColorsField } from "@/components/admin/ProductColorsField";
+import { RemoveProductImageButton } from "@/components/admin/RemoveProductImageButton";
 
 export function ProductEditor_adminPart2(props: Record<string, any>) {
   const { app, form, imagesInput, patch, t, uploadFiles, uploading, videoInput } = props;
@@ -146,16 +148,17 @@ export function ProductEditor_adminPart2(props: Record<string, any>) {
                         >
                           <Star className="size-3" aria-hidden />
                         </button>
-                        <button
-                          type="button"
-                          aria-label={t("editor.removeImage")}
-                          onClick={() =>
+                        <RemoveProductImageButton
+                          url={url}
+                          colors={form.colors}
+                          onRemoveImage={() =>
                             patch({ images: form.images.filter((_, i) => i !== index) })
                           }
+                          onRemoveColor={(ids: string[]) =>
+                            patch({ colors: form.colors.filter((color: { id: string }) => !ids.includes(color.id)) })
+                          }
                           className="grid size-6 place-items-center rounded bg-white/20 text-white"
-                        >
-                          <X className="size-3" aria-hidden />
-                        </button>
+                        />
                         <button
                           type="button"
                           aria-label={t("editor.moveEnd")}
@@ -235,6 +238,23 @@ export function ProductEditor_adminPart2(props: Record<string, any>) {
                   </button>
                 </div>
               )}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border bg-card p-4">
+            <h2 className="font-black">{t("editor.colors")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("editor.colorsHint")}</p>
+            <div className="mt-3">
+              <ProductColorsField
+                colors={form.colors}
+                images={form.images}
+                onChange={(colors) => patch({ colors })}
+                onImageAdded={(url) =>
+                  patch({
+                    images: form.images.includes(url) ? form.images : [...form.images, url],
+                  })
+                }
+              />
             </div>
           </section>
     </>

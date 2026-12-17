@@ -131,7 +131,7 @@ export function CopyChip({ value, label }: { value: string; label?: string }) {
 export function QtyStepper({
   value,
   onChange,
-  max = 20,
+  max,
   compact,
 }: {
   value: number;
@@ -140,7 +140,7 @@ export function QtyStepper({
   compact?: boolean;
 }) {
   const dec = () => onChange(Math.max(1, value - 1));
-  const inc = () => onChange(Math.min(max, value + 1));
+  const inc = () => onChange(max === undefined ? value + 1 : Math.min(max, value + 1));
   return (
     <div className="inline-flex items-center gap-1 rounded-xl border bg-surface p-1">
       <button
@@ -159,7 +159,7 @@ export function QtyStepper({
       <button
         type="button"
         onClick={inc}
-        disabled={value >= max}
+        disabled={max !== undefined && value >= max}
         aria-label="+"
         className={cn(
           "grid place-items-center rounded-lg transition hover:bg-muted disabled:opacity-40",

@@ -52,6 +52,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+export interface ProductColor {
+  id: string;
+  name: string;
+  hex?: string | undefined;
+  image?: string | undefined;
+}
+
 export interface FormState {
   images: string[];
   videoUrl: string;
@@ -59,6 +66,7 @@ export interface FormState {
   description: string;
   category: string;
   hues: number[];
+  colors: ProductColor[];
   price: string;
   wholesalePrice: string;
   halfWholesalePrice: string;
@@ -96,6 +104,7 @@ export const emptyForm = (): FormState => ({
   description: "",
   category: "",
   hues: [],
+  colors: [],
   price: "",
   wholesalePrice: "",
   halfWholesalePrice: "",
@@ -124,7 +133,7 @@ const discount: Discount | null = form.discountOn
   const categoryName =
     categories.find((category) => category.slug === form.category)?.name.ar || form.category;
   const slug = autoSlug(categoryName, form.name) || initial?.slug || "preview";
-  return {
+      return {
     id: initial?.id ?? "preview",
     images: form.images,
     videoUrl: form.videoUrl || undefined,
@@ -148,6 +157,7 @@ const discount: Discount | null = form.discountOn
     featured: form.featured,
     isNew: form.isNew,
     hues: form.hues.length > 0 ? form.hues : [150, 90],
+    colors: form.colors.length > 0 ? form.colors : undefined,
     createdAt: initial?.createdAt ?? new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

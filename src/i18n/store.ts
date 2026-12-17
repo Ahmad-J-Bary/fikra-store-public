@@ -12,7 +12,7 @@ export const store = {
   "store.newArrivals": "وصل حديثاً",
   "store.shopAll": "كل المنتجات",
   "store.products": "المنتجات",
-  "store.footerNote": "الدفع والتوصيل يتم الاتفاق عليهما مع المتجر عبر واتساب.",
+  "store.footerNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر عبر واتساب.",
   "store.hours": "أوقات العمل",
   "store.quickLinks": "روابط سريعة",
   "store.followUs": "تابعنا",
@@ -108,6 +108,7 @@ export const store = {
 
   // ---------- product ----------
   "product.addToCart": "أضف إلى السلة",
+  "product.cart": "عربة التسوق",
   "product.added": "أُضيف إلى السلة",
   "product.orderWhatsapp": "اطلب عبر واتساب",
   "product.askWhatsapp": "اسأل عن التوفر",
@@ -130,6 +131,9 @@ export const store = {
   "product.notFoundBody": "ربما تم حذفه أو تغيّر رابطه.",
   "product.featuredTag": "مميز",
   "product.newTag": "جديد",
+  "product.color": "اللون",
+  "product.readMore": "عرض المزيد",
+  "product.readLess": "عرض أقل",
 
   // ---------- favorites ----------
   "cart.title": "سلة الطلبات",
@@ -147,7 +151,8 @@ export const store = {
   "cart.count": "منتج في السلة",
   "cart.openCart": "فتح السلة",
   "cart.view": "عرض السلة",
-  "cart.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر على واتساب.",
+  "cart.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر عبر واتساب.",
+  "cart.summaryTitle": "طلبك",
 
   // ---------- checkout ----------
   "content.aboutTitle": "عن متجر فكرة",
@@ -211,5 +216,4 @@ export const store = {
 
   // ---------- customers ----------
   "shop.collections": "تصفية سريعة",
-  "product.qtyLimit": "الحد الأقصى للكمية: {n}",
 } as const;
