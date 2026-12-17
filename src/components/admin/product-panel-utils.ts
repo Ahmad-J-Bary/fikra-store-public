@@ -10,8 +10,6 @@ interface PanelForm {
   price: string;
   wholesalePrice: string;
   halfWholesalePrice: string;
-  halfMinQty: string;
-  wholesaleMinQty: string;
   visibleToRetail: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
@@ -39,8 +37,6 @@ export const emptyForm = (): PanelForm => ({
   price: "",
   halfWholesalePrice: "",
   wholesalePrice: "",
-  halfMinQty: "",
-  wholesaleMinQty: "",
   visibleToRetail: true,
   visibleToHalf: true,
   visibleToWholesale: true,
@@ -78,12 +74,6 @@ export function validatePanelForm(form: PanelForm, t: (key: string) => string) {
   if (num(form.price) <= 0) next.price = t("checkout.requiredField");
   if (form.discountOn && num(form.discountValue) >= num(form.price))
     next.discountValue = t("editor.discountError");
-  if (
-    num(form.halfMinQty) > 0 &&
-    num(form.wholesaleMinQty) > 0 &&
-    num(form.wholesaleMinQty) <= num(form.halfMinQty)
-  )
-    next.wholesaleMinQty = t("editor.rangeError");
   if (
     form.halfDiscountOn &&
     num(form.halfWholesalePrice) > 0 &&
@@ -146,8 +136,6 @@ export function buildPanelProduct(args: {
     priceUsd: num(form.price),
     halfWholesalePrice: prices.halfFinal > 0 ? prices.halfFinal : undefined,
     wholesalePrice: prices.wholesaleFinal > 0 ? prices.wholesaleFinal : undefined,
-    halfWholesaleMinQty: num(form.halfMinQty) > 0 ? num(form.halfMinQty) : undefined,
-    wholesaleMinQty: num(form.wholesaleMinQty) > 0 ? num(form.wholesaleMinQty) : undefined,
     visibleToRetail: form.visibleToRetail,
     visibleToHalf: form.visibleToHalf,
     visibleToWholesale: form.visibleToWholesale,

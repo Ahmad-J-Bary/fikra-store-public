@@ -25,10 +25,6 @@ export interface Product {
   wholesalePrice?: number | undefined;
   /** Unit price in USD while the quantity stays at or below the threshold. */
   halfWholesalePrice?: number | undefined;
-  /** First quantity where the half-wholesale price applies. Below it the retail price applies. */
-  halfWholesaleMinQty?: number | undefined;
-  /** First quantity where the wholesale price applies. Below it the half-wholesale price applies. */
-  wholesaleMinQty?: number | undefined;
   /** The admin can hide the product from retail customers. */
   visibleToRetail?: boolean | undefined;
   /** The admin can hide the product from the half-wholesale tier. */
@@ -177,15 +173,12 @@ export function finalUsd(p: Product): number {
  * Unit price for a wholesale tier at a given quantity.
  * Returns null when the customer has no wholesale access or no price is set.
  */
-export function tierUnitUsd(p: Product, tier: PriceTier, qty = 1): number | null {
+export function tierUnitUsd(p: Product, tier: PriceTier, _qty = 1): number | null {
   if (tier === "retail") return null;
   const half = p.halfWholesalePrice;
   const whole = p.wholesalePrice;
-  const halfFrom = p.halfWholesaleMinQty ?? 1;
-  const wholesaleFrom = p.wholesaleMinQty ?? 10;
-  if (qty >= wholesaleFrom && whole != null) return whole;
-  if (qty >= halfFrom) return half ?? whole ?? null;
-  return null;
+  if (tier === "wholesale") return whole ?? half ?? null;
+  return half ?? whole ?? null;
 }
 
 /**

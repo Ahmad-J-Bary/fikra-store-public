@@ -57,6 +57,7 @@ export function Field({
   required,
   htmlFor,
   children,
+  inline,
 }: {
   label: string;
   hint?: string | undefined;
@@ -64,9 +65,10 @@ export function Field({
   required?: boolean;
   htmlFor?: string;
   children: ReactNode;
+  inline?: boolean;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div className={inline ? "flex flex-wrap items-center gap-3" : "grid gap-1.5"}>
       <Label htmlFor={htmlFor} className="text-sm font-bold">
         {label}
         {required && <span className="text-danger"> *</span>}

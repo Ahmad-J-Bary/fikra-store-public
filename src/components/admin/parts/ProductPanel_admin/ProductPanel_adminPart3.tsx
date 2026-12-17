@@ -49,23 +49,13 @@ export function ProductPanel_adminPart3(props: Record<string, any>) {
               badge={prices.half > 0 ? money(prices.halfFinal) : undefined}
               {...sectionProps("half")}
             >
-              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
-                <PriceField
-                  id="panel-half-price"
-                  label={t("editor.halfWholesalePrice")}
-                  unit={symbol}
-                  value={form.halfWholesalePrice}
-                  onChange={(value) => patch({ halfWholesalePrice: value })}
-                />
-                <PriceField
-                  id="panel-half-min-qty"
-                  label={t("editor.halfMinQty")}
-                  numeric
-                  placeholder="4"
-                  value={form.halfMinQty}
-                  onChange={(value) => patch({ halfMinQty: value })}
-                />
-              </div>
+              <PriceField
+                id="panel-half-price"
+                label={t("editor.halfWholesalePrice")}
+                unit={symbol}
+                value={form.halfWholesalePrice}
+                onChange={(value) => patch({ halfWholesalePrice: value })}
+              />
               <DiscountBlock
                 label={t("editor.discountToggle")}
                 on={form.halfDiscountOn}
@@ -94,28 +84,13 @@ export function ProductPanel_adminPart3(props: Record<string, any>) {
               badge={prices.wholesale > 0 ? money(prices.wholesaleFinal) : undefined}
               {...sectionProps("wholesale")}
             >
-              <div className="grid grid-cols-1 items-start gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]">
-                <PriceField
-                  id="panel-wholesale-price"
-                  label={t("editor.wholesalePrice")}
-                  unit={symbol}
-                  value={form.wholesalePrice}
-                  onChange={(value) => patch({ wholesalePrice: value })}
-                />
-                <PriceField
-                  id="panel-wholesale-min-qty"
-                  label={t("editor.wholesaleMinQty")}
-                  numeric
-                  placeholder="9"
-                  error={errors.wholesaleMinQty}
-                  value={form.wholesaleMinQty}
-                  onChange={(value) => {
-                    patch({ wholesaleMinQty: value });
-                    if (errors.wholesaleMinQty)
-                      setErrors((prev) => ({ ...prev, wholesaleMinQty: undefined }));
-                  }}
-                />
-              </div>
+              <PriceField
+                id="panel-wholesale-price"
+                label={t("editor.wholesalePrice")}
+                unit={symbol}
+                value={form.wholesalePrice}
+                onChange={(value) => patch({ wholesalePrice: value })}
+              />
               <DiscountBlock
                 label={t("editor.discountToggle")}
                 on={form.wholesaleDiscountOn}

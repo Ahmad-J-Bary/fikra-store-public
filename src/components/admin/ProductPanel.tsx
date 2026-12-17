@@ -50,8 +50,6 @@ interface FormState {
   price: string;
   halfWholesalePrice: string;
   wholesalePrice: string;
-  halfMinQty: string;
-  wholesaleMinQty: string;
   visibleToRetail: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
@@ -95,8 +93,6 @@ export function ProductPanel({
       halfWholesalePrice:
         product.halfWholesalePrice != null ? String(product.halfWholesalePrice) : "",
       wholesalePrice: product.wholesalePrice != null ? String(product.wholesalePrice) : "",
-      halfMinQty: product.halfWholesaleMinQty != null ? String(product.halfWholesaleMinQty) : "",
-      wholesaleMinQty: product.wholesaleMinQty != null ? String(product.wholesaleMinQty) : "",
       visibleToRetail: product.visibleToRetail ?? true,
       visibleToHalf: product.visibleToHalf ?? true,
       visibleToWholesale: product.visibleToWholesale ?? true,

@@ -68,6 +68,7 @@ export function ProductEditor_adminPart3(props: Record<string, any>) {
                 required
                 error={errors.price}
                 hint={t("editor.basePriceHint")}
+                inline
               >
                 <Input
                   id="product-price"

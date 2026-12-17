@@ -14,8 +14,6 @@ export interface ApiProduct {
   priceUsd: number;
   wholesalePriceUsd: number | null;
   halfWholesalePriceUsd: number | null;
-  halfWholesaleMinQty: number;
-  wholesaleMinQty: number;
   /** Sent by the API only when the server stores the retail switch. */
   visibleToRetail?: boolean;
   visibleToHalf: boolean;

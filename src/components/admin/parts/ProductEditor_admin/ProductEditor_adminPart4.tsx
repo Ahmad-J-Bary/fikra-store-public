@@ -62,10 +62,11 @@ export function ProductEditor_adminPart4(props: Record<string, any>) {
 <section className="rounded-3xl border bg-card p-4">
             <h2 className="font-black">{t("editor.wholesale")}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{t("editor.wholesaleHint")}</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3">
               <Field
                 label={`${t("editor.halfWholesalePrice")} (${app.settings.baseCurrency})`}
                 htmlFor="product-half-wholesale"
+                inline
               >
                 <Input
                   id="product-half-wholesale"
@@ -81,6 +82,7 @@ export function ProductEditor_adminPart4(props: Record<string, any>) {
               <Field
                 label={`${t("editor.wholesalePrice")} (${app.settings.baseCurrency})`}
                 htmlFor="product-wholesale"
+                inline
               >
                 <Input
                   id="product-wholesale"
@@ -93,60 +95,7 @@ export function ProductEditor_adminPart4(props: Record<string, any>) {
                   placeholder="0.00"
                 />
               </Field>
-              <Field
-                label={t("editor.halfMinQty")}
-                htmlFor="product-half-min-qty"
-                hint={t("editor.halfMinQtyHint")}
-              >
-                <Input
-                  id="product-half-min-qty"
-                  value={form.halfMinQty}
-                  onChange={(event) =>
-                    patch({ halfMinQty: event.target.value.replace(/[^\d]/g, "") })
-                  }
-                  inputMode="numeric"
-                  className="ltr-iso h-11"
-                  placeholder="4"
-                />
-              </Field>
-              <Field
-                label={t("editor.wholesaleMinQty")}
-                htmlFor="product-wholesale-min-qty"
-                error={errors.wholesaleMinQty}
-                hint={t("editor.wholesaleMinQtyHint")}
-              >
-                <Input
-                  id="product-wholesale-min-qty"
-                  value={form.wholesaleMinQty}
-                  onChange={(event) => {
-                    patch({ wholesaleMinQty: event.target.value.replace(/[^\d]/g, "") });
-                    if (errors.wholesaleMinQty)
-                      setErrors((prev) => ({ ...prev, wholesaleMinQty: undefined }));
-                  }}
-                  inputMode="numeric"
-                  className="ltr-iso h-11"
-                  placeholder="9"
-                />
-              </Field>
             </div>
-            {(num(form.halfMinQty) > 0 ||
-              num(form.wholesaleMinQty) > 0 ||
-              num(form.halfWholesalePrice) > 0 ||
-              num(form.wholesalePrice) > 0) && (
-              <div className="mt-3 grid gap-1 rounded-xl bg-surface-muted px-3 py-2 text-[11px] font-bold text-muted-foreground">
-                {(num(form.halfMinQty) || 1) > 1 && (
-                  <span>{t("editor.rangeRetail", { to: (num(form.halfMinQty) || 1) - 1 })}</span>
-                )}
-                <span>
-                  {t("editor.rangeHalf", {
-                    from: num(form.halfMinQty) || 1,
-                    to: (num(form.wholesaleMinQty) || 10) - 1,
-                  })}
-                </span>
-                <span>{t("editor.rangeWholesale", { from: num(form.wholesaleMinQty) || 10 })}</span>
-                <span className="font-normal">{t("editor.rangeHint")}</span>
-              </div>
-            )}
             <div className="mt-3 grid gap-2">
               <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
                 {t("editor.showToHalf")}

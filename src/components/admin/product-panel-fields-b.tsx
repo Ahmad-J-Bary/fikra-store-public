@@ -44,8 +44,6 @@ interface FormState {
   price: string;
   halfWholesalePrice: string;
   wholesalePrice: string;
-  halfMinQty: string;
-  wholesaleMinQty: string;
   visibleToRetail: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
@@ -73,8 +71,6 @@ const emptyForm = (): FormState => ({
   price: "",
   halfWholesalePrice: "",
   wholesalePrice: "",
-  halfMinQty: "",
-  wholesaleMinQty: "",
   visibleToRetail: true,
   visibleToHalf: true,
   visibleToWholesale: true,
@@ -154,35 +150,37 @@ export function PriceField({
 }) {
   return (
     <div className="grid gap-1">
-      <label
-        htmlFor={id}
-        className="flex min-w-0 items-center gap-1 text-[11px] font-bold text-muted-foreground"
-      >
-        <span className="min-w-0">{label}</span>
-        {required && <span className="text-danger">*</span>}
-        {unit && (
-          <span className="ltr-iso ms-auto rounded bg-surface-muted px-1 text-[10px] font-black text-foreground">
-            {unit}
-          </span>
-        )}
-      </label>
-      <Input
-        id={id}
-        value={value}
-        inputMode={numeric ? "numeric" : "decimal"}
-        onChange={(event) =>
-          onChange(
-            numeric
-              ? event.target.value.replace(/[^\d]/g, "")
-              : event.target.value.replace(/[^\d.]/g, ""),
-          )
-        }
-        className={cn(
-          "ltr-iso h-11 text-base font-black md:h-9 md:text-xs",
-          error && "border-danger",
-        )}
-        placeholder={placeholder}
-      />
+      <div className="flex min-w-0 items-center gap-2">
+        <label
+          htmlFor={id}
+          className="flex min-w-0 shrink-0 items-center gap-1 text-[11px] font-bold text-muted-foreground"
+        >
+          <span className="min-w-0">{label}</span>
+          {required && <span className="text-danger">*</span>}
+          {unit && (
+            <span className="ltr-iso rounded bg-surface-muted px-1 text-[10px] font-black text-foreground">
+              {unit}
+            </span>
+          )}
+        </label>
+        <Input
+          id={id}
+          value={value}
+          inputMode={numeric ? "numeric" : "decimal"}
+          onChange={(event) =>
+            onChange(
+              numeric
+                ? event.target.value.replace(/[^\d]/g, "")
+                : event.target.value.replace(/[^\d.]/g, ""),
+            )
+          }
+          className={cn(
+            "ltr-iso h-11 min-w-0 flex-1 text-base font-black md:h-9 md:text-xs",
+            error && "border-danger",
+          )}
+          placeholder={placeholder}
+        />
+      </div>
       {error && (
         <p role="alert" className="text-[10px] font-bold text-danger">
           {error}

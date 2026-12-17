@@ -42,7 +42,7 @@ export function PriceBlock({
   const wholesale =
     customerTier !== "retail" &&
     product.wholesalePrice != null &&
-    qty >= (product.wholesaleMinQty ?? 10);
+    tierPrice === product.wholesalePrice;
 
   if (tierPrice != null) {
     return (
@@ -95,33 +95,18 @@ export function WholesalePrices({ product }: { product: Product }) {
   const half = product.halfWholesalePrice;
   const whole = product.wholesalePrice;
   if (customerTier === "retail" || (half == null && whole == null)) return null;
-  const halfFrom = product.halfWholesaleMinQty ?? 1;
-  const wholesaleFrom = product.wholesaleMinQty ?? 10;
   return (
     <dl className="grid gap-1.5 rounded-2xl border bg-surface-muted p-3 text-sm">
       <p className="text-xs font-bold text-muted-foreground">{t("price.wholesaleTitle")}</p>
       {half != null && (
         <div className="flex items-center justify-between gap-3">
-          <dt>
-            {t("price.halfWholesale")}
-            {(halfFrom > 1 || wholesaleFrom > 1) && (
-              <span className="ms-1 text-xs text-muted-foreground">
-                ({t("price.fromQty")} {halfFrom}
-                {wholesaleFrom - 1 >= halfFrom ? ` ${t("price.toQty")} ${wholesaleFrom - 1}` : ""})
-              </span>
-            )}
-          </dt>
+          <dt>{t("price.halfWholesale")}</dt>
           <dd className="ltr-iso font-bold">{money(half)}</dd>
         </div>
       )}
       {whole != null && (
         <div className="flex items-center justify-between gap-3">
-          <dt>
-            {t("price.wholesale")}
-            <span className="ms-1 text-xs text-muted-foreground">
-              ({t("price.fromQty")} {wholesaleFrom})
-            </span>
-          </dt>
+          <dt>{t("price.wholesale")}</dt>
           <dd className="ltr-iso font-bold">{money(whole)}</dd>
         </div>
       )}

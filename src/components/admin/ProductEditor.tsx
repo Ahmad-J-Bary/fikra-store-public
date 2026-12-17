@@ -75,8 +75,6 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     wholesalePrice: initial?.wholesalePrice != null ? String(initial.wholesalePrice) : "",
     halfWholesalePrice:
       initial?.halfWholesalePrice != null ? String(initial.halfWholesalePrice) : "",
-    halfMinQty: initial?.halfWholesaleMinQty != null ? String(initial.halfWholesaleMinQty) : "",
-    wholesaleMinQty: initial?.wholesaleMinQty != null ? String(initial.wholesaleMinQty) : "",
     visibleToHalf: initial?.visibleToHalf ?? true,
     visibleToWholesale: initial?.visibleToWholesale ?? true,
     discountOn: Boolean(initial?.discount),

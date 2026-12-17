@@ -44,8 +44,6 @@ interface FormState {
   price: string;
   halfWholesalePrice: string;
   wholesalePrice: string;
-  halfMinQty: string;
-  wholesaleMinQty: string;
   visibleToRetail: boolean;
   visibleToHalf: boolean;
   visibleToWholesale: boolean;
@@ -73,8 +71,6 @@ const emptyForm = (): FormState => ({
   price: "",
   halfWholesalePrice: "",
   wholesalePrice: "",
-  halfMinQty: "",
-  wholesaleMinQty: "",
   visibleToRetail: true,
   visibleToHalf: true,
   visibleToWholesale: true,
