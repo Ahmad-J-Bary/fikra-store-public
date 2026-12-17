@@ -20,6 +20,28 @@ pub struct DiscountDto {
     pub value: f64,
 }
 
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ProductColorDto {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub hex: Option<String>,
+    #[serde(default)]
+    pub image: Option<String>,
+}
+
+/// Accepts #rgb or #rrggbb. Empty values mean no color code.
+fn valid_hex_color(value: &str) -> bool {
+    let rest = match value.strip_prefix('#') {
+        Some(rest) => rest,
+        None => return false,
+    };
+    (rest.len() == 3 || rest.len() == 6) && rest.chars().all(|c| c.is_ascii_hexdigit())
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProductDto {
@@ -43,6 +65,7 @@ pub struct ProductDto {
     pub hues: Vec<i32>,
     pub image_url: String,
     pub images: Vec<String>,
+    pub colors: Vec<ProductColorDto>,
     pub video_url: Option<String>,
     pub stock: i32,
     pub sku: Option<String>,
@@ -81,6 +104,7 @@ impl From<ProductRow> for ProductDto {
             } else {
                 row.images
             },
+            colors: serde_json::from_str::<Vec<ProductColorDto>>(&row.colors).unwrap_or_default(),
             video_url: row.video_url,
             stock: row.stock,
             sku: row.sku,
@@ -168,6 +192,8 @@ pub struct SaveProductRequest {
     pub hues: Vec<i32>,
     #[serde(default)]
     pub images: Vec<String>,
+    #[serde(default)]
+    pub colors: Vec<ProductColorDto>,
     #[serde(default, deserialize_with = "empty_string_as_none")]
     pub video_url: Option<String>,
     #[serde(default)]
@@ -379,6 +405,27 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
             return Err(AppError::validation_error("Image URLs must come from the media library"));
         }
     }
+    for color in &body.colors {
+        if color.name.trim().is_empty() {
+            return Err(AppError::validation_error("Color name is required"));
+        }
+        if let Some(hex) = &color.hex
+            && !hex.trim().is_empty()
+            && !valid_hex_color(hex.trim())
+        {
+            return Err(AppError::validation_error(
+                "Color code must be a hex value like #FF0000",
+            ));
+        }
+        if let Some(image) = &color.image
+            && !image.trim().is_empty()
+            && !crate::domain::settings::valid_media_url(image)
+        {
+            return Err(AppError::validation_error(
+                "Color image URLs must come from the media library",
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -425,6 +472,7 @@ async fn delete_product(
 }
 
 fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
+    let colors = serde_json::to_string(&body.colors).unwrap_or_else(|_| "[]".to_string());
     ProductInput {
         name_ar: &body.name_ar,
         name_en: &body.name_en,
@@ -441,6 +489,7 @@ fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
         is_new: body.is_new,
         hues: &body.hues,
         images: &body.images,
+        colors,
         video_url: body.video_url.as_deref(),
         stock: body.stock,
         wholesale_price_usd: body.wholesale_price_usd,
