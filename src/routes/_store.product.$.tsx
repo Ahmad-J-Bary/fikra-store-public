@@ -343,21 +343,13 @@ function ProductPage() {
                       <span
                         aria-hidden
                         className="size-6 shrink-0 overflow-hidden rounded-full border"
-                        style={
-                          selectedColor.image ? undefined : { background: selectedColor.hex }
-                        }
+                        style={selectedColor.hex ? { background: selectedColor.hex } : undefined}
                       >
-                        {selectedColor.image ? (
-                          <img
-                            src={mediaUrl(selectedColor.image)}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                        ) : !selectedColor.hex ? (
+                        {!selectedColor.hex && (
                           <span className="grid size-full place-items-center bg-secondary text-[10px] text-foreground">
                             {selectedColor.name.slice(0, 1)}
                           </span>
-                        ) : null}
+                        )}
                       </span>
                     )}
                     <span className="truncate">{selectedColor?.name}</span>
@@ -372,7 +364,6 @@ function ProductPage() {
                   >
                     {colors.map((color) => {
                       const active = color.id === selectedColorId;
-                      const src = mediaUrl(color.image);
                       return (
                         <button
                           key={color.id}
@@ -393,29 +384,14 @@ function ProductPage() {
                           <span
                             aria-hidden
                             className="size-5 shrink-0 overflow-hidden rounded-full border"
-                            style={{ background: color.hex }}
+                            style={color.hex ? { background: color.hex } : undefined}
                           >
-                            {!color.hex && color.image && (
-                              <img
-                                src={mediaUrl(color.image)}
-                                alt=""
-                                className="size-full object-cover"
-                              />
-                            )}
-                            {!color.hex && !color.image && (
+                            {!color.hex && (
                               <span className="grid size-full place-items-center bg-secondary text-[9px] font-black text-foreground">
                                 {color.name.slice(0, 1)}
                               </span>
                             )}
                           </span>
-                          {src && (
-                            <img
-                              src={src}
-                              alt={color.name}
-                              loading="lazy"
-                              className="size-9 shrink-0 rounded-lg border object-cover"
-                            />
-                          )}
                           <span className="min-w-0 flex-1 truncate text-sm font-bold">
                             {color.name}
                           </span>

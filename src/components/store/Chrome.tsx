@@ -426,20 +426,14 @@ export function CartContents({
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold">
                   <span
                     aria-hidden
-                    className="size-3.5 overflow-hidden rounded-full border"
-                    style={color.image ? undefined : { background: color.hex }}
+                    className="size-3.5 shrink-0 overflow-hidden rounded-full border"
+                    style={color.hex ? { background: color.hex } : undefined}
                   >
-                    {color.image ? (
-                      <img
-                        src={mediaUrl(color.image)}
-                        alt=""
-                        className="size-full object-cover"
-                      />
-                    ) : !color.hex ? (
+                    {!color.hex && (
                       <span className="grid size-full place-items-center bg-secondary text-[8px] text-foreground">
                         {color.name.slice(0, 1)}
                       </span>
-                    ) : null}
+                    )}
                   </span>
                   {color.name}
                 </span>

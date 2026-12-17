@@ -406,7 +406,18 @@ function CheckoutPage() {
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-1 text-sm font-bold">{product.name.ar}</p>
                 {color && (
-                  <p className="text-xs font-bold text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <span
+                      aria-hidden
+                      className="size-3.5 shrink-0 overflow-hidden rounded-full border"
+                      style={color.hex ? { background: color.hex } : undefined}
+                    >
+                      {!color.hex && (
+                        <span className="grid size-full place-items-center bg-secondary text-[8px] text-foreground">
+                          {color.name.slice(0, 1)}
+                        </span>
+                      )}
+                    </span>
                     {t("product.color")}: {color.name}
                   </p>
                 )}
