@@ -1,0 +1,108 @@
+//! Insert an order and move its status.
+
+use super::rows::{NewOrder, OrderLineDto};
+use crate::infrastructure::db::DbPool;
+use sqlx::{Postgres, Transaction};
+use uuid::Uuid;
+
+pub async fn insert_order(
+    tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
+    order: &NewOrder<'_>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO orders (id, order_no, user_id, customer_name, customer_phone, city, address, note, total_usd,
+                             coupon_code, coupon_discount_usd, marketer_id, commission_pct, commission_usd, commission_status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+    )
+    .bind(id)
+    .bind(order.order_no)
+    .bind(order.user_id)
+    .bind(order.customer_name)
+    .bind(order.customer_phone)
+    .bind(order.city)
+    .bind(order.address)
+    .bind(order.note)
+    .bind(order.total_usd)
+    .bind(order.coupon_code)
+    .bind(order.coupon_discount_usd)
+    .bind(order.marketer_id)
+    .bind(order.commission_pct)
+    .bind(order.commission_usd)
+    .bind(order.commission_status)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+pub async fn insert_order_item(
+    tx: &mut Transaction<'_, Postgres>,
+    order_id: Uuid,
+    line: &OrderLineDto,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO order_items (id, order_id, product_id, name_ar, name_en, unit_usd, qty)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(order_id)
+    .bind(Uuid::parse_str(&line.product_id).ok())
+    .bind(&line.name.ar)
+    .bind(&line.name.en)
+    .bind(line.unit_usd)
+    .bind(line.qty)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+pub async fn set_order_status(
+    pool: &DbPool,
+    no: &str,
+    status: &str,
+) -> Result<u64, sqlx::Error> {
+    let affected = sqlx::query("UPDATE orders SET status = $1 WHERE order_no = $2")
+        .bind(status)
+        .bind(no)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if affected == 0 {
+        return Ok(0);
+    }
+    // Commission: earned when the order is done, void when it is cancelled.
+    match status {
+        "completed" => {
+            sqlx::query(
+                "UPDATE orders SET commission_status = 'earned'
+                 WHERE order_no = $1 AND commission_status = 'pending'",
+            )
+            .bind(no)
+            .execute(pool)
+            .await?;
+        }
+        "cancelled" => {
+            sqlx::query(
+                "UPDATE orders SET commission_status = 'void'
+                 WHERE order_no = $1 AND commission_status IN ('pending','earned')",
+            )
+            .bind(no)
+            .execute(pool)
+            .await?;
+        }
+        _ => {}
+    }
+    Ok(affected)
+}
+
+/// Name, phone and total of one order, for the WhatsApp PDF caption.
+pub async fn order_summary(
+    pool: &DbPool,
+    no: &str,
+) -> Result<Option<(String, String, f64)>, sqlx::Error> {
+    sqlx::query_as("SELECT customer_name, customer_phone, total_usd FROM orders WHERE order_no = $1")
+        .bind(no)
+        .fetch_optional(pool)
+        .await
+}
+
