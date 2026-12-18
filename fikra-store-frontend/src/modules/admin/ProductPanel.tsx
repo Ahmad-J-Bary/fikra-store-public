@@ -39,9 +39,9 @@ import { AvailabilitySegmented, BlockTitle, ToggleRow } from "@/modules/admin/pr
 import { PriceField, DiscountBlock } from "@/modules/admin/product-panel-fields-b";
 import { buildPanelProduct, computePanelPrices, emptyForm, num, slugify, uploadPanelMedia, validatePanelForm } from "@/modules/admin/product-panel-utils";
 import type { ProductColor } from "@/modules/admin/product-editor-utils";
-import { ProductPanel_adminPart1 } from "@/modules/admin/parts/ProductPanel_admin/ProductPanel_adminPart1";
-import { ProductPanel_adminPart2 } from "@/modules/admin/parts/ProductPanel_admin/ProductPanel_adminPart2";
-import { ProductPanel_adminPart3 } from "@/modules/admin/parts/ProductPanel_admin/ProductPanel_adminPart3";
+import { PanelBasics } from "@/modules/admin/panel/panel-basics";
+import { PanelMedia } from "@/modules/admin/panel/panel-media";
+import { PanelTiers } from "@/modules/admin/panel/panel-tiers";
 interface FormState {
   images: string[];
   colors: ProductColor[];
@@ -240,9 +240,9 @@ export function ProductPanel({
             </p>
           )}
           <div className="grid gap-2.5">
-            <ProductPanel_adminPart1 {...{ addCategory, app, categoryOpen, errors, form, newCategory, patch, sectionProps, setCategoryOpen, setErrors, setNewCategory, t }} />
-            <ProductPanel_adminPart2 {...{ errors, form, imagesInput, money, patch, prices, sectionProps, setErrors, symbol, t, uploadFiles, uploading, videoInput }} />
-            <ProductPanel_adminPart3 {...{ errors, form, money, patch, prices, sectionProps, setErrors, symbol, t }} />
+            <PanelBasics {...{ addCategory, app, categoryOpen, errors, form, newCategory, patch, sectionProps, setCategoryOpen, setErrors, setNewCategory, t }} />
+            <PanelMedia {...{ errors, form, imagesInput, money, patch, prices, sectionProps, setErrors, symbol, t, uploadFiles, uploading, videoInput }} />
+            <PanelTiers {...{ errors, form, money, patch, prices, sectionProps, setErrors, symbol, t }} />
           </div>
         </div>
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-surface-muted/60 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:flex-nowrap md:p-3">

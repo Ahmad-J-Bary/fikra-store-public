@@ -19,8 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { Index_customersPart1 } from "@/modules/admin/parts/index_customers/index_customersPart1";
-import { Index_customersPart2 } from "@/modules/admin/parts/index_customers/index_customersPart2";
+import { MerchantApplications } from "@/modules/admin/customers/merchant-applications";
+import { RejectApplicationDialog } from "@/modules/admin/customers/reject-application-dialog";
 
 export const Route = createFileRoute("/admin/customers/")({
   head: () => ({ meta: [{ title: "الزبائن | إدارة المتجر" }] }),
@@ -169,9 +169,9 @@ function CustomersPage() {
         ) : undefined
       }
     >
-      <Index_customersPart1 {...{ AppStatusBadge, TierBadge, app, approve, customers, digits, setRejectTarget, t, tab, tier }} />
+      <MerchantApplications {...{ AppStatusBadge, TierBadge, app, approve, customers, digits, setRejectTarget, t, tab, tier }} />
 
-      <Index_customersPart2 {...{ app, rejectTarget, setRejectTarget, t }} />
+      <RejectApplicationDialog {...{ app, rejectTarget, setRejectTarget, t }} />
     </AdminPage>
   );
 }

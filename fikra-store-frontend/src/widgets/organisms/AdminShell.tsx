@@ -32,8 +32,8 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { AdminShell_adminPart1 } from "@/modules/admin/parts/AdminShell_admin/AdminShell_adminPart1";
-import { AdminShell_adminPart2 } from "@/modules/admin/parts/AdminShell_admin/AdminShell_adminPart2";
+import { AdminHeader } from "@/modules/admin/shell/admin-header";
+import { AdminFrame } from "@/modules/admin/shell/admin-frame";
 
 type NavItem = {
   to: string;
@@ -242,9 +242,9 @@ export function AdminShell({
           fill ? "h-dvh overflow-hidden" : "min-h-screen",
         )}
       >
-        <AdminShell_adminPart1 {...{ app, navigate, setMobileNav, t }} />
+        <AdminHeader {...{ app, navigate, setMobileNav, t }} />
 
-        <AdminShell_adminPart2 {...{ Sidebar, action, app, breadcrumb, children, collapsed, description, fill, mobileNav, setMobileNav, setNavCollapsedByUser, t, title, wide }} />
+        <AdminFrame {...{ Sidebar, action, app, breadcrumb, children, collapsed, description, fill, mobileNav, setMobileNav, setNavCollapsedByUser, t, title, wide }} />
       </div>
     </StoreTheme>
   );

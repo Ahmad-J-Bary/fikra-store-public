@@ -50,9 +50,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { _orderNo_ordersPart1 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart1";
-import { _orderNo_ordersPart2 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart2";
-import { _orderNo_ordersPart3 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart3";
+import { OrderLines } from "@/modules/admin/orders/order-lines";
+import { OrderCustomer } from "@/modules/admin/orders/order-customer";
+import { OrderActions } from "@/modules/admin/orders/order-actions";
 
 export const Route = createFileRoute("/admin/orders/$orderNo")({
   head: () => ({ meta: [{ title: "تفاصيل الطلب | إدارة المتجر" }] }),
@@ -162,7 +162,7 @@ function AdminOrderDetail() {
         </div>
       }
     >
-      <_orderNo_ordersPart3 {...{ app, cancelDialog, cancelReason, converted, issueCurrency, issueDialog, issueRate, navigate, next, order, paymentStatuses, sendingPdf, setCancelDialog, setCancelReason, setIssueCurrency, setIssueDialog, setIssueRate, setSendingPdf, setStatusDialog, setStatusNote, statusDialog, statusNote, t, total }} />
+      <OrderActions {...{ app, cancelDialog, cancelReason, converted, issueCurrency, issueDialog, issueRate, navigate, next, order, paymentStatuses, sendingPdf, setCancelDialog, setCancelReason, setIssueCurrency, setIssueDialog, setIssueRate, setSendingPdf, setStatusDialog, setStatusNote, statusDialog, statusNote, t, total }} />
     </AdminShell>
   );
 }

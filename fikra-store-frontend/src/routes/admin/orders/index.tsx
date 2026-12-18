@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { Index_ordersPart1 } from "@/modules/admin/parts/index_orders/index_ordersPart1";
+import { OrderTable } from "@/modules/admin/orders/order-table";
 
 type Period = "all" | "today" | "3days" | "week" | "month";
 type CouponFilter = "all" | "with" | "without";
@@ -217,7 +217,7 @@ function AdminOrders() {
         </>
       }
     >
-      <Index_ordersPart1 {...{ active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to }} />
+      <OrderTable {...{ active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to }} />
     </AdminPage>
   );
 }

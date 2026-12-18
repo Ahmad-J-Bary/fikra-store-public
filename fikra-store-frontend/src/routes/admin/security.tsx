@@ -16,8 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { Security_adminPart1 } from "@/modules/admin/parts/security_admin/security_adminPart1";
-import { Security_adminPart2 } from "@/modules/admin/parts/security_admin/security_adminPart2";
+import { PasswordForm } from "@/modules/admin/security/password-form";
+import { RecoveryCodes } from "@/modules/admin/security/recovery-codes";
 
 export const Route = createFileRoute("/admin/security")({
   head: () => ({ meta: [{ title: "الأمان | إدارة المتجر" }] }),
@@ -68,9 +68,9 @@ function SecurityPage() {
         </nav>
       }
     >
-      <Security_adminPart1 {...{ app, confirm, current, errors, makeCodes, next, sessions, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setSignOutOthers, setupCode, setupOpen, t }} />
+      <PasswordForm {...{ app, confirm, current, errors, makeCodes, next, sessions, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setSignOutOthers, setupCode, setupOpen, t }} />
 
-      <Security_adminPart2 {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, setSignOutOthers, signOutOthers, t }} />
+      <RecoveryCodes {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, setSignOutOthers, signOutOthers, t }} />
     </AdminShell>
   );
 }

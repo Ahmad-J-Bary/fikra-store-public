@@ -1,0 +1,100 @@
+// @ts-nocheck
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  Check,
+  ChevronDown,
+  FileDown,
+  FileUp,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Package,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { mediaUrl } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { exportTablePdf, type PdfCell } from "@/shared/lib/pdf-export";
+import { finalUsd, type Availability, type Product, type ProductStatus } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductPanel } from "@/modules/admin/ProductPanel";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Switch } from "@/shared/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { NO_CATEGORY, DEFAULT_COLS, TABLE_COLS, TIER_FILTERS, EXPORT_COLS, DEFAULT_EXPORT_COLS, type ColKey, type TierFilter, type ExportCol } from "@/modules/admin/products/products-shared";
+import { QuickPrice } from "@/modules/admin/products/QuickPrice";
+import { CsvDialog } from "@/modules/admin/products/CsvDialog";
+import { BulkBar } from "@/modules/admin/products/BulkBar";
+import { PdfDialog } from "@/modules/admin/products/PdfDialog";
+
+import { ProductList } from "./product-list";
+import { ProductDialogs } from "./product-dialogs";
+
+export function ProductWorkspace(props: Record<string, any>) {
+  const { allSelected, app, cols, csvOpen, deleting, dense, list, panelDuplicate, panelOpen, panelProduct, pdfOpen, priceOpen, q, restore, selected, setCsvOpen, setDeleting, setPanelDuplicate, setPanelOpen, setPanelProduct, setPdfOpen, setPriceOpen, setSelected, snapshot, t, view } = props;
+  return (
+    <>
+<div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:items-stretch">
+        {panelOpen && (
+          <ProductPanel
+            // A new key starts a clean panel for each product, a new product, or a copy.
+            key={`${panelProduct?.id ?? "new"}:${panelDuplicate ? "copy" : "edit"}`}
+            product={panelProduct}
+            duplicate={panelDuplicate}
+            onClose={() => {
+              setPanelOpen(false);
+              setPanelProduct(null);
+              setPanelDuplicate(false);
+            }}
+            onSaved={() => {
+              setPanelOpen(false);
+              setPanelProduct(null);
+              setPanelDuplicate(false);
+            }}
+          />
+        )}
+        <div
+          dir={app.isRtl ? "rtl" : "ltr"}
+          className="order-2 flex min-h-0 min-w-0 flex-1 flex-col"
+        >
+          <ProductList {...{ allSelected, app, cols, dense, list, priceOpen, q, selected, setDeleting, setPanelDuplicate, setPanelOpen, setPanelProduct, setPriceOpen, setSelected, t, view }} />
+
+          <ProductDialogs {...{ app, csvOpen, deleting, list, pdfOpen, restore, selected, setCsvOpen, setDeleting, setPdfOpen, setSelected, snapshot, t }} />
+        </div>
+      </div>
+    </>
+  );
+}

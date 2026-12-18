@@ -31,10 +31,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { Index_marketersPart1 } from "@/modules/admin/parts/index_marketers/index_marketersPart1";
-import { Index_marketersPart2 } from "@/modules/admin/parts/index_marketers/index_marketersPart2";
-import { Index_marketersPart3 } from "@/modules/admin/parts/index_marketers/index_marketersPart3";
-import { Index_marketersPart4 } from "@/modules/admin/parts/index_marketers/index_marketersPart4";
+import { MarketerToolbar } from "@/modules/admin/marketers/marketer-toolbar";
+import { MarketerTable } from "@/modules/admin/marketers/marketer-table";
+import { MarketerEditDialog } from "@/modules/admin/marketers/marketer-edit-dialog";
+import { MarketerDetail } from "@/modules/admin/marketers/marketer-detail";
 
 export const Route = createFileRoute("/admin/marketers/")({
   head: () => ({ meta: [{ title: "المسوقون | إدارة المتجر" }] }),
@@ -287,13 +287,13 @@ function MarketersPage() {
 
   return (
     <AdminShell title={t("adminMarketers.title")} description={t("adminMarketers.description")}>
-      <Index_marketersPart1 {...{ STATUS_VALUES, draftCommission, draftDiscount, q, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, setQ, setStatus, status, statusKey, t }} />
+      <MarketerToolbar {...{ STATUS_VALUES, draftCommission, draftDiscount, q, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, setQ, setStatus, status, statusKey, t }} />
 
-      <Index_marketersPart2 {...{ app, filtered, loading, openApprove, openDetail, openEdit, reactivate, rows, setConfirm, statusKey, statusTone, t }} />
+      <MarketerTable {...{ app, filtered, loading, openApprove, openDetail, openEdit, reactivate, rows, setConfirm, statusKey, statusTone, t }} />
 
-      <Index_marketersPart3 {...{ busy, code, commissionPct, discountPct, edit, saveEdit, setCode, setCommissionPct, setDiscountPct, setEdit, t }} />
+      <MarketerEditDialog {...{ busy, code, commissionPct, discountPct, edit, saveEdit, setCode, setCommissionPct, setDiscountPct, setEdit, t }} />
 
-      <Index_marketersPart4 {...{ app, busy, commissionKey, confirm, detailFor, detailLoading, earnedOrders, marketerOrders, payCommission, runConfirm, setConfirm, setDetailFor, setDetailOrders, statusKey, statusTone, t }} />
+      <MarketerDetail {...{ app, busy, commissionKey, confirm, detailFor, detailLoading, earnedOrders, marketerOrders, payCommission, runConfirm, setConfirm, setDetailFor, setDetailOrders, statusKey, statusTone, t }} />
     </AdminShell>
   );
 }

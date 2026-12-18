@@ -53,11 +53,11 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { buildDraftProduct, emptyForm, uploadEditorMedia, validateProductForm, wrapDescription, type FormState } from "@/modules/admin/product-editor-utils";
-import { ProductEditor_adminPart1 } from "@/modules/admin/parts/ProductEditor_admin/ProductEditor_adminPart1";
-import { ProductEditor_adminPart2 } from "@/modules/admin/parts/ProductEditor_admin/ProductEditor_adminPart2";
-import { ProductEditor_adminPart3 } from "@/modules/admin/parts/ProductEditor_admin/ProductEditor_adminPart3";
-import { ProductEditor_adminPart4 } from "@/modules/admin/parts/ProductEditor_admin/ProductEditor_adminPart4";
-import { ProductEditor_adminPart5 } from "@/modules/admin/parts/ProductEditor_admin/ProductEditor_adminPart5";
+import { EditorBasicFields } from "@/modules/admin/editor/basic-fields";
+import { EditorMediaFields } from "@/modules/admin/editor/media-fields";
+import { EditorPriceFields } from "@/modules/admin/editor/price-fields";
+import { EditorWholesaleFields } from "@/modules/admin/editor/wholesale-fields";
+import { EditorActions } from "@/modules/admin/editor/editor-actions";
 export function ProductEditor({ initial }: { initial?: Product }) {
   const app = useApp();
   const { t } = app;
@@ -286,7 +286,7 @@ export function ProductEditor({ initial }: { initial?: Product }) {
         </div>
       }
     >
-      <ProductEditor_adminPart5 {...{ app, categoryDialog, deleteDialog, dirty, errors, form, imagesInput, initial, isEdit, leaveDialog, navigate, newCategory, patch, save, setCategoryDialog, setDeleteDialog, setDirty, setErrors, setLeaveDialog, setNewCategory, settled, summaryRef, t, uploadFiles, uploading, videoInput, wrapSelection }} />
+      <EditorActions {...{ app, categoryDialog, deleteDialog, dirty, errors, form, imagesInput, initial, isEdit, leaveDialog, navigate, newCategory, patch, save, setCategoryDialog, setDeleteDialog, setDirty, setErrors, setLeaveDialog, setNewCategory, settled, summaryRef, t, uploadFiles, uploading, videoInput, wrapSelection }} />
     </AdminShell>
   );
 }

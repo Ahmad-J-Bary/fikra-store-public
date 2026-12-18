@@ -59,9 +59,9 @@ import { CsvDialog } from "@/modules/admin/products/CsvDialog";
 import { BulkBar } from "@/modules/admin/products/BulkBar";
 import { PdfDialog } from "@/modules/admin/products/PdfDialog";
 import { ProductsActions, ProductsToolbar } from "@/modules/admin/products/ProductsChrome";
-import { Index_productsPart1 } from "@/modules/admin/parts/index_products/index_productsPart1";
-import { Index_productsPart2 } from "@/modules/admin/parts/index_products/index_productsPart2";
-import { Index_productsPart3 } from "@/modules/admin/parts/index_products/index_productsPart3";
+import { ProductList } from "@/modules/admin/catalog/product-list";
+import { ProductDialogs } from "@/modules/admin/catalog/product-dialogs";
+import { ProductWorkspace } from "@/modules/admin/catalog/product-workspace";
 export const Route = createFileRoute("/admin/products/")({
   validateSearch: (search: Record<string, unknown>): { status?: ProductStatus } => {
     const status = search["status"];
@@ -148,7 +148,7 @@ function AdminProducts() {
       actions={<ProductsActions {...{ panelOpen, setCsvOpen, setPdfOpen, setPanelOpen, setPanelProduct, setPanelDuplicate, t }} />}
       toolbar={<ProductsToolbar {...{ app, availability, categoryFilter, cols, colsOpen, dense, q, setAvailability, setCategoryFilter, setCols, setColsOpen, setDense, setQ, setStatusFilter, setTierFilter, setView, statusFilter, t, tierFilter, view }} />}
     >
-      <Index_productsPart3 {...{ allSelected, app, cols, csvOpen, deleting, dense, list, panelDuplicate, panelOpen, panelProduct, pdfOpen, priceOpen, q, restore, selected, setCsvOpen, setDeleting, setPanelDuplicate, setPanelOpen, setPanelProduct, setPdfOpen, setPriceOpen, setSelected, snapshot, t, view }} />
+      <ProductWorkspace {...{ allSelected, app, cols, csvOpen, deleting, dense, list, panelDuplicate, panelOpen, panelProduct, pdfOpen, priceOpen, q, restore, selected, setCsvOpen, setDeleting, setPanelDuplicate, setPanelOpen, setPanelProduct, setPdfOpen, setPriceOpen, setSelected, snapshot, t, view }} />
     </AdminPage>
   );
 }

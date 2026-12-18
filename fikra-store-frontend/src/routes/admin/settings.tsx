@@ -37,11 +37,11 @@ import {
 } from "@/shared/ui/dialog";
 import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/modules/admin/settings-shared";
 import { createSettingsActions } from "@/modules/admin/settings-actions";
-import { Settings_adminPart1 } from "@/modules/admin/parts/settings_admin/settings_adminPart1";
-import { Settings_adminPart2 } from "@/modules/admin/parts/settings_admin/settings_adminPart2";
-import { Settings_adminPart3 } from "@/modules/admin/parts/settings_admin/settings_adminPart3";
-import { Settings_adminPart4 } from "@/modules/admin/parts/settings_admin/settings_adminPart4";
-import { Settings_adminPart5 } from "@/modules/admin/parts/settings_admin/settings_adminPart5";
+import { ProfileSettings } from "@/modules/admin/settings/profile-settings";
+import { CurrencySettings } from "@/modules/admin/settings/currency-settings";
+import { ContactSettings } from "@/modules/admin/settings/contact-settings";
+import { HoursInvoiceSettings } from "@/modules/admin/settings/hours-invoice-settings";
+import { BannerSections } from "@/modules/admin/settings/banner-sections";
 type Tab =
   | "profile"
   | "currencies"
@@ -157,11 +157,11 @@ function SettingsPage() {
         )}
       >
         <div className="grid content-start gap-3">
-          <Settings_adminPart1 {...{ clearImage, draft, logoUploading, patch, t, tab, uploadImage }} />
-          <Settings_adminPart2 {...{ app, draft, liveRate, overrideRate, patch, setDraft, setLiveRate, setOverrideRate, t, tab }} />
-          <Settings_adminPart3 {...{ addSocial, draft, iconUploading, patch, patchSocial, removeSocial, t, tab, uploadSocialIcon }} />
-          <Settings_adminPart4 {...{ app, draft, patch, setPolicyPreview, t, tab }} />
-          <Settings_adminPart5 {...{ app, t, tab }} />
+          <ProfileSettings {...{ clearImage, draft, logoUploading, patch, t, tab, uploadImage }} />
+          <CurrencySettings {...{ app, draft, liveRate, overrideRate, patch, setDraft, setLiveRate, setOverrideRate, t, tab }} />
+          <ContactSettings {...{ addSocial, draft, iconUploading, patch, patchSocial, removeSocial, t, tab, uploadSocialIcon }} />
+          <HoursInvoiceSettings {...{ app, draft, patch, setPolicyPreview, t, tab }} />
+          <BannerSections {...{ app, t, tab }} />
         </div>
         {(tab === "invoice" || tab === "sharing") && (
           <aside className="grid content-start gap-3">
