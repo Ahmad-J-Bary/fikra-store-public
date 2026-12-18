@@ -1,0 +1,242 @@
+//! Marketers: apply, sign in, read the code and commission, and admin screens.
+
+use crate::adapters::http::auth::{
+    create_session, current_admin, current_user, session_cookie,
+};
+use crate::application::marketers as marketer_use_cases;
+use crate::errors::AppError;
+use crate::infrastructure::db;
+use crate::infrastructure::db::marketers::{
+    DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe,
+};
+use crate::state::AppState;
+use axum::extract::{Path, State};
+use axum::http::{header, HeaderMap};
+use axum::response::IntoResponse;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use uuid::Uuid;
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/apply", post(apply))
+        .route("/login", post(login))
+        .route("/code/:code", get(code_info))
+        .route("/me", get(me))
+}
+
+pub fn admin_router() -> Router<AppState> {
+    Router::new()
+        .route("/", get(list_marketers))
+        .route("/defaults", get(get_defaults).put(save_defaults))
+        .route("/:id/approve", post(approve))
+        .route("/:id/reject", post(reject))
+        .route("/:id/status", post(set_status))
+        .route("/:id/commissions/pay", post(pay_commissions))
+        .route("/:id", get(marketer_detail).put(update_marketer))
+}
+
+#[derive(Deserialize)]
+pub struct ApplyRequest {
+    pub full_name: String,
+    pub phone: String,
+    pub password: String,
+    #[serde(default)]
+    pub instagram: String,
+    #[serde(default)]
+    pub whatsapp: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize)]
+pub struct LoginRequest {
+    pub phone: String,
+    pub password: String,
+}
+
+#[derive(Deserialize)]
+pub struct RatesRequest {
+    pub code: String,
+    pub customer_discount_pct: f64,
+    pub commission_pct: f64,
+}
+
+#[derive(Deserialize)]
+pub struct StatusRequest {
+    pub status: String,
+}
+
+#[derive(Deserialize)]
+pub struct DefaultsInput {
+    pub customer_discount_pct: f64,
+    pub commission_pct: f64,
+}
+
+#[derive(Deserialize)]
+pub struct PayRequest {
+    pub orders: Vec<String>,
+}
+
+fn parse_id(raw: &str) -> Result<Uuid, AppError> {
+    Uuid::parse_str(raw).map_err(|_| AppError::not_found("Marketer not found"))
+}
+
+async fn apply(
+    State(state): State<AppState>,
+    Json(body): Json<ApplyRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let pool = state.db()?;
+    let (id, me) = marketer_use_cases::apply_marketer(
+        pool,
+        &body.full_name,
+        &body.phone,
+        &body.password,
+        &body.instagram,
+        &body.whatsapp,
+        &body.note,
+    )
+    .await?;
+    let token = create_session(&state, id).await?;
+    Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
+}
+
+async fn login(
+    State(state): State<AppState>,
+    Json(body): Json<LoginRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let pool = state.db()?;
+    let (id, me) = marketer_use_cases::login_marketer(pool, &body.phone, &body.password).await?;
+    let token = create_session(&state, id).await?;
+    Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
+}
+
+async fn me(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<MarketerMe>, AppError> {
+    let user = current_user(&state, &headers).await?;
+    if user.role != "marketer" {
+        return Err(AppError::Forbidden("Marketer account required".into()));
+    }
+    let pool = state.db()?;
+    let me = db::marketers::load_me(pool, user.id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))?;
+    Ok(Json(me))
+}
+
+async fn code_info(
+    State(state): State<AppState>,
+    Path(code): Path<String>,
+) -> Result<Json<db::marketers::CodeInfo>, AppError> {
+    let pool = state.db()?;
+    let info = marketer_use_cases::code_info(pool, &code).await?;
+    Ok(Json(info))
+}
+
+async fn list_marketers(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<MarketerAdminRow>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(marketer_use_cases::list_marketers(pool).await?))
+}
+
+async fn marketer_detail(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<MarketerAdminDetail>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    let detail = marketer_use_cases::marketer_detail(pool, id).await?;
+    Ok(Json(detail))
+}
+
+async fn get_defaults(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<DefaultsDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(marketer_use_cases::get_defaults(pool).await?))
+}
+
+async fn save_defaults(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<DefaultsInput>,
+) -> Result<Json<DefaultsDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(marketer_use_cases::save_defaults(pool, body.customer_discount_pct, body.commission_pct).await?))
+}
+
+async fn approve(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<RatesRequest>,
+) -> Result<Json<Value>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    marketer_use_cases::approve(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
+    Ok(Json(json!({ "success": true })))
+}
+
+async fn reject(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    marketer_use_cases::reject(pool, id).await?;
+    Ok(Json(json!({ "success": true })))
+}
+
+async fn set_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<StatusRequest>,
+) -> Result<Json<Value>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    marketer_use_cases::set_status(pool, id, &body.status).await?;
+    Ok(Json(json!({ "success": true })))
+}
+
+async fn update_marketer(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<RatesRequest>,
+) -> Result<Json<Value>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    marketer_use_cases::update_marketer(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
+    Ok(Json(json!({ "success": true })))
+}
+
+async fn pay_commissions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<PayRequest>,
+) -> Result<Json<Value>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = parse_id(&id)?;
+    let pool = state.db()?;
+    let updated = marketer_use_cases::pay_commissions(pool, id, &body.orders).await?;
+    Ok(Json(json!({ "success": true, "updated": updated })))
+}

@@ -1,0 +1,203 @@
+//! Customer profile, price tiers, and merchant applications.
+
+use crate::adapters::http::auth::{current_admin, current_user};
+use crate::application::customers as customer_use_cases;
+use crate::errors::AppError;
+use crate::infrastructure::db::customers::{CustomerDto, MerchantApplicationState, PhoneTier};
+use crate::infrastructure::db::identity::UserRow;
+use crate::state::AppState;
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/profile", get(profile).post(update_profile))
+        .route("/tier", get(tier_by_phone))
+        .route(
+            "/merchant-application",
+            get(my_merchant_application).post(apply_merchant),
+        )
+}
+
+/// Admin screens that list customers and set their wholesale price tier.
+pub fn admin_router() -> Router<AppState> {
+    Router::new()
+        .route("/", get(list_customers))
+        .route("/:id/tier", post(set_tier))
+        .route("/tiers", get(list_tiers).post(set_phone_tier))
+        .route("/applications", get(list_applications))
+        .route("/applications/:id/reject", post(reject_application))
+}
+
+#[derive(Deserialize)]
+pub struct UpdateProfileRequest {
+    pub full_name: Option<String>,
+    pub phone: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct MerchantApplicationRequest {
+    pub phone: String,
+    #[serde(default)]
+    pub full_name: String,
+    pub store_name: String,
+    pub business_type: String,
+    pub city: String,
+    pub expected_quantity: String,
+    #[serde(default)]
+    pub whatsapp: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize, Default)]
+pub struct RejectApplicationRequest {
+    #[serde(default)]
+    pub reason: String,
+}
+
+#[derive(Deserialize)]
+pub struct TierRequest {
+    pub tier: String,
+}
+
+#[derive(Deserialize)]
+pub struct PhoneQuery {
+    pub phone: String,
+}
+
+#[derive(Serialize)]
+pub struct TierResponse {
+    pub tier: String,
+}
+
+async fn list_tiers(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<PhoneTier>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(customer_use_cases::list_tiers(pool).await?))
+}
+
+async fn set_phone_tier(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<PhoneTier>,
+) -> Result<Json<PhoneTier>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let saved = customer_use_cases::set_phone_tier(pool, &body.phone, &body.tier).await?;
+    Ok(Json(saved))
+}
+
+async fn my_merchant_application(
+    State(state): State<AppState>,
+    Query(query): Query<PhoneQuery>,
+) -> Result<Json<MerchantApplicationState>, AppError> {
+    let pool = state.db()?;
+    Ok(Json(customer_use_cases::my_merchant_application(pool, &query.phone).await?))
+}
+
+async fn apply_merchant(
+    State(state): State<AppState>,
+    Json(body): Json<MerchantApplicationRequest>,
+) -> Result<Json<MerchantApplicationState>, AppError> {
+    let pool = state.db()?;
+    let state = customer_use_cases::apply_merchant(
+        pool,
+        customer_use_cases::MerchantApplicationInput {
+            phone: body.phone,
+            full_name: body.full_name,
+            store_name: body.store_name,
+            business_type: body.business_type,
+            city: body.city,
+            expected_quantity: body.expected_quantity,
+            whatsapp: body.whatsapp,
+            note: body.note,
+        },
+    )
+    .await?;
+    Ok(Json(state))
+}
+
+async fn list_applications(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<customer_use_cases::MerchantApplicationDto>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(customer_use_cases::list_applications(pool).await?))
+}
+
+async fn reject_application(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<RejectApplicationRequest>,
+) -> Result<Json<customer_use_cases::MerchantApplicationDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Application not found"))?;
+    let pool = state.db()?;
+    let row = customer_use_cases::reject_application(pool, id, &body.reason).await?;
+    Ok(Json(row))
+}
+
+async fn tier_by_phone(
+    State(state): State<AppState>,
+    Query(query): Query<PhoneQuery>,
+) -> Result<Json<TierResponse>, AppError> {
+    let pool = state.db()?;
+    let tier = customer_use_cases::tier_for_phone(pool, &query.phone).await?;
+    Ok(Json(TierResponse { tier }))
+}
+
+async fn list_customers(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<CustomerDto>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(customer_use_cases::list_customers(pool).await?))
+}
+
+async fn set_tier(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<TierRequest>,
+) -> Result<Json<CustomerDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Customer not found"))?;
+    let pool = state.db()?;
+    let row = customer_use_cases::set_user_tier(pool, id, &body.tier).await?;
+    Ok(Json(row))
+}
+
+async fn profile(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<UserRow>, AppError> {
+    Ok(Json(current_user(&state, &headers).await?))
+}
+
+async fn update_profile(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<UpdateProfileRequest>,
+) -> Result<Json<UserRow>, AppError> {
+    let user = current_user(&state, &headers).await?;
+    let pool = state.db()?;
+    let updated = customer_use_cases::update_profile(
+        pool,
+        user.id,
+        body.full_name.as_deref(),
+        body.phone.as_deref(),
+    )
+    .await?;
+    Ok(Json(updated))
+}
