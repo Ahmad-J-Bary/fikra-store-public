@@ -2,20 +2,20 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronLeft, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { otpErrorMessage } from "@/lib/otp-errors";
-import { api, ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/lib/api";
-import { finalUsd } from "@/lib/mock";
-import { cartLineKey } from "@/contexts/model";
-import { cn } from "@/lib/utils";
-import { EmptyState, Field, Skeleton } from "@/components/kit";
-import { useSimulatedLoad } from "@/lib/use-simulated-load";
-import { ProductArt } from "@/components/store/ProductArt";
-import { CouponBox } from "@/components/store/CouponBox";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { useApp } from "@/shared/lib/app-state";
+import { otpErrorMessage } from "@/shared/lib/otp-errors";
+import { api, ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/shared/lib/api";
+import { finalUsd } from "@/shared/lib/mock";
+import { cartLineKey } from "@/app/contexts/model";
+import { cn } from "@/shared/lib/utils";
+import { EmptyState, Field, Skeleton } from "@/shared/kit";
+import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { CouponBox } from "@/modules/storefront/components/CouponBox";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 
 export const Route = createFileRoute("/_store/checkout")({
   head: () => ({ meta: [{ title: "إتمام الطلب | متجر فكرة" }] }),

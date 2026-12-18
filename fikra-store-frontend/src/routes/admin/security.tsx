@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { DEMO_OTP } from "@/lib/store-config";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { ConfirmDialog, Field } from "@/components/kit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useApp } from "@/shared/lib/app-state";
+import { DEMO_OTP } from "@/shared/lib/store-config";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { ConfirmDialog, Field } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +15,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Security_adminPart1 } from "@/components/admin/parts/security_admin/security_adminPart1";
-import { Security_adminPart2 } from "@/components/admin/parts/security_admin/security_adminPart2";
+} from "@/shared/ui/dialog";
+import { Security_adminPart1 } from "@/modules/admin/parts/security_admin/security_adminPart1";
+import { Security_adminPart2 } from "@/modules/admin/parts/security_admin/security_adminPart2";
 
 export const Route = createFileRoute("/admin/security")({
   head: () => ({ meta: [{ title: "الأمان | إدارة المتجر" }] }),

@@ -2,14 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
-import { otpErrorMessage } from "@/lib/otp-errors";
-import { cn } from "@/lib/utils";
-import { EmptyState, Field } from "@/components/kit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { api } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { otpErrorMessage } from "@/shared/lib/otp-errors";
+import { cn } from "@/shared/lib/utils";
+import { EmptyState, Field } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 
 export const Route = createFileRoute("/_store/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {

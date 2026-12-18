@@ -2,21 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { MerchantApplication } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
-import { phoneDigits } from "@/lib/phone";
-import { waLink } from "@/lib/format";
-import { orderGrandUsd, type PriceTier } from "@/lib/mock";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { ConfirmDialog, EmptyState, StatusBadge } from "@/components/kit";
-import { Button } from "@/components/ui/button";
+import type { MerchantApplication } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { phoneDigits } from "@/shared/lib/phone";
+import { waLink } from "@/shared/lib/format";
+import { orderGrandUsd, type PriceTier } from "@/shared/lib/mock";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { ConfirmDialog, EmptyState, StatusBadge } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/shared/ui/select";
 
 export const Route = createFileRoute("/admin/customers/$id")({
   head: () => ({ meta: [{ title: "ملف العميل | إدارة المتجر" }] }),

@@ -1,14 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, X } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { mediaUrl } from "@/lib/api";
-import { cartLineKey } from "@/contexts/model";
-import { cn } from "@/lib/utils";
-import { EmptyState, QtyStepper } from "@/components/kit";
-import { ProductArt } from "@/components/store/ProductArt";
-import { CouponBox } from "@/components/store/CouponBox";
-import { Button } from "@/components/ui/button";
+import { useApp } from "@/shared/lib/app-state";
+import { mediaUrl } from "@/shared/lib/api";
+import { cartLineKey } from "@/app/contexts/model";
+import { cn } from "@/shared/lib/utils";
+import { EmptyState, QtyStepper } from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { CouponBox } from "@/modules/storefront/components/CouponBox";
+import { Button } from "@/shared/ui/button";
 
 export const Route = createFileRoute("/_store/cart")({
   head: () => ({ meta: [{ title: "سلة الطلبات | متجر فكرة" }] }),

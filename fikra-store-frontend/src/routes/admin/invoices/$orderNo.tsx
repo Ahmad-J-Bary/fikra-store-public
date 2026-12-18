@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useApp } from "@/lib/app-state";
-import { InvoiceSheet } from "@/components/InvoiceSheet";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { EmptyState } from "@/components/kit";
+import { useApp } from "@/shared/lib/app-state";
+import { InvoiceSheet } from "@/widgets/invoice/InvoiceSheet";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { EmptyState } from "@/shared/kit";
 
 export const Route = createFileRoute("/admin/invoices/$orderNo")({
   head: () => ({ meta: [{ title: "فاتورة الطلب | إدارة المتجر" }] }),

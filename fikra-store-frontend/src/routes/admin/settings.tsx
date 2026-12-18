@@ -2,9 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useApp, type StoreSettings } from "@/lib/app-state";
-import type { SectionKey } from "@/lib/app-state";
-import { api, mediaUrl } from "@/lib/api";
+import { useApp, type StoreSettings } from "@/shared/lib/app-state";
+import type { SectionKey } from "@/shared/lib/app-state";
+import { api, mediaUrl } from "@/shared/lib/api";
 import {
   STORE,
   DEMO_RATE_SOURCE,
@@ -12,21 +12,21 @@ import {
   DEMO_USD_TO_SYP,
   setUsdToSyp,
   setDemoUsdToSyp,
-} from "@/lib/store-config";
-import { formatAmount } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
+} from "@/shared/lib/store-config";
+import { formatAmount } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
+import { AdminShell } from "@/modules/admin/AdminShell";
 import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
-import { Field } from "@/components/kit";
-import { SocialMark } from "@/components/store/SocialIcons";
-import { LOGO_SRC } from "@/components/store/Chrome";
-import { socialLabelKey, type SocialLink } from "@/lib/socials";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/shared/kit";
+import { SocialMark } from "@/modules/storefront/components/SocialIcons";
+import { LOGO_SRC } from "@/modules/storefront/components/Chrome";
+import { socialLabelKey, type SocialLink } from "@/shared/lib/socials";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { Switch } from "@/shared/ui/switch";
+import { Checkbox } from "@/shared/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -34,14 +34,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/components/admin/settings-shared";
-import { createSettingsActions } from "@/components/admin/settings-actions";
-import { Settings_adminPart1 } from "@/components/admin/parts/settings_admin/settings_adminPart1";
-import { Settings_adminPart2 } from "@/components/admin/parts/settings_admin/settings_adminPart2";
-import { Settings_adminPart3 } from "@/components/admin/parts/settings_admin/settings_adminPart3";
-import { Settings_adminPart4 } from "@/components/admin/parts/settings_admin/settings_adminPart4";
-import { Settings_adminPart5 } from "@/components/admin/parts/settings_admin/settings_adminPart5";
+} from "@/shared/ui/dialog";
+import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/modules/admin/settings-shared";
+import { createSettingsActions } from "@/modules/admin/settings-actions";
+import { Settings_adminPart1 } from "@/modules/admin/parts/settings_admin/settings_adminPart1";
+import { Settings_adminPart2 } from "@/modules/admin/parts/settings_admin/settings_adminPart2";
+import { Settings_adminPart3 } from "@/modules/admin/parts/settings_admin/settings_adminPart3";
+import { Settings_adminPart4 } from "@/modules/admin/parts/settings_admin/settings_adminPart4";
+import { Settings_adminPart5 } from "@/modules/admin/parts/settings_admin/settings_adminPart5";
 type Tab =
   | "profile"
   | "currencies"

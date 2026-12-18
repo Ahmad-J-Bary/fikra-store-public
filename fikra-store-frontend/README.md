@@ -20,4 +20,4 @@ pnpm build    # production build
 - Customer: phone + OTP `123456` (or "Use demo customer").
 - Admin: any password of 8+ characters (or "Use demo admin").
 
-Demo constants (exchange rate, WhatsApp number, OTP) live in `src/lib/store-config.ts`.
+Demo constants (exchange rate, WhatsApp number, OTP) live in `src/shared/lib/store-config.ts`.

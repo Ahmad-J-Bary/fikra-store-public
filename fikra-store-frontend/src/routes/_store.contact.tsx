@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
-import { OrderWhatsAppHandoff } from "@/components/OrderWhatsAppHandoff";
-import { StoreMap } from "@/components/store/StoreMap";
-import { useApp } from "@/lib/app-state";
-import { waLink } from "@/lib/format";
-import { STORE } from "@/lib/store-config";
+import { OrderWhatsAppHandoff } from "@/widgets/invoice/OrderWhatsAppHandoff";
+import { StoreMap } from "@/modules/storefront/components/StoreMap";
+import { useApp } from "@/shared/lib/app-state";
+import { waLink } from "@/shared/lib/format";
+import { STORE } from "@/shared/lib/store-config";
 
 export const Route = createFileRoute("/_store/contact")({
   validateSearch: (search: Record<string, unknown>): { order?: string } => {

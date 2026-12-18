@@ -8,16 +8,16 @@ import {
   Truck,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useApp } from "@/lib/app-state";
-import { mediaUrl } from "@/lib/api";
-import { STORE } from "@/lib/store-config";
-import { cn } from "@/lib/utils";
-import { ProductCard } from "@/components/store/ProductCard";
-import { BannerArt } from "@/components/store/ProductArt";
-import { categoryIcon } from "@/components/store/categories";
-import { ProductGridSkeleton, Skeleton } from "@/components/kit";
-import { useSimulatedLoad } from "@/lib/use-simulated-load";
-import { SocialLinks } from "@/components/store/SocialBar";
+import { useApp } from "@/shared/lib/app-state";
+import { mediaUrl } from "@/shared/lib/api";
+import { STORE } from "@/shared/lib/store-config";
+import { cn } from "@/shared/lib/utils";
+import { ProductCard } from "@/modules/storefront/components/ProductCard";
+import { BannerArt } from "@/modules/storefront/components/ProductArt";
+import { categoryIcon } from "@/modules/storefront/components/categories";
+import { ProductGridSkeleton, Skeleton } from "@/shared/kit";
+import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { SocialLinks } from "@/modules/storefront/components/SocialBar";
 
 export const Route = createFileRoute("/_store/")({
   head: () => ({

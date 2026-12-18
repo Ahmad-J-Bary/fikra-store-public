@@ -1,26 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageCircle, UserCheck, Users } from "lucide-react";
-import { PRICE_TIERS, type PriceTier } from "@/lib/mock";
+import { PRICE_TIERS, type PriceTier } from "@/shared/lib/mock";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { MerchantApplication } from "@/lib/api";
-import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
-import { phoneDigits } from "@/lib/phone";
-import { waLink } from "@/lib/format";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { ConfirmDialog, EmptyState } from "@/components/kit";
-import { Button } from "@/components/ui/button";
+import type { MerchantApplication } from "@/shared/lib/api";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { useApp } from "@/shared/lib/app-state";
+import { phoneDigits } from "@/shared/lib/phone";
+import { waLink } from "@/shared/lib/format";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { ConfirmDialog, EmptyState } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Index_customersPart1 } from "@/components/admin/parts/index_customers/index_customersPart1";
-import { Index_customersPart2 } from "@/components/admin/parts/index_customers/index_customersPart2";
+} from "@/shared/ui/select";
+import { Index_customersPart1 } from "@/modules/admin/parts/index_customers/index_customersPart1";
+import { Index_customersPart2 } from "@/modules/admin/parts/index_customers/index_customersPart2";
 
 export const Route = createFileRoute("/admin/customers/")({
   head: () => ({ meta: [{ title: "الزبائن | إدارة المتجر" }] }),

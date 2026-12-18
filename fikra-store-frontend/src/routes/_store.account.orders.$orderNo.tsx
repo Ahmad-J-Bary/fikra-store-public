@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, FileText, MessageCircle } from "lucide-react";
-import { useApp } from "@/lib/app-state";
-import { waLink } from "@/lib/format";
-import { orderGrandUsd, orderTotalUsd } from "@/lib/mock";
-import { EmptyState, PaymentBadge, StatusBadge } from "@/components/kit";
-import { ProductArt } from "@/components/store/ProductArt";
+import { useApp } from "@/shared/lib/app-state";
+import { waLink } from "@/shared/lib/format";
+import { orderGrandUsd, orderTotalUsd } from "@/shared/lib/mock";
+import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
 
 export const Route = createFileRoute("/_store/account/orders/$orderNo")({
   head: () => ({ meta: [{ title: "تفاصيل الطلب | متجر فكرة" }] }),

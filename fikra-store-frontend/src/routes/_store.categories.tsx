@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
-import { useApp } from "@/lib/app-state";
-import { tierVisible } from "@/lib/mock";
-import { mediaUrl } from "@/lib/api";
-import { categoryIcon } from "@/components/store/categories";
-import { EmptyState, Skeleton } from "@/components/kit";
-import { useSimulatedLoad } from "@/lib/use-simulated-load";
+import { useApp } from "@/shared/lib/app-state";
+import { tierVisible } from "@/shared/lib/mock";
+import { mediaUrl } from "@/shared/lib/api";
+import { categoryIcon } from "@/modules/storefront/components/categories";
+import { EmptyState, Skeleton } from "@/shared/kit";
+import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 
 export const Route = createFileRoute("/_store/categories")({
   head: () => ({

@@ -8,33 +8,33 @@ import {
   type MarketerAdminRow,
   type MarketerDefaults,
   type MarketerStatus,
-} from "@/lib/api";
-import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
-import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { ConfirmDialog, EmptyState, Field } from "@/components/kit";
-import { Button } from "@/components/ui/button";
+} from "@/shared/lib/api";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { useApp } from "@/shared/lib/app-state";
+import { cn } from "@/shared/lib/utils";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { ConfirmDialog, EmptyState, Field } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Index_marketersPart1 } from "@/components/admin/parts/index_marketers/index_marketersPart1";
-import { Index_marketersPart2 } from "@/components/admin/parts/index_marketers/index_marketersPart2";
-import { Index_marketersPart3 } from "@/components/admin/parts/index_marketers/index_marketersPart3";
-import { Index_marketersPart4 } from "@/components/admin/parts/index_marketers/index_marketersPart4";
+} from "@/shared/ui/select";
+import { Index_marketersPart1 } from "@/modules/admin/parts/index_marketers/index_marketersPart1";
+import { Index_marketersPart2 } from "@/modules/admin/parts/index_marketers/index_marketersPart2";
+import { Index_marketersPart3 } from "@/modules/admin/parts/index_marketers/index_marketersPart3";
+import { Index_marketersPart4 } from "@/modules/admin/parts/index_marketers/index_marketersPart4";
 
 export const Route = createFileRoute("/admin/marketers/")({
   head: () => ({ meta: [{ title: "المسوقون | إدارة المتجر" }] }),

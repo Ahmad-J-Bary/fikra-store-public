@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useApp } from "@/lib/app-state";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { EmptyState } from "@/components/kit";
-import { ProductEditor } from "@/components/admin/ProductEditor";
+import { useApp } from "@/shared/lib/app-state";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { EmptyState } from "@/shared/kit";
+import { ProductEditor } from "@/modules/admin/ProductEditor";
 
 export const Route = createFileRoute("/admin/products/$id")({
   head: () => ({ meta: [{ title: "تعديل المنتج | إدارة المتجر" }] }),

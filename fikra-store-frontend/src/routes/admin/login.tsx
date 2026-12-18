@@ -2,14 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { DEMO_OTP } from "@/lib/store-config";
-import { api } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/kit";
-import { BrandMark } from "@/components/store/Chrome";
-import { StoreTheme } from "@/components/theme/StoreTheme";
+import { useApp } from "@/shared/lib/app-state";
+import { DEMO_OTP } from "@/shared/lib/store-config";
+import { api } from "@/shared/lib/api";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Field } from "@/shared/kit";
+import { BrandMark } from "@/modules/storefront/components/Chrome";
+import { StoreTheme } from "@/modules/storefront/theme/StoreTheme";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({

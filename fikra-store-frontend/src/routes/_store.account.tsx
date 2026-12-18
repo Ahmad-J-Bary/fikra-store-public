@@ -2,20 +2,20 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { phoneDigits } from "@/lib/phone";
-import { orderGrandUsd } from "@/lib/mock";
-import { cn } from "@/lib/utils";
-import { ConfirmDialog, EmptyState, Field, StatusBadge } from "@/components/kit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useApp } from "@/shared/lib/app-state";
+import { phoneDigits } from "@/shared/lib/phone";
+import { orderGrandUsd } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
+import { ConfirmDialog, EmptyState, Field, StatusBadge } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 
 type Tab = "profile" | "addresses" | "orders";
 

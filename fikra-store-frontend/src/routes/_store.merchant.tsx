@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, ChevronLeft, Clock, Loader2, LogIn, Store, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api, type MerchantApplicationState } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
-import { Field } from "@/components/kit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { api, type MerchantApplicationState } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { Field } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
 
 export const Route = createFileRoute("/_store/merchant")({
   head: () => ({ meta: [{ title: "انضم كتاجر | متجر فكرة" }] }),

@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useApp } from "@/lib/app-state";
-import { BannerArt } from "@/components/store/ProductArt";
-import { ImageField } from "@/components/admin/ImageField";
-import { mediaUrl } from "@/lib/api";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useApp } from "@/shared/lib/app-state";
+import { BannerArt } from "@/modules/storefront/components/ProductArt";
+import { ImageField } from "@/modules/admin/ImageField";
+import { mediaUrl } from "@/shared/lib/api";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { Switch } from "@/shared/ui/switch";
+import { Input } from "@/shared/ui/input";
+import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/banners")({

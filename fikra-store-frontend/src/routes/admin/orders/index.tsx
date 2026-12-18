@@ -1,28 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
-import { phoneDigits } from "@/lib/phone";
-import { useLive } from "@/lib/use-live";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { useApp } from "@/shared/lib/app-state";
+import { phoneDigits } from "@/shared/lib/phone";
+import { useLive } from "@/shared/lib/use-live";
 import {
   ORDER_STATUSES,
   PRICE_TIERS,
   orderGrandUsd,
   type OrderStatus,
   type PriceTier,
-} from "@/lib/mock";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { AdminDateRange } from "@/components/admin/AdminDateRange";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/components/kit";
+} from "@/shared/lib/mock";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminDateRange } from "@/modules/admin/AdminDateRange";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Index_ordersPart1 } from "@/components/admin/parts/index_orders/index_ordersPart1";
+} from "@/shared/ui/select";
+import { Index_ordersPart1 } from "@/modules/admin/parts/index_orders/index_ordersPart1";
 
 type Period = "all" | "today" | "3days" | "week" | "month";
 type CouponFilter = "all" | "with" | "without";

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import { useApp } from "@/lib/app-state";
+import { useApp } from "@/shared/lib/app-state";
 
 export const Route = createFileRoute("/_store/privacy")({
   head: () => ({ meta: [{ title: "سياسة الخصوصية | متجر فكرة" }] }),

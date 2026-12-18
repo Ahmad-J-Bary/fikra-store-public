@@ -11,24 +11,24 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { waLink } from "@/lib/format";
-import { sendOrderPdfToWhatsApp } from "@/lib/order-whatsapp";
+import { useApp } from "@/shared/lib/app-state";
+import { waLink } from "@/shared/lib/format";
+import { sendOrderPdfToWhatsApp } from "@/shared/lib/order-whatsapp";
 import {
   nextStatus,
   orderGrandUsd,
   type Currency,
   type OrderStatus,
   type PaymentStatus,
-} from "@/lib/mock";
-import { DEMO_USD_TO_SYP } from "@/lib/store-config";
-import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { InvoiceBadge, StatusBadge } from "@/components/kit";
-import { ProductArt } from "@/components/store/ProductArt";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/shared/lib/mock";
+import { DEMO_USD_TO_SYP } from "@/shared/lib/store-config";
+import { cn } from "@/shared/lib/utils";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { InvoiceBadge, StatusBadge } from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -36,23 +36,23 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/shared/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { _orderNo_ordersPart1 } from "@/components/admin/parts/_orderNo_orders/_orderNo_ordersPart1";
-import { _orderNo_ordersPart2 } from "@/components/admin/parts/_orderNo_orders/_orderNo_ordersPart2";
-import { _orderNo_ordersPart3 } from "@/components/admin/parts/_orderNo_orders/_orderNo_ordersPart3";
+} from "@/shared/ui/select";
+import { _orderNo_ordersPart1 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart1";
+import { _orderNo_ordersPart2 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart2";
+import { _orderNo_ordersPart3 } from "@/modules/admin/parts/_orderNo_orders/_orderNo_ordersPart3";
 
 export const Route = createFileRoute("/admin/orders/$orderNo")({
   head: () => ({ meta: [{ title: "تفاصيل الطلب | إدارة المتجر" }] }),

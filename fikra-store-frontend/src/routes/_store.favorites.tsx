@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart, User } from "lucide-react";
-import { useApp } from "@/lib/app-state";
-import { EmptyState } from "@/components/kit";
-import { ProductCard } from "@/components/store/ProductCard";
+import { useApp } from "@/shared/lib/app-state";
+import { EmptyState } from "@/shared/kit";
+import { ProductCard } from "@/modules/storefront/components/ProductCard";
 
 export const Route = createFileRoute("/_store/favorites")({
   head: () => ({ meta: [{ title: "المفضلة | متجر فكرة" }] }),

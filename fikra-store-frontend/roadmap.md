@@ -1,6 +1,6 @@
 # Roadmap
 
-Front-end-only prototype, no backend. All data is mock data in `src/lib/mock.ts`.
+Front-end-only prototype, no backend. All data is mock data in `src/shared/lib/mock.ts`.
 
 - [x] Storefront: home (carousel + sections), shop with filters/sort, search with Arabic normalization, product page with gallery and WhatsApp order, favorites, cart drawer + page, OTP checkout, confirmation, customer account with addresses and order history, invoice view, content pages, 404 and store-unavailable.
 - [x] Demo bar: role switch, AR/EN, device widths, store state (active / paused / unavailable), demo reset.

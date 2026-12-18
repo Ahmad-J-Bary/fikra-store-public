@@ -11,8 +11,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AppProvider, useApp } from "../lib/app-state";
-import { Toaster } from "../components/ui/sonner";
+import { AppProvider, useApp } from "../shared/lib/app-state";
+import { Toaster } from "../shared/ui/sonner";
 
 function NotFoundPage() {
   const app = useApp();

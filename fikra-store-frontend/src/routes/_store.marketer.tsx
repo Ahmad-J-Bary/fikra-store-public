@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, Copy, Loader2, LogOut, MessageCircle, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api, type MarketerMe } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
-import { cn } from "@/lib/utils";
-import { Field } from "@/components/kit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { api, type MarketerMe } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { cn } from "@/shared/lib/utils";
+import { Field } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 
 export const Route = createFileRoute("/_store/marketer")({
   head: () => ({ meta: [{ title: "برنامج المسوقين | متجر فكرة" }] }),

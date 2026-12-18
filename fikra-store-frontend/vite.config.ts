@@ -6,8 +6,8 @@ import tsConfigPaths from "vite-tsconfig-paths";
 
 // TanStack Start's plugin already registers the router plugin (route tree generation),
 // so it must not be added twice.
-const devPort = Number(process.env.FIKRA_DEV_PORT ?? 8080);
-const apiProxy = process.env.FIKRA_API_PROXY ?? "http://127.0.0.1:3000";
+const devPort = Number(process.env["FIKRA_DEV_PORT"] ?? 8080);
+const apiProxy = process.env["FIKRA_API_PROXY"] ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
   server: {

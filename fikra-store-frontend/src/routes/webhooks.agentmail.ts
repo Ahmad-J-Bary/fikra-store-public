@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { handleAgentMailEvent, verifyAgentMailWebhook } from "@/lib/agentmail";
+import { handleAgentMailEvent, verifyAgentMailWebhook } from "@/shared/lib/agentmail";
 
 /**
  * AgentMail delivers every event of the agent inbox here. Register this URL as

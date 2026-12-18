@@ -2,15 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GripVertical, Plus, Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { mediaUrl } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import type { Category } from "@/lib/mock";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { CategoryPanel } from "@/components/admin/CategoryPanel";
-import { ConfirmDialog, EmptyState } from "@/components/kit";
-import { Button } from "@/components/ui/button";
+import { useApp } from "@/shared/lib/app-state";
+import { mediaUrl } from "@/shared/lib/api";
+import { cn } from "@/shared/lib/utils";
+import type { Category } from "@/shared/lib/mock";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { CategoryPanel } from "@/modules/admin/CategoryPanel";
+import { ConfirmDialog, EmptyState } from "@/shared/kit";
+import { Button } from "@/shared/ui/button";
 
 export const Route = createFileRoute("/admin/categories")({
   head: () => ({ meta: [{ title: "الأقسام | إدارة المتجر" }] }),

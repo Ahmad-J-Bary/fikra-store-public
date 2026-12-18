@@ -13,19 +13,19 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { mediaUrl } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useApp } from "@/shared/lib/app-state";
+import { mediaUrl } from "@/shared/lib/api";
+import { cn } from "@/shared/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
   AvailabilityBadge,
   EmptyState,
   PriceBlock,
   QtyStepper,
   WholesalePrices,
-} from "@/components/kit";
-import { ProductArt } from "@/components/store/ProductArt";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+} from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/_store/product/$")({
   head: () => ({ meta: [{ title: "منتج | متجر فكرة" }] }),

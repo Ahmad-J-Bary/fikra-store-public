@@ -1,22 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useApp } from "@/lib/app-state";
-import { convert } from "@/lib/format";
-import { finalUsd, type Availability } from "@/lib/mock";
-import { cn } from "@/lib/utils";
-import { EmptyState, Skeleton } from "@/components/kit";
-import { useSimulatedLoad } from "@/lib/use-simulated-load";
-import { ProductCard } from "@/components/store/ProductCard";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useApp } from "@/shared/lib/app-state";
+import { convert } from "@/shared/lib/format";
+import { finalUsd, type Availability } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
+import { EmptyState, Skeleton } from "@/shared/kit";
+import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { ProductCard } from "@/modules/storefront/components/ProductCard";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/select";
+import { Input } from "@/shared/ui/input";
 
 type Sort = "newest" | "oldest" | "priceAsc" | "priceDesc" | "nameAsc" | "nameDesc";
 

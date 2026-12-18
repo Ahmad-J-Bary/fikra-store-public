@@ -1,20 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity } from "lucide-react";
 import { useState } from "react";
-import { useAdminPref } from "@/lib/admin-prefs";
-import { useApp } from "@/lib/app-state";
-import { api } from "@/lib/api";
-import { useLive } from "@/lib/use-live";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { EmptyState } from "@/components/kit";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { useApp } from "@/shared/lib/app-state";
+import { api } from "@/shared/lib/api";
+import { useLive } from "@/shared/lib/use-live";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { EmptyState } from "@/shared/kit";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/shared/ui/select";
 
 export const Route = createFileRoute("/admin/activity")({
   head: () => ({ meta: [{ title: "سجل النشاط | إدارة المتجر" }] }),

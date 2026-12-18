@@ -15,22 +15,22 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useAdminPref } from "@/lib/admin-prefs";
-import { mediaUrl } from "@/lib/api";
-import { useApp } from "@/lib/app-state";
-import { exportTablePdf, type PdfCell } from "@/lib/pdf-export";
-import { finalUsd, type Availability, type Product, type ProductStatus } from "@/lib/mock";
-import { cn } from "@/lib/utils";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { AdminSearch } from "@/components/admin/AdminToolbar";
-import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/components/kit";
-import { ProductArt } from "@/components/store/ProductArt";
-import { ProductPanel } from "@/components/admin/ProductPanel";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAdminPref } from "@/shared/lib/admin-prefs";
+import { mediaUrl } from "@/shared/lib/api";
+import { useApp } from "@/shared/lib/app-state";
+import { exportTablePdf, type PdfCell } from "@/shared/lib/pdf-export";
+import { finalUsd, type Availability, type Product, type ProductStatus } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
+import { AdminPage } from "@/modules/admin/AdminPage";
+import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
+import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductPanel } from "@/modules/admin/ProductPanel";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Switch } from "@/shared/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -38,30 +38,30 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/shared/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { matchesTier, NO_CATEGORY, DEFAULT_COLS, TABLE_COLS, TIER_FILTERS, EXPORT_COLS, DEFAULT_EXPORT_COLS, type ColKey, type TierFilter, type ExportCol } from "@/components/admin/products/products-shared";
-import { QuickPrice } from "@/components/admin/products/QuickPrice";
-import { CsvDialog } from "@/components/admin/products/CsvDialog";
-import { BulkBar } from "@/components/admin/products/BulkBar";
-import { PdfDialog } from "@/components/admin/products/PdfDialog";
-import { ProductsActions, ProductsToolbar } from "@/components/admin/products/ProductsChrome";
-import { Index_productsPart1 } from "@/components/admin/parts/index_products/index_productsPart1";
-import { Index_productsPart2 } from "@/components/admin/parts/index_products/index_productsPart2";
-import { Index_productsPart3 } from "@/components/admin/parts/index_products/index_productsPart3";
+} from "@/shared/ui/select";
+import { matchesTier, NO_CATEGORY, DEFAULT_COLS, TABLE_COLS, TIER_FILTERS, EXPORT_COLS, DEFAULT_EXPORT_COLS, type ColKey, type TierFilter, type ExportCol } from "@/modules/admin/products/products-shared";
+import { QuickPrice } from "@/modules/admin/products/QuickPrice";
+import { CsvDialog } from "@/modules/admin/products/CsvDialog";
+import { BulkBar } from "@/modules/admin/products/BulkBar";
+import { PdfDialog } from "@/modules/admin/products/PdfDialog";
+import { ProductsActions, ProductsToolbar } from "@/modules/admin/products/ProductsChrome";
+import { Index_productsPart1 } from "@/modules/admin/parts/index_products/index_productsPart1";
+import { Index_productsPart2 } from "@/modules/admin/parts/index_products/index_productsPart2";
+import { Index_productsPart3 } from "@/modules/admin/parts/index_products/index_productsPart3";
 export const Route = createFileRoute("/admin/products/")({
   validateSearch: (search: Record<string, unknown>): { status?: ProductStatus } => {
     const status = search["status"];

@@ -3,16 +3,16 @@ import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-reac
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
-import { useApp, type Theme } from "@/lib/app-state";
-import { DEFAULT_THEME } from "@/lib/app-types";
-import { contrastRatio, readableOn } from "@/lib/contrast";
-import { PALETTE_KEYS, paletteColors, paletteTokens, storeThemeStyle } from "@/lib/palettes";
-import type { Mode, Palette as PaletteName } from "@/lib/palettes";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { ProductCard } from "@/components/store/ProductCard";
-import { BrandMark } from "@/components/store/Chrome";
+import { useApp, type Theme } from "@/shared/lib/app-state";
+import { DEFAULT_THEME } from "@/shared/lib/app-types";
+import { contrastRatio, readableOn } from "@/shared/lib/contrast";
+import { PALETTE_KEYS, paletteColors, paletteTokens, storeThemeStyle } from "@/shared/lib/palettes";
+import type { Mode, Palette as PaletteName } from "@/shared/lib/palettes";
+import { AdminShell } from "@/modules/admin/AdminShell";
+import { ProductCard } from "@/modules/storefront/components/ProductCard";
+import { BrandMark } from "@/modules/storefront/components/Chrome";
 
-import { Group, DraftPreview, colorKeys, paletteKeys } from "@/components/admin/appearance-preview";
+import { Group, DraftPreview, colorKeys, paletteKeys } from "@/modules/admin/appearance-preview";
 export const Route = createFileRoute("/admin/appearance")({
   head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
   component: AppearancePage,

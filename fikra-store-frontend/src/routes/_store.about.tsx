@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, ShieldCheck } from "lucide-react";
-import { useApp } from "@/lib/app-state";
-import { STORE } from "@/lib/store-config";
-import { BannerArt } from "@/components/store/ProductArt";
+import { useApp } from "@/shared/lib/app-state";
+import { STORE } from "@/shared/lib/store-config";
+import { BannerArt } from "@/modules/storefront/components/ProductArt";
 
 export const Route = createFileRoute("/_store/about")({
   head: () => ({

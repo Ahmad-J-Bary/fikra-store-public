@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, MessageCircle, PackageCheck, ShoppingBag, Truck } from "lucide-react";
-import { OrderWhatsAppHandoff } from "@/components/OrderWhatsAppHandoff";
-import { useApp } from "@/lib/app-state";
-import { CopyChip, EmptyState } from "@/components/kit";
+import { OrderWhatsAppHandoff } from "@/widgets/invoice/OrderWhatsAppHandoff";
+import { useApp } from "@/shared/lib/app-state";
+import { CopyChip, EmptyState } from "@/shared/kit";
 
 export const Route = createFileRoute("/_store/order-confirmation/$orderNo")({
   head: () => ({ meta: [{ title: "تم استلام الطلب | متجر فكرة" }] }),

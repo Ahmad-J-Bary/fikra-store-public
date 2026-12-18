@@ -1,0 +1,162 @@
+import type { PriceTier } from "@/shared/lib/mock";
+import { authApi } from "@/modules/auth/api";
+import { DEFAULT_THEME } from "@/shared/lib/app-types";
+import { paletteColors, type Mode } from "@/shared/lib/palettes";
+import { uid } from "./persistence";
+import type { AppContextValue } from "./app-context";
+import type { PersistedState } from "./model";
+
+export function useStorefrontActions({
+  state: _state,
+  setState,
+  patch,
+}: {
+  state: PersistedState;
+  setState: React.Dispatch<React.SetStateAction<PersistedState>>;
+  patch: (next: Partial<PersistedState>) => void;
+  customerTier: PriceTier;
+}): Pick<AppContextValue, "setRole" | "setCurrency" | "setStoreStatus" | "setTwoStep" | "setTheme" | "setThemeColors" | "toggleMode" | "resetTheme" | "saveSettings" | "signInCustomer" | "signOut" | "signInAdmin" | "addToCart" | "setQty" | "removeLine" | "clearCart" | "setCartNote" | "toggleFavorite" | "addAddress" | "updateAddress" | "removeAddress" | "setDefaultAddress" | "setPayment" | "setInternalNotes"> {
+  void _state;
+  return {
+      setRole: (role) => setState((prev) => ({ ...prev, role })),
+      setCurrency: (currency) => patch({ currency }),
+      setStoreStatus: (storeStatus) => patch({ storeStatus }),
+      setTwoStep: (twoStep) => patch({ twoStep }),
+      setTheme: (themePatch) =>
+        setState((prev) => ({ ...prev, theme: { ...prev.theme, ...themePatch } })),
+      setThemeColors: (colorsPatch) =>
+        setState((prev) => ({
+          ...prev,
+          theme: { ...prev.theme, colors: { ...prev.theme.colors, ...colorsPatch } },
+        })),
+      toggleMode: () =>
+        setState((prev) => {
+          const oldMode: Mode = prev.theme.mode;
+          const mode: Mode = oldMode === "dark" ? "light" : "dark";
+          // Preserve the edited colours of the mode we are leaving.
+          const colorsLight =
+            oldMode === "light" ? prev.theme.colors : (prev.theme.colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"));
+          const colorsDark =
+            oldMode === "dark" ? prev.theme.colors : (prev.theme.colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
+          const colors =
+            mode === "light"
+              ? (colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"))
+              : (colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
+          return {
+            ...prev,
+            theme: {
+              ...prev.theme,
+              mode,
+              colors,
+              colorsLight,
+              colorsDark,
+            },
+          };
+        }),
+      resetTheme: () => patch({ theme: DEFAULT_THEME }),
+      saveSettings: (settingsPatch) =>
+        setState((prev) => ({ ...prev, settings: { ...prev.settings, ...settingsPatch } })),
+      signInCustomer: ({ name, phone }) =>
+        setState((prev) => ({
+          ...prev,
+          role: "customer",
+          customer: { name, phone },
+          addresses: prev.addresses,
+        })),
+      signOut: () => {
+        void authApi.logout().catch(() => {
+          /* offline: clear the local session anyway */
+        });
+        setState((prev) => ({ ...prev, role: "guest", customer: null }));
+      },
+      signInAdmin: () => setState((prev) => ({ ...prev, role: "admin" })),
+      addToCart: (productId, qty = 1, colorId = null) =>
+        setState((prev) => {
+          const key = colorId?.trim() ? colorId : null;
+          const add = Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1;
+          const matches = (l: { productId: string; colorId?: string | null }) =>
+            l.productId === productId && (l.colorId ?? null) === key;
+          const existing = prev.cart.find(matches);
+          return {
+            ...prev,
+            cart: existing
+              ? prev.cart.map((l) =>
+                  matches(l) ? { ...l, qty: Math.max(1, l.qty + add) } : l,
+                )
+              : [...prev.cart, { productId, colorId: key, qty: add }],
+          };
+        }),
+      setQty: (productId, qty, colorId = null) => {
+        const key = colorId?.trim() ? colorId : null;
+        const nextQty = Number.isFinite(qty) ? Math.max(1, Math.floor(qty)) : 1;
+        setState((prev) => ({
+          ...prev,
+          cart: prev.cart.map((l) =>
+            l.productId === productId && (l.colorId ?? null) === key
+              ? { ...l, qty: nextQty }
+              : l,
+          ),
+        }));
+      },
+      removeLine: (productId, colorId = null) => {
+        const key = colorId?.trim() ? colorId : null;
+        setState((prev) => {
+          const cart = prev.cart.filter(
+            (l) => !(l.productId === productId && (l.colorId ?? null) === key),
+          );
+          if (cart.length === prev.cart.length) return prev;
+          return { ...prev, cart, coupon: cart.length === 0 ? null : prev.coupon };
+        });
+      },
+      clearCart: () => patch({ cart: [], coupon: null }),
+      setCartNote: (cartNote) => patch({ cartNote }),
+      toggleFavorite: (productId) =>
+        setState((prev) => ({
+          ...prev,
+          favorites: prev.favorites.includes(productId)
+            ? prev.favorites.filter((id) => id !== productId)
+            : [...prev.favorites, productId],
+        })),
+      addAddress: (address) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: [...prev.addresses, { ...address, id: uid("addr") }],
+        })),
+      updateAddress: (address) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: prev.addresses.map((a) => (a.id === address.id ? address : a)),
+        })),
+      removeAddress: (id) =>
+        setState((prev) => ({ ...prev, addresses: prev.addresses.filter((a) => a.id !== id) })),
+      setDefaultAddress: (id) =>
+        setState((prev) => ({
+          ...prev,
+          addresses: [
+            ...prev.addresses.filter((a) => a.id === id),
+            ...prev.addresses.filter((a) => a.id !== id),
+          ],
+        })),
+      setPayment: (no, status, currency) => {
+        const now = new Date().toISOString();
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) =>
+            o.no === no
+              ? {
+                  ...o,
+                  paymentStatus: status,
+                  paymentCurrency: currency ?? o.paymentCurrency,
+                  paidAt: status === "paid" ? now : o.paidAt,
+                }
+              : o,
+          ),
+        }));
+      },
+      setInternalNotes: (no, internalNotes) =>
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) => (o.no === no ? { ...o, internalNotes } : o)),
+        })),
+  };
+}

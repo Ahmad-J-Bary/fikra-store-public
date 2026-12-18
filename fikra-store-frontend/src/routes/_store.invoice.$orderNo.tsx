@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useApp } from "@/lib/app-state";
-import { EmptyState } from "@/components/kit";
-import { InvoiceSheet } from "@/components/InvoiceSheet";
+import { useApp } from "@/shared/lib/app-state";
+import { EmptyState } from "@/shared/kit";
+import { InvoiceSheet } from "@/widgets/invoice/InvoiceSheet";
 
 export const Route = createFileRoute("/_store/invoice/$orderNo")({
   head: () => ({ meta: [{ title: "فاتورة | متجر فكرة" }] }),

@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, Clock, MessageCircle, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useApp } from "@/lib/app-state";
-import { normalizeArabic } from "@/lib/text";
-import { waLink } from "@/lib/format";
-import { EmptyState, Skeleton } from "@/components/kit";
-import { useSimulatedLoad } from "@/lib/use-simulated-load";
-import { ProductCard } from "@/components/store/ProductCard";
-import { categoryIcon } from "@/components/store/categories";
+import { useApp } from "@/shared/lib/app-state";
+import { normalizeArabic } from "@/shared/lib/text";
+import { waLink } from "@/shared/lib/format";
+import { EmptyState, Skeleton } from "@/shared/kit";
+import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { ProductCard } from "@/modules/storefront/components/ProductCard";
+import { categoryIcon } from "@/modules/storefront/components/categories";
 
 export const Route = createFileRoute("/_store/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => {

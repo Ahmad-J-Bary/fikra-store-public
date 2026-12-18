@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Boxes, Package, Palette, Share2, ShoppingBag, Users } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "@/lib/app-state";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/mock";
-import { cn } from "@/lib/utils";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { useApp } from "@/shared/lib/app-state";
+import { ORDER_STATUSES, type OrderStatus } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
+import { AdminShell } from "@/modules/admin/AdminShell";
 
 export const Route = createFileRoute("/admin/")({
   head: () => ({ meta: [{ title: "لوحة المتجر | متجر فكرة" }] }),

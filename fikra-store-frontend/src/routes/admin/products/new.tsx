@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ProductEditor } from "@/components/admin/ProductEditor";
+import { ProductEditor } from "@/modules/admin/ProductEditor";
 
 export const Route = createFileRoute("/admin/products/new")({
   head: () => ({ meta: [{ title: "منتج جديد | إدارة المتجر" }] }),
