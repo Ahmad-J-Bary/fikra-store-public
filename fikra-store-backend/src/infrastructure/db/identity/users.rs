@@ -1,63 +1,8 @@
+//! Customer and admin account queries.
+
+use super::rows::{AdminUserResponse, AdminUserRow, UserRow, USER_COLUMNS};
 use crate::infrastructure::db::DbPool;
-use chrono::{DateTime, Utc};
-use serde::Serialize;
-use sqlx::FromRow;
 use uuid::Uuid;
-
-#[derive(Debug, Clone, FromRow, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UserRow {
-    pub id: Uuid,
-    pub email: String,
-    pub full_name: String,
-    pub phone: String,
-    pub role: String,
-    pub is_active: bool,
-    /// retail, half or wholesale. The admin grants wholesale access.
-    pub price_tier: String,
-}
-
-#[derive(FromRow)]
-pub struct AdminUserRow {
-    pub id: Uuid,
-    pub email: String,
-    pub full_name: String,
-    pub phone: String,
-    pub role: String,
-    pub price_tier: String,
-    pub is_active: bool,
-    pub created_at: DateTime<Utc>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AdminUserResponse {
-    pub id: String,
-    pub email: String,
-    pub full_name: String,
-    pub phone: String,
-    pub role: String,
-    pub price_tier: String,
-    pub is_active: bool,
-    pub created_at: String,
-}
-
-impl From<AdminUserRow> for AdminUserResponse {
-    fn from(row: AdminUserRow) -> Self {
-        Self {
-            id: row.id.to_string(),
-            email: row.email,
-            full_name: row.full_name,
-            phone: row.phone,
-            role: row.role,
-            price_tier: row.price_tier,
-            is_active: row.is_active,
-            created_at: row.created_at.to_rfc3339(),
-        }
-    }
-}
-
-const USER_COLUMNS: &str = "u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier";
 
 pub async fn find_credentials(pool: &DbPool, email: &str) -> Result<Option<(Uuid, String)>, sqlx::Error> {
     sqlx::query_as("SELECT id, password_hash FROM users WHERE email = $1")
@@ -99,39 +44,6 @@ pub async fn load_user(pool: &DbPool, id: Uuid) -> Result<UserRow, sqlx::Error> 
     )
     .bind(id)
     .fetch_one(pool)
-    .await
-}
-
-pub async fn insert_session(
-    pool: &DbPool,
-    token: &str,
-    user_id: Uuid,
-    expires_at: DateTime<Utc>,
-) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)")
-        .bind(token)
-        .bind(user_id)
-        .bind(expires_at)
-        .execute(pool)
-        .await?;
-    Ok(())
-}
-
-pub async fn remove_session(pool: &DbPool, token: &str) -> Result<(), sqlx::Error> {
-    sqlx::query("DELETE FROM sessions WHERE token = $1")
-        .bind(token)
-        .execute(pool)
-        .await?;
-    Ok(())
-}
-
-pub async fn session_user(pool: &DbPool, token: &str) -> Result<Option<UserRow>, sqlx::Error> {
-    sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLUMNS} FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token = $1 AND s.expires_at > now() AND u.is_active = TRUE"
-    ))
-    .bind(token)
-    .fetch_optional(pool)
     .await
 }
 
@@ -184,3 +96,5 @@ pub async fn upsert_customer_by_phone(
     .fetch_one(pool)
     .await
 }
+
+
