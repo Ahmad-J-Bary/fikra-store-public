@@ -13,7 +13,6 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { BrandMark } from "@/components/store/Chrome";
 
 import { Group, DraftPreview, colorKeys, paletteKeys } from "@/components/admin/appearance-preview";
-import { themePreset } from "@/lib/app-types";
 export const Route = createFileRoute("/admin/appearance")({
   head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
   component: AppearancePage,
@@ -27,7 +26,12 @@ export const Route = createFileRoute("/admin/appearance")({
   const dirty = JSON.stringify(draft) !== JSON.stringify(app.theme);
   const patch = (next: Partial<Theme>) => setDraft((prev) => ({ ...prev, ...next }));
   const patchColors = (next: Partial<Theme["colors"]>) =>
-    setDraft((prev) => ({ ...prev, colors: { ...prev.colors, ...next } }));
+    setDraft((prev) => {
+      const colors = { ...prev.colors, ...next };
+      return prev.mode === "light"
+        ? { ...prev, colors, colorsLight: colors }
+        : { ...prev, colors, colorsDark: colors };
+    });
 
   const textContrast = contrastRatio(draft.colors.text, draft.colors.background);
   const accentContrast = contrastRatio(readableOn(draft.colors.accent), draft.colors.accent);
@@ -36,46 +40,6 @@ export const Route = createFileRoute("/admin/appearance")({
     <>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <div className="grid content-start gap-2">
-          <Group title={t("appearance.preset")} hint={t("appearance.presetHint")}>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { key: "default", label: t("appearance.presetDefault") },
-                  { key: "dark", label: t("appearance.presetDark") },
-                  { key: "square", label: t("appearance.presetSquare") },
-                ] as const
-              ).map((item) => {
-                const active = themePreset(draft) === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() =>
-                      item.key === "dark"
-                        ? patch({
-                            mode: "dark",
-                            shape: "rounded",
-                            colors: paletteColors(draft.palette, "dark"),
-                          })
-                        : item.key === "square"
-                          ? patch({ shape: "square" })
-                          : patch({
-                              mode: "light",
-                              shape: "rounded",
-                              colors: paletteColors(draft.palette, "light"),
-                            })
-                    }
-                    aria-pressed={active}
-                    className="min-h-10 rounded-xl border text-[11px] font-bold data-[active=true]:border-primary data-[active=true]:bg-accent/30"
-                    data-active={active}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </Group>
-
           <Group title={t("appearance.palette")} hint={t("appearance.paletteHint")}>
             <div className="grid grid-cols-3 gap-2">
               {PALETTE_KEYS.map((key) => {
@@ -84,7 +48,14 @@ export const Route = createFileRoute("/admin/appearance")({
                   <button
                     key={key}
                     type="button"
-                    onClick={() => patch({ palette: key, colors: paletteColors(key, draft.mode) })}
+                    onClick={() => {
+                      const colors = paletteColors(key, draft.mode);
+                      patch(
+                        draft.mode === "light"
+                          ? { palette: key, colors, colorsLight: colors }
+                          : { palette: key, colors, colorsDark: colors },
+                      );
+                    }}
                     aria-pressed={draft.palette === key}
                     className="grid gap-1 rounded-xl border p-1.5 text-[10px] font-bold transition data-[active=true]:border-primary data-[active=true]:bg-accent/30"
                     data-active={draft.palette === key}
@@ -105,7 +76,16 @@ export const Route = createFileRoute("/admin/appearance")({
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => patch({ mode, colors: paletteColors(draft.palette, mode) })}
+                  onClick={() => {
+                    const colors =
+                      (mode === "light" ? draft.colorsLight : draft.colorsDark) ??
+                      paletteColors(draft.palette, mode);
+                    patch(
+                      mode === "light"
+                        ? { mode, colors, colorsLight: colors }
+                        : { mode, colors, colorsDark: colors },
+                    );
+                  }}
                   aria-pressed={draft.mode === mode}
                   className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border text-[11px] font-bold data-[active=true]:border-primary data-[active=true]:bg-accent/30"
                   data-active={draft.mode === mode}

@@ -31,13 +31,25 @@ export function useStorefrontActions({
         })),
       toggleMode: () =>
         setState((prev) => {
-          const mode: Mode = prev.theme.mode === "dark" ? "light" : "dark";
+          const oldMode: Mode = prev.theme.mode;
+          const mode: Mode = oldMode === "dark" ? "light" : "dark";
+          // Preserve the edited colours of the mode we are leaving.
+          const colorsLight =
+            oldMode === "light" ? prev.theme.colors : (prev.theme.colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"));
+          const colorsDark =
+            oldMode === "dark" ? prev.theme.colors : (prev.theme.colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
+          const colors =
+            mode === "light"
+              ? (colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"))
+              : (colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
           return {
             ...prev,
             theme: {
               ...prev.theme,
               mode,
-              colors: paletteColors(prev.theme.palette ?? "signature", mode),
+              colors,
+              colorsLight,
+              colorsDark,
             },
           };
         }),

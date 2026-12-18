@@ -4,7 +4,7 @@
  * Source: FIKRA-STORE-Design-System-v2-final.md
  */
 
-export type Palette = "signature" | "warm" | "forest";
+export type Palette = "signature" | "warm" | "forest" | "brand";
 export type Mode = "light" | "dark";
 
 export interface ThemeColors {
@@ -193,13 +193,64 @@ const SAGE_DARK: PaletteTokens = {
   infoSoft: "#203849",
 };
 
+const BRAND_LIGHT: PaletteTokens = {
+  bg: "#F7F7F3",
+  surface: "#FFFFFF",
+  surface2: "#EFEFE9",
+  surface3: "#E6E6DF",
+  ink: "#1E1E1C",
+  inkForeground: "#FBF200",
+  text: "#1E1E1C",
+  muted: "#6E7358",
+  line: "#E2E2DA",
+  brand: "#E6D63A",
+  brandHover: "#D4C32E",
+  brandSoft: "#FBF200",
+  brandInk: "#1E1E1C",
+  softInk: "#5A5E5A",
+  success: "#2F7A55",
+  successSoft: "#E3F1E7",
+  warning: "#9A6A1C",
+  warningSoft: "#F8EDCF",
+  danger: "#B74D45",
+  dangerSoft: "#FAE7E4",
+  info: "#3E6C86",
+  infoSoft: "#E6EFF4",
+};
+
+const BRAND_DARK: PaletteTokens = {
+  bg: "#141513",
+  surface: "#1E1E1C",
+  surface2: "#262724",
+  surface3: "#2F302C",
+  ink: "#FBF200",
+  inkForeground: "#1E1E1C",
+  text: "#F7F7F3",
+  muted: "#E5E6DF",
+  line: "#3A3B36",
+  brand: "#E6D63A",
+  brandHover: "#F0E05A",
+  brandSoft: "#3A3B2F",
+  brandInk: "#1E1E1C",
+  softInk: "#FBF200",
+  success: "#8BD5AB",
+  successSoft: "#1D3A2C",
+  warning: "#F1C875",
+  warningSoft: "#43361E",
+  danger: "#FFAAA0",
+  dangerSoft: "#452522",
+  info: "#A5D0EE",
+  infoSoft: "#203849",
+};
+
 export const PALETTES: Record<Palette, Record<Mode, PaletteTokens>> = {
   signature: { light: LIME_LIGHT, dark: LIME_DARK },
   warm: { light: WARM_LIGHT, dark: WARM_DARK },
   forest: { light: SAGE_LIGHT, dark: SAGE_DARK },
+  brand: { light: BRAND_LIGHT, dark: BRAND_DARK },
 };
 
-export const PALETTE_KEYS: Palette[] = ["signature", "warm", "forest"];
+export const PALETTE_KEYS: Palette[] = ["signature", "warm", "forest", "brand"];
 
 export function paletteTokens(palette: Palette, mode: Mode): PaletteTokens {
   const entry = PALETTES[palette] ?? PALETTES.signature;
@@ -336,7 +387,13 @@ export function storeThemeStyle(theme: {
     "--shadow-1": shadow1,
     "--shadow-2": shadow2,
     "--shadow-3": shadow3,
-    "--font-store": '"IBM Plex Sans Arabic"',
-    "--font-display-store": '"IBM Plex Sans Arabic"',
+    "--font-store":
+      palette === "brand"
+        ? '"Cairo", "Tajawal", "Almarai", "IBM Plex Sans Arabic"'
+        : '"IBM Plex Sans Arabic"',
+    "--font-display-store":
+      palette === "brand"
+        ? '"Montserrat", "Poppins", "Cairo", "Tajawal"'
+        : '"IBM Plex Sans Arabic"',
   };
 }

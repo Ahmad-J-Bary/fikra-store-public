@@ -22,13 +22,17 @@ export interface Theme {
   /** Default rounded corners, or the square preset. */
   shape: ThemeShape;
   colors: ThemeColors;
+  colorsLight?: ThemeColors;
+  colorsDark?: ThemeColors;
 }
 
 export const DEFAULT_THEME: Theme = {
-  palette: "signature",
+  palette: "brand",
   mode: "light",
   shape: "rounded",
-  colors: paletteColors("signature", "light"),
+  colors: paletteColors("brand", "light"),
+  colorsLight: paletteColors("brand", "light"),
+  colorsDark: paletteColors("brand", "dark"),
 };
 
 export interface StoreSettings {

@@ -21,6 +21,10 @@ export interface Theme {
   /** Default rounded corners, or the square preset. */
   shape: "rounded" | "square";
   colors: ThemeColors;
+  /** Saved colour edits for the light mode, so toggling back keeps them. */
+  colorsLight?: ThemeColors;
+  /** Saved colour edits for the dark mode, so toggling back keeps them. */
+  colorsDark?: ThemeColors;
 }
 
 export interface StoreSettings {

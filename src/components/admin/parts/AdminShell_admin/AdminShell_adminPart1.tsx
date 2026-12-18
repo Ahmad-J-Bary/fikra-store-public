@@ -36,12 +36,43 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 
 export function AdminShell_adminPart1(props: Record<string, any>) {
   const { app, navigate, setMobileNav, t } = props;
+  const isBrand = app.theme.palette === "brand";
+  const darkMode = app.theme.mode === "dark";
+  const headerClass = isBrand
+    ? darkMode
+      ? "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-[#F7F7F3] backdrop-blur-xl text-[#1E1E1C] px-3 sm:px-5"
+      : "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-[#1E1E1C] backdrop-blur-xl text-white px-3 sm:px-5"
+    : "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5";
+  const headerStyle = isBrand
+    ? darkMode
+      ? ({
+          "--muted-foreground": "rgba(30,30,28,0.65)",
+          "--foreground": "#1E1E1C",
+          "--border": "rgba(0,0,0,0.12)",
+          "--muted": "rgba(0,0,0,0.06)",
+          "--surface": "rgba(255,255,255,0.9)",
+          "--surface-muted": "rgba(0,0,0,0.05)",
+          "--input": "rgba(0,0,0,0.08)",
+          "--card": "rgba(255,255,255,0.9)",
+        } as React.CSSProperties)
+      : ({
+          "--muted-foreground": "rgba(255,255,255,0.72)",
+          "--foreground": "#FFFFFF",
+          "--border": "rgba(255,255,255,0.12)",
+          "--muted": "rgba(255,255,255,0.10)",
+          "--surface": "rgba(255,255,255,0.08)",
+          "--surface-muted": "rgba(255,255,255,0.12)",
+          "--input": "rgba(255,255,255,0.15)",
+          "--card": "rgba(255,255,255,0.08)",
+        } as React.CSSProperties)
+    : undefined;
   return (
     <>
 {/* The header spans the full viewport width; the sidebar starts below it. */}
         <header
           data-chrome
-          className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5"
+          className={headerClass}
+          style={headerStyle}
         >
           <button
             type="button"
@@ -57,7 +88,7 @@ export function AdminShell_adminPart1(props: Record<string, any>) {
             aria-label={t("admin.area")}
             className="flex min-w-0 items-center gap-2"
           >
-            <BrandMark className="size-10 shrink-0" />
+            <BrandMark className="size-10 shrink-0" header palette={app.theme.palette} mode={app.theme.mode} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-black leading-tight">
                 {t("app.name")}

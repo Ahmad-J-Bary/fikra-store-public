@@ -21,7 +21,7 @@ import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
 import { Field } from "@/components/kit";
 import { SocialMark } from "@/components/store/SocialIcons";
-import { LOGO_SRC } from "@/components/store/Chrome";
+import { LOGO_SRC, LOGO_LIGHT_SRC, LOGO_DARK_SRC } from "@/components/store/Chrome";
 import { socialLabelKey, type SocialLink } from "@/lib/socials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,10 @@ import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/components/admin/s
 
 export function Settings_adminPart1(props: Record<string, any>) {
   const { clearImage, draft, logoUploading, patch, t, tab, uploadImage } = props;
+  const app = useApp();
+  const isBrand = app.theme.palette === "brand";
+  const darkMode = app.theme.mode === "dark";
+  const logoSrc = draft.logo ?? (isBrand ? (darkMode ? LOGO_DARK_SRC : LOGO_LIGHT_SRC) : LOGO_SRC);
   return (
     <>
 {tab === "profile" && (
@@ -70,11 +74,17 @@ export function Settings_adminPart1(props: Record<string, any>) {
                 <div className="grid gap-1.5">
                   <span className="text-sm font-bold">{t("settings.logo")}</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-logo-tile shadow-card ring-1 ring-black/10 dark:ring-white/20">
+                    <span
+                      className={cn(
+                        "grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl shadow-card",
+                        isBrand ? "" : "bg-logo-tile ring-1 ring-black/10 dark:ring-white/20",
+                      )}
+                    >
                       <img
-                        src={draft.logo ?? LOGO_SRC}
+                        src={logoSrc}
                         alt={t("settings.logo")}
                         className="size-[78%] object-contain"
+                        style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
                       />
                     </span>
                     <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted">

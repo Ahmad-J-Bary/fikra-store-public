@@ -31,9 +31,12 @@ export function StoreTheme({ children }: { children: ReactNode }) {
     const hadDark = root.classList.contains("dark");
     const previousMode = root.dataset["mode"];
     const previousPreset = root.dataset["preset"];
+    const previousTheme = root.dataset["theme"];
     for (const [key, value] of entries) root.style.setProperty(key, value);
     root.dataset["mode"] = mode;
     root.dataset["preset"] = preset;
+    if (theme.palette === "brand") root.dataset["theme"] = "fikra-brand";
+    else delete root.dataset["theme"];
     root.classList.toggle("dark", mode === "dark");
     root.style.backgroundColor = background;
     body.style.backgroundColor = background;
@@ -49,6 +52,8 @@ export function StoreTheme({ children }: { children: ReactNode }) {
       else root.dataset["mode"] = previousMode;
       if (previousPreset === undefined) delete root.dataset["preset"];
       else root.dataset["preset"] = previousPreset;
+    if (previousTheme === undefined) delete root.dataset["theme"];
+    else if (previousTheme) root.dataset["theme"] = previousTheme;
       root.style.backgroundColor = previousRoot;
       body.style.backgroundColor = previousBody;
       body.style.color = previousColor;
@@ -59,6 +64,7 @@ export function StoreTheme({ children }: { children: ReactNode }) {
     <div
       data-store-theme
       data-palette={theme.palette}
+      data-theme={theme.palette === "brand" ? "fikra-brand" : undefined}
       data-mode={theme.mode}
       data-preset={preset}
       style={style}

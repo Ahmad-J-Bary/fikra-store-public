@@ -32,12 +32,48 @@ import { CouponBox } from "./CouponBox";
 /** The store logo. One file in `public/` so the header, the admin pages and the
  * invoice all show the same brand. */
 export const LOGO_SRC = "/logo.png";
+export const LOGO_LIGHT_SRC = "/logo-light.png";
+export const LOGO_DARK_SRC = "/logo-dark.png";
 
 /** Dark tile behind the logo, so the lime bag reads the same on light and dark
  * pages. `--ink` is the store's near-black green and never follows the palette. */
 export const LOGO_TILE = "bg-logo-tile shadow-card ring-1 ring-black/10 dark:ring-white/20";
 
-export function BrandMark({ className = "size-9" }: { className?: string }) {
+export function BrandMark({
+  className = "size-9",
+  header = false,
+  onLight = false,
+  palette,
+  mode,
+}: {
+  className?: string;
+  header?: boolean;
+  onLight?: boolean;
+  palette?: string;
+  mode?: string;
+}) {
+  const app = useApp();
+  const resolvedPalette = palette ?? app.theme.palette;
+  const resolvedMode = mode ?? app.theme.mode;
+  const isBrand = resolvedPalette === "brand";
+  const darkMode = resolvedMode === "dark";
+  let src = LOGO_SRC;
+  if (isBrand) {
+    if (header) src = darkMode ? LOGO_LIGHT_SRC : LOGO_DARK_SRC;
+    else if (onLight) src = LOGO_LIGHT_SRC;
+    else src = darkMode ? LOGO_DARK_SRC : LOGO_LIGHT_SRC;
+  }
+  if (isBrand) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        className={cn("shrink-0 object-contain", className)}
+        style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
+      />
+    );
+  }
   return (
     <span
       className={cn(
@@ -46,32 +82,66 @@ export function BrandMark({ className = "size-9" }: { className?: string }) {
         className,
       )}
     >
-      <img src={LOGO_SRC} alt="" aria-hidden className="size-[78%] object-contain" />
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        className="size-[78%] object-contain"
+        style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
+      />
     </span>
   );
 }
 
-export function Logo({ compact }: { compact?: boolean }) {
+export function Logo({ compact, header }: { compact?: boolean; header?: boolean }) {
   const app = useApp();
   const lang = app.lang;
+  const isBrand = app.theme.palette === "brand";
+  const darkMode = app.theme.mode === "dark";
+  // Header sits on an inverted surface for the brand theme, so its logo flips.
+  const brandSrc = isBrand
+    ? header
+      ? darkMode
+        ? LOGO_LIGHT_SRC
+        : LOGO_DARK_SRC
+      : LOGO_DARK_SRC
+    : LOGO_SRC;
+  const src = app.settings.logo || brandSrc;
   return (
     <Link
       to="/"
       className="flex items-center gap-2.5 rounded-xl"
       aria-label={app.settings.storeName}
     >
-      <span
-        className={cn(
-          "grid size-11 shrink-0 place-items-center overflow-hidden rounded-[30%]",
-          LOGO_TILE,
-        )}
-      >
+      {isBrand ? (
         <img
-          src={app.settings.logo || LOGO_SRC}
+          src={src}
           alt={app.settings.storeName}
-          className="size-[78%] object-contain"
+          className="size-11 shrink-0 object-contain"
+          style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
         />
-      </span>
+      ) : header ? (
+        <img
+          src={src}
+          alt={app.settings.storeName}
+          className="size-11 shrink-0 object-contain"
+          style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
+        />
+      ) : (
+        <span
+          className={cn(
+            "grid size-11 shrink-0 place-items-center overflow-hidden rounded-[30%]",
+            LOGO_TILE,
+          )}
+        >
+          <img
+            src={src}
+            alt={app.settings.storeName}
+            className="size-[78%] object-contain"
+            style={{ aspectRatio: "1 / 1", objectFit: "contain", maxHeight: "100%" }}
+          />
+        </span>
+      )}
       {!compact && (
         <span className="min-w-0 leading-tight">
           <span className="block max-w-24 truncate text-base font-black tracking-tight sm:max-w-32 lg:max-w-none">
@@ -260,12 +330,42 @@ function HeaderActions({
 function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) {
   const app = useApp();
   const { t } = app;
+  const isBrand = app.theme.palette === "brand";
+  const darkMode = app.theme.mode === "dark";
+  const headerClass = isBrand
+    ? darkMode
+      ? "sticky top-0 z-40 border-b bg-[#F7F7F3] backdrop-blur-xl text-[#1E1E1C]"
+      : "sticky top-0 z-40 border-b bg-[#1E1E1C] backdrop-blur-xl text-white"
+    : "sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl";
+  const headerStyle = isBrand
+    ? darkMode
+      ? ({
+          "--muted-foreground": "rgba(30,30,28,0.65)",
+          "--foreground": "#1E1E1C",
+          "--border": "rgba(0,0,0,0.12)",
+          "--muted": "rgba(0,0,0,0.06)",
+          "--surface": "rgba(255,255,255,0.9)",
+          "--surface-muted": "rgba(0,0,0,0.05)",
+          "--input": "rgba(0,0,0,0.08)",
+          "--card": "rgba(255,255,255,0.9)",
+        } as React.CSSProperties)
+      : ({
+          "--muted-foreground": "rgba(255,255,255,0.72)",
+          "--foreground": "#FFFFFF",
+          "--border": "rgba(255,255,255,0.12)",
+          "--muted": "rgba(255,255,255,0.10)",
+          "--surface": "rgba(255,255,255,0.08)",
+          "--surface-muted": "rgba(255,255,255,0.12)",
+          "--input": "rgba(255,255,255,0.15)",
+          "--card": "rgba(255,255,255,0.08)",
+        } as React.CSSProperties)
+    : undefined;
   const [searchOpen, setSearchOpen] = useState(false);
   const active = useActiveNav();
   const tabClass = (isActive: boolean) => cn(navBase, isActive ? navActive : navIdle);
 
   return (
-    <header data-chrome className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl">
+    <header data-chrome className={headerClass} style={headerStyle}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-18.5 lg:gap-3">
         <button
           type="button"
@@ -275,7 +375,7 @@ function Header({ onCart, onMenu }: { onCart: () => void; onMenu: () => void }) 
         >
           <Menu className="size-5" aria-hidden />
         </button>
-        <Logo />
+        <Logo header />
         <nav
           aria-label={t("store.menu")}
           className="hidden min-w-0 items-center gap-1 md:flex lg:gap-1.5"

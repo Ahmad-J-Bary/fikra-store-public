@@ -12,12 +12,14 @@ import type { Mode, Palette as PaletteName } from "@/lib/palettes";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProductCard } from "@/components/store/ProductCard";
 import { BrandMark } from "@/components/store/Chrome";
+import { cn } from "@/lib/utils";
 
 export const colorKeys = ["primary", "secondary", "accent", "background", "text"] as const;
 export const paletteKeys: Record<PaletteName, string> = {
   signature: "appearance.paletteSignature",
   warm: "appearance.paletteWarm",
   forest: "appearance.paletteForest",
+  brand: "appearance.paletteBrand",
 };
 
 export function Group({
@@ -70,8 +72,17 @@ export function DraftPreview({
       aria-label={t("appearance.preview")}
     >
       <div style={{ maxWidth: width }} className="mx-auto">
-        <div className="flex items-center gap-2 border-b bg-surface px-3 py-2">
-          <BrandMark className="size-8" />
+        <div
+          className={cn(
+            "flex items-center gap-2 border-b px-3 py-2",
+            theme.palette === "brand"
+                              ? theme.mode === "dark"
+                ? "bg-[#F7F7F3] text-[#1E1E1C]"
+                : "bg-[#1E1E1C] text-white"
+              : "bg-surface",
+          )}
+        >
+          <BrandMark className="size-8" palette={theme.palette} mode={theme.mode} header={theme.palette === "brand"} />
           <span className="text-xs font-black">{t("app.name")}</span>
           <span className="ms-auto flex gap-1 overflow-hidden">
             {app.categories.slice(0, 4).map((category) => (

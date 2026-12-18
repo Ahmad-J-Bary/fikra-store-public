@@ -449,3 +449,25 @@
     margin: 14mm;
   }
 }
+
+/* ---------- Fikra Yellow-Charcoal brand theme (isolated) ---------- */
+[data-theme="fikra-brand"] {
+  --font-store: "Cairo", "Tajawal", "Almarai", "IBM Plex Sans Arabic", sans-serif;
+  --font-display-store: "Montserrat", "Poppins", "Cairo", "Tajawal", sans-serif;
+}
+
+[data-theme="fikra-brand"] img[src*="logo-"] {
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  max-height: 100%;
+}
+
+/* Keep the light bag readable on the charcoal dark surface. */
+[data-theme="fikra-brand"][data-mode="dark"] img[src*="logo-dark"] {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+/* Keep the yellow details from washing out on the light surface. */
+[data-theme="fikra-brand"][data-mode="light"] img[src*="logo-light"] {
+  filter: contrast(1.05) saturate(1.05);
+}

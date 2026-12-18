@@ -48,6 +48,7 @@ export const adminSettings = {
   "appearance.paletteSignature": "ليموني",
   "appearance.paletteWarm": "حمضيات دافئة",
   "appearance.paletteForest": "زيتوني",
+  "appearance.paletteBrand": "فكرة",
   "appearance.modeLight": "نهاري",
   "appearance.modeDark": "ليلي",
   "appearance.title": "مظهر المتجر",
