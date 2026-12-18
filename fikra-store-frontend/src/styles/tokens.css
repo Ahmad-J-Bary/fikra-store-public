@@ -1,0 +1,57 @@
+/*
+ * Design tokens for متجر فكرة. Colors live in styles.css (:root) and are
+ * overridden at runtime by the Appearance studio. No raw colors in pages.
+ */
+:root {
+  /* Spacing scale, step 4px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+  --space-13: 52px;
+  --space-14: 56px;
+  --space-15: 60px;
+  --space-16: 64px;
+
+  /* Type scale */
+  --text-title: 28px;
+  --text-title-line: 32px;
+  --text-section: 20px;
+  --text-section-line: 28px;
+  --text-body: 15px;
+  --text-body-line: 24px;
+  --text-small: 13px;
+  --text-small-line: 20px;
+
+  /* Two shadows only: card and pop */
+  --shadow-card: var(--shadow-1);
+  --shadow-pop: var(--shadow-2);
+}
+
+/* Square corners preset: every corner goes to 0. */
+[data-preset="square"] {
+  --radius: 0;
+}
+
+[data-preset="square"] *,
+[data-preset="square"] *::before,
+[data-preset="square"] *::after {
+  border-radius: 0 !important;
+}
+
+/* Dark and default presets make the browser color scheme explicit. */
+[data-preset="default"] {
+  color-scheme: light;
+}
+
+[data-preset="dark"] {
+  color-scheme: dark;
+}
