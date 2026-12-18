@@ -1,0 +1,187 @@
+//! Read products for the storefront and write them for the admin.
+
+use super::dto::{valid_hex_color, ProductDto, ProductQuery, SaveProductRequest};
+use crate::adapters::http::auth::{current_admin, optional_user};
+use crate::application::catalog as catalog_use_cases;
+use crate::errors::AppError;
+use crate::infrastructure::db::catalog::ProductInput;
+use crate::state::AppState;
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
+use axum::Json;
+use uuid::Uuid;
+
+pub(super) async fn list_products(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<ProductQuery>,
+) -> Result<Json<Vec<ProductDto>>, AppError> {
+    let pool = state.db()?;
+    let user = optional_user(&state, &headers).await?;
+    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    // The admin panel needs the draft rows; the storefront sees active rows only.
+    let all_rows = query.include_drafts.unwrap_or(false) || user.as_ref().is_some_and(|u| u.role == "admin");
+    let rows = catalog_use_cases::list_products(
+        pool,
+        all_rows,
+        query.category.as_deref(),
+        query.search.as_deref(),
+        query.featured,
+        tier.as_deref(),
+    )
+    .await?;
+    Ok(Json(rows.into_iter().map(ProductDto::from).collect()))
+}
+
+pub(super) async fn get_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id_or_slug): Path<String>,
+    Query(query): Query<ProductQuery>,
+) -> Result<Json<ProductDto>, AppError> {
+    let pool = state.db()?;
+    let user = optional_user(&state, &headers).await?;
+    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref())
+        .await?
+        .ok_or_else(|| AppError::not_found("Product not found"))?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
+    if body.name_ar.trim().is_empty() || body.name_en.trim().is_empty() {
+        return Err(AppError::validation_error("Product name is required"));
+    }
+    if body.category.trim().is_empty() {
+        return Err(AppError::validation_error("Category is required"));
+    }
+    if body.price_usd <= 0.0 {
+        return Err(AppError::validation_error("Price must be greater than zero"));
+    }
+    if let Some(value) = body.wholesale_price_usd
+        && value < 0.0
+    {
+        return Err(AppError::validation_error("Wholesale price must not be negative"));
+    }
+    if let Some(value) = body.half_wholesale_price_usd
+        && value < 0.0
+    {
+        return Err(AppError::validation_error("Half-wholesale price must not be negative"));
+    }
+    if let (Some(whole), Some(half)) = (body.wholesale_price_usd, body.half_wholesale_price_usd)
+        && whole > half
+    {
+        return Err(AppError::validation_error(
+            "Wholesale price must not be higher than the half-wholesale price",
+        ));
+    }
+    if let Some(discount) = &body.discount {
+        if discount.kind != "percent" && discount.kind != "amount" {
+            return Err(AppError::validation_error("Discount type must be percent or amount"));
+        }
+        if discount.value < 0.0 {
+            return Err(AppError::validation_error("Discount must not be negative"));
+        }
+    }
+    for image in &body.images {
+        if !crate::domain::settings::valid_media_url(image) {
+            return Err(AppError::validation_error("Image URLs must come from the media library"));
+        }
+    }
+    for color in &body.colors {
+        if color.name.trim().is_empty() {
+            return Err(AppError::validation_error("Color name is required"));
+        }
+        if let Some(hex) = &color.hex
+            && !hex.trim().is_empty()
+            && !valid_hex_color(hex.trim())
+        {
+            return Err(AppError::validation_error(
+                "Color code must be a hex value like #FF0000",
+            ));
+        }
+        if let Some(image) = &color.image
+            && !image.trim().is_empty()
+            && !crate::domain::settings::valid_media_url(image)
+        {
+            return Err(AppError::validation_error(
+                "Color image URLs must come from the media library",
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn create_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<SaveProductRequest>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    check_product(&body)?;
+    let pool = state.db()?;
+    let row = catalog_use_cases::create_product(pool, product_input(&body)).await?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+pub(super) async fn update_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<SaveProductRequest>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    check_product(&body)?;
+    let pool = state.db()?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
+    let row = catalog_use_cases::update_product(pool, id, product_input(&body))
+        .await?
+        .ok_or_else(|| AppError::not_found("Product not found"))?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+pub(super) async fn delete_product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<ProductDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
+    let row = catalog_use_cases::delete_product(pool, id)
+        .await?
+        .ok_or_else(|| AppError::not_found("Product not found"))?;
+    Ok(Json(ProductDto::from(row)))
+}
+
+fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
+    let colors = serde_json::to_string(&body.colors).unwrap_or_else(|_| "[]".to_string());
+    ProductInput {
+        name_ar: &body.name_ar,
+        name_en: &body.name_en,
+        description_ar: &body.description_ar,
+        description_en: &body.description_en,
+        details_ar: &body.details_ar,
+        details_en: &body.details_en,
+        category: &body.category,
+        price_usd: body.price_usd,
+        discount: body.discount.as_ref().map(|d| (d.kind.as_str(), d.value)),
+        availability: body.availability.as_deref(),
+        status: body.status.as_deref(),
+        featured: body.featured,
+        is_new: body.is_new,
+        hues: &body.hues,
+        images: &body.images,
+        colors,
+        video_url: body.video_url.as_deref(),
+        stock: body.stock,
+        wholesale_price_usd: body.wholesale_price_usd,
+        half_wholesale_price_usd: body.half_wholesale_price_usd,
+        visible_to_retail: body.visible_to_retail.unwrap_or(true),
+        visible_to_half: body.visible_to_half.unwrap_or(true),
+        visible_to_wholesale: body.visible_to_wholesale.unwrap_or(true),
+        sku: body.sku.as_deref(),
+        barcode: body.barcode.as_deref(),
+    }
+}
+
