@@ -1,7 +1,6 @@
 import type { PriceTier } from "@/shared/lib/mock";
 import { authApi } from "@/modules/auth/api";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
-import { paletteColors, type Mode } from "@/shared/lib/palettes";
 import { uid } from "./persistence";
 import type { AppContextValue } from "./app-context";
 import type { PersistedState } from "./model";
@@ -24,6 +23,8 @@ export function useStorefrontActions({
   | "setTheme"
   | "setThemeColors"
   | "toggleMode"
+  | "toggleCustomerMode"
+  | "toggleAdminMode"
   | "resetTheme"
   | "saveSettings"
   | "signInCustomer"
@@ -49,39 +50,35 @@ export function useStorefrontActions({
     setStoreStatus: (storeStatus) => patch({ storeStatus }),
     setTwoStep: (twoStep) => patch({ twoStep }),
     setTheme: (themePatch) =>
-      setState((prev) => ({ ...prev, theme: { ...prev.theme, ...themePatch } })),
+      setState((prev) => {
+        const theme = { ...prev.theme, ...themePatch };
+        if (theme.mode === "light") theme.colorsLight = theme.colors;
+        else theme.colorsDark = theme.colors;
+        return { ...prev, theme };
+      }),
     setThemeColors: (colorsPatch) =>
       setState((prev) => ({
         ...prev,
         theme: { ...prev.theme, colors: { ...prev.theme.colors, ...colorsPatch } },
       })),
+    toggleCustomerMode: () =>
+      setState((prev) => ({
+        ...prev,
+        customerMode: prev.customerMode === "dark" ? "light" : "dark",
+      })),
+    toggleAdminMode: () =>
+      setState((prev) => ({
+        ...prev,
+        adminMode: prev.adminMode === "dark" ? "light" : "dark",
+      })),
     toggleMode: () =>
       setState((prev) => {
-        const oldMode: Mode = prev.theme.mode;
-        const mode: Mode = oldMode === "dark" ? "light" : "dark";
-        // Preserve the edited colours of the mode we are leaving.
-        const colorsLight =
-          oldMode === "light"
-            ? prev.theme.colors
-            : (prev.theme.colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"));
-        const colorsDark =
-          oldMode === "dark"
-            ? prev.theme.colors
-            : (prev.theme.colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
-        const colors =
-          mode === "light"
-            ? (colorsLight ?? paletteColors(prev.theme.palette ?? "signature", "light"))
-            : (colorsDark ?? paletteColors(prev.theme.palette ?? "signature", "dark"));
-        return {
-          ...prev,
-          theme: {
-            ...prev.theme,
-            mode,
-            colors,
-            colorsLight,
-            colorsDark,
-          },
-        };
+        const admin =
+          typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+        if (admin) {
+          return { ...prev, adminMode: prev.adminMode === "dark" ? "light" : "dark" };
+        }
+        return { ...prev, customerMode: prev.customerMode === "dark" ? "light" : "dark" };
       }),
     resetTheme: () => patch({ theme: DEFAULT_THEME }),
     saveSettings: (settingsPatch) =>

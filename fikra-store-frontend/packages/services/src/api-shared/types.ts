@@ -53,6 +53,7 @@ export interface ApiCategory {
 }
 
 export interface ApiOrder {
+  id?: string;
   no: string;
   customerId: string | null;
   customerName: string;
@@ -73,6 +74,8 @@ export interface ApiOrder {
   totalUsd: number;
   couponCode?: string | null;
   couponDiscountUsd?: number;
+  invoicePdfToken?: string | null;
+  invoicePdfReady?: boolean;
   marketerId?: string | null;
   marketerName?: string | null;
   commissionPct?: number;

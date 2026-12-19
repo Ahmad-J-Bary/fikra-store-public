@@ -9,8 +9,16 @@ import { translate } from "@/shared/lib/i18n";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { paletteColors } from "@/shared/lib/palettes";
 import { formatDate, formatMoney } from "@/shared/lib/format";
-import { STORAGE_KEY, loadPersisted, loadPlacedOrders } from "./persistence";
-import type { DeviceWidth, MediaQuota, PersistedState, StoreSettings, Theme } from "./model";
+import {
+  ADMIN_MODE_KEY,
+  CUSTOMER_MODE_KEY,
+  STORAGE_KEY,
+  loadPersisted,
+  loadPlacedOrders,
+  readStoredMode,
+  writeStoredMode,
+} from "./persistence";
+import type { DeviceWidth, MediaQuota, Mode, PersistedState, StoreSettings, Theme } from "./model";
 import { initialState } from "./model";
 import { phoneDigits } from "@/shared/lib/phone";
 import type { Banner } from "@/shared/lib/mock";
@@ -142,9 +150,20 @@ export function useBaseStore() {
                 : paletteColors(storedTheme.palette, "dark")),
           }
         : DEFAULT_THEME;
+    const legacyMode: Mode = theme.mode === "dark" ? "dark" : "light";
+    const customerMode =
+      readStoredMode(CUSTOMER_MODE_KEY) ??
+      (stored.customerMode === "dark" || stored.customerMode === "light"
+        ? stored.customerMode
+        : legacyMode);
+    const adminMode =
+      readStoredMode(ADMIN_MODE_KEY) ??
+      (stored.adminMode === "dark" || stored.adminMode === "light" ? stored.adminMode : legacyMode);
     setState((prev) => ({
       ...prev,
       ...stored,
+      customerMode,
+      adminMode,
       // Guests always see dollars. A signed-in customer keeps the last saved choice until the profile loads.
       currency:
         stored.role === "customer" && (stored.currency === "USD" || stored.currency === "SYP")
@@ -180,10 +199,36 @@ export function useBaseStore() {
     }
   }, [state, hydrated]);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    writeStoredMode(CUSTOMER_MODE_KEY, state.customerMode);
+  }, [hydrated, state.customerMode]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    writeStoredMode(ADMIN_MODE_KEY, state.adminMode);
+  }, [hydrated, state.adminMode]);
+
   // Keep this tab in sync when another tab changes the shared state (e.g. admin
   // editing theme colors in one tab reflects in the customer view in another).
+  // Light/dark choices stay on their own keys so one app cannot overwrite the other.
   useEffect(() => {
     const handler = (event: StorageEvent) => {
+      if (event.key === CUSTOMER_MODE_KEY || event.key === ADMIN_MODE_KEY) {
+        const mode =
+          event.newValue === "dark" || event.newValue === "light" ? event.newValue : null;
+        if (!mode) return;
+        setState((prev) =>
+          event.key === CUSTOMER_MODE_KEY
+            ? prev.customerMode === mode
+              ? prev
+              : { ...prev, customerMode: mode }
+            : prev.adminMode === mode
+              ? prev
+              : { ...prev, adminMode: mode },
+        );
+        return;
+      }
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       // Ignore writes that originated from this tab.
       if (event.newValue === lastPersistedRef.current) return;
@@ -201,6 +246,8 @@ export function useBaseStore() {
           orders: prev.orders,
           cart: prev.cart,
           theme: stored.theme ?? prev.theme,
+          customerMode: readStoredMode(CUSTOMER_MODE_KEY) ?? prev.customerMode,
+          adminMode: readStoredMode(ADMIN_MODE_KEY) ?? prev.adminMode,
           settings: { ...prev.settings, ...(stored.settings ?? {}) },
           categories: stored.categories ?? prev.categories,
           banners: prev.banners,
@@ -363,7 +410,7 @@ export function useBaseStore() {
         link.href = href;
       }
     }
-  }, [state.settings.logo, state.theme.palette, state.theme.mode]);
+  }, [state.settings.logo, state.theme.palette]);
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => translate(key, vars),

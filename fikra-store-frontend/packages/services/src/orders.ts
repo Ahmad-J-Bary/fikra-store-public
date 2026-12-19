@@ -5,8 +5,21 @@ import { request } from "@fikra/lib";
 
 export const ordersApi = {
   myOrders: async (): Promise<Order[]> => (await request<ApiOrder[]>("/orders")).map(toOrder),
+  myOrder: async (no: string): Promise<Order> =>
+    toOrder(await request<ApiOrder>(`/orders/${encodeURIComponent(no)}`)),
+  publicInvoice: async (id: string): Promise<Order> =>
+    toOrder(await request<ApiOrder>(`/invoices/${encodeURIComponent(id)}`)),
   adminOrders: async (): Promise<Order[]> =>
     (await request<ApiOrder[]>("/admin/orders")).map(toOrder),
+
+  /** Stores the invoice PDF and returns the order with its public file token. */
+  uploadInvoicePdf: async (no: string, pdfBase64: string): Promise<Order> =>
+    toOrder(
+      await request<ApiOrder>(`/orders/${encodeURIComponent(no)}/invoice-pdf`, {
+        method: "POST",
+        body: JSON.stringify({ pdf_base64: pdfBase64 }),
+      }),
+    ),
 
   /** Sends the order PDF file to the store owner on WhatsApp. */
   sendOrderWhatsAppPdf: (

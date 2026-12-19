@@ -26,3 +26,10 @@ pub async fn get_customer_order(
     }
     Ok(order)
 }
+
+/// Anyone who has the order id can open the invoice. The id is a UUID, so it is not guessable.
+pub async fn get_public_invoice(state: &AppState, id: Uuid) -> Result<OrderDto, AppError> {
+    db::orders::load_order_by_id(state.db()?, id)
+        .await?
+        .ok_or_else(|| AppError::not_found("Invoice not found"))
+}

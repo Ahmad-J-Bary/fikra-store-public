@@ -13,10 +13,8 @@ use crate::state::AppState;
 use rust_decimal::Decimal;
 use uuid::Uuid;
 
-use super::message::owner_order_message;
 use super::types::{CreateOrderRequest, to_f64};
 use super::visibility::{category_visible, visible_for_tier};
-use super::whatsapp::owner_number;
 
 /// Create an order. The server computes every price and total from the database.
 pub async fn create_order(
@@ -166,6 +164,7 @@ pub async fn create_order(
     let sequence = db::orders::next_order_sequence(&mut tx).await?;
     let order_no = order_rules::order_number(sequence);
     let order_id = Uuid::new_v4();
+    let invoice_pdf_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let commission_status = if marketer_id.is_some() {
         "pending"
     } else {
@@ -190,6 +189,7 @@ pub async fn create_order(
             commission_pct: to_f64(commission_pct),
             commission_usd: to_f64(commission_usd),
             commission_status,
+            invoice_pdf_token: &invoice_pdf_token,
         },
     )
     .await?;
@@ -221,29 +221,6 @@ pub async fn create_order(
     .await?;
 
     tx.commit().await?;
-
-    // Tell the store owner about the new order over WhatsApp. Sending runs after
-    // the order is saved, so a WhatsApp problem never blocks the customer.
-    let text = owner_order_message(
-        &order_no,
-        &body,
-        &lines,
-        coupon_code.as_deref(),
-        coupon_discount,
-        total,
-    );
-    if state.whatsapp.is_configured()
-        && let Ok(Some(to)) = owner_number(state, pool).await
-    {
-        let sender = state.whatsapp.clone();
-        let notify_no = order_no.clone();
-        tokio::spawn(async move {
-            match sender.send_text(&to, &text).await {
-                Ok(()) => tracing::info!("WhatsApp order message sent for {notify_no}"),
-                Err(err) => tracing::warn!("WhatsApp order message failed for {notify_no}: {err}"),
-            }
-        });
-    }
 
     db::orders::load_order(pool, &order_no)
         .await?

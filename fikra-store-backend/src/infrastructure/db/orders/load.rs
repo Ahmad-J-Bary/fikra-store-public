@@ -28,6 +28,8 @@ struct OrderRow {
     commission_usd: f64,
     commission_status: String,
     created_at: DateTime<Utc>,
+    invoice_pdf_token: Option<String>,
+    invoice_pdf_ready: bool,
 }
 
 #[derive(FromRow)]
@@ -43,7 +45,8 @@ pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderD
     let rows = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
-                o.commission_pct, o.commission_usd, o.commission_status
+                o.commission_pct, o.commission_usd, o.commission_status,
+                o.invoice_pdf_token, o.invoice_pdf_ready
          FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
          WHERE ($1::uuid IS NULL OR o.user_id = $1)
          ORDER BY o.created_at DESC",
@@ -74,6 +77,7 @@ pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderD
             })
             .collect();
         orders.push(OrderDto {
+            id: row.id.to_string(),
             no: row.order_no,
             customer_id: row.user_id.map(|id| id.to_string()),
             customer_name: row.customer_name,
@@ -95,6 +99,8 @@ pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderD
             commission_usd: row.commission_usd,
             commission_status: row.commission_status,
             created_at: row.created_at.to_rfc3339(),
+            invoice_pdf_token: row.invoice_pdf_token,
+            invoice_pdf_ready: row.invoice_pdf_ready,
         });
     }
     Ok(orders)
@@ -104,11 +110,36 @@ pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sql
     let row = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
-                o.commission_pct, o.commission_usd, o.commission_status
+                o.commission_pct, o.commission_usd, o.commission_status,
+                o.invoice_pdf_token, o.invoice_pdf_ready
          FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
          WHERE o.order_no = $1",
     )
     .bind(no)
+    .fetch_optional(pool)
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let items = sqlx::query_as::<_, ItemRow>(
+        "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+    )
+    .bind(row.id)
+    .fetch_all(pool)
+    .await?;
+    Ok(Some(order_from_row(row, items)))
+}
+
+pub async fn load_order_by_id(pool: &DbPool, id: Uuid) -> Result<Option<OrderDto>, sqlx::Error> {
+    let row = sqlx::query_as::<_, OrderRow>(
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.commission_pct, o.commission_usd, o.commission_status,
+                o.invoice_pdf_token, o.invoice_pdf_ready
+         FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
+         WHERE o.id = $1",
+    )
+    .bind(id)
     .fetch_optional(pool)
     .await?;
     let Some(row) = row else {
@@ -138,6 +169,7 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         })
         .collect();
     OrderDto {
+        id: row.id.to_string(),
         no: row.order_no,
         customer_id: row.user_id.map(|id| id.to_string()),
         customer_name: row.customer_name,
@@ -159,5 +191,7 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         commission_usd: row.commission_usd,
         commission_status: row.commission_status,
         created_at: row.created_at.to_rfc3339(),
+        invoice_pdf_token: row.invoice_pdf_token,
+        invoice_pdf_ready: row.invoice_pdf_ready,
     }
 }

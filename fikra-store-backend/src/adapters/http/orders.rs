@@ -9,6 +9,7 @@ use crate::errors::AppError;
 use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 use axum::extract::{DefaultBodyLimit, Path, State};
+use uuid::Uuid;
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -19,8 +20,21 @@ pub fn router() -> Router<AppState> {
         .route("/:no", get(get_my_order))
         .route("/:no/cancel", post(cancel_order))
         .route("/:no/whatsapp", post(send_whatsapp_pdf))
+        .route("/:no/invoice-pdf", post(store_invoice_pdf))
         // The order PDF travels as base64 inside the JSON body.
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+}
+
+pub fn invoice_router() -> Router<AppState> {
+    Router::new().route("/:id", get(get_public_invoice))
+}
+
+async fn get_public_invoice(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<OrderDto>, AppError> {
+    let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Invoice not found"))?;
+    Ok(Json(order_use_cases::get_public_invoice(&state, id).await?))
 }
 
 pub fn admin_router() -> Router<AppState> {
@@ -88,6 +102,17 @@ async fn update_status(
     let order =
         order_use_cases::update_order_status(&state, &admin.email, &no, &body.status).await?;
     Ok(Json(order))
+}
+
+async fn store_invoice_pdf(
+    State(state): State<AppState>,
+    CustomerSession(user): CustomerSession,
+    Path(no): Path<String>,
+    Json(body): Json<WhatsAppPdfRequest>,
+) -> Result<Json<OrderDto>, AppError> {
+    Ok(Json(
+        order_use_cases::store_invoice_pdf(&state, &user, &no, &body.pdf_base64).await?,
+    ))
 }
 
 async fn send_whatsapp_pdf(

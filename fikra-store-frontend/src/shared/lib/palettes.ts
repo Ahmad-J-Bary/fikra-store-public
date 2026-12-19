@@ -20,6 +20,23 @@ export function paletteTokens(palette: Palette, mode: Mode): PaletteTokens {
   return entry[mode] ?? entry.light;
 }
 
+/** Resolve a stored theme onto one light/dark mode without changing the other mode's colours. */
+export function themeForMode<
+  T extends {
+    palette?: Palette;
+    colors: ThemeColors;
+    colorsLight?: ThemeColors;
+    colorsDark?: ThemeColors;
+  },
+>(theme: T, mode: Mode): T & { mode: Mode; colors: ThemeColors } {
+  const palette = theme.palette ?? "signature";
+  const colors =
+    mode === "light"
+      ? (theme.colorsLight ?? paletteColors(palette, "light"))
+      : (theme.colorsDark ?? paletteColors(palette, "dark"));
+  return { ...theme, mode, colors };
+}
+
 /** Seed the editable colour values from a palette + mode. */
 export function paletteColors(palette: Palette, mode: Mode): ThemeColors {
   const tokens = paletteTokens(palette, mode);

@@ -155,6 +155,18 @@ export const store = {
   "cart.view": "عرض السلة",
   "cart.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر عبر واتساب.",
   "cart.summaryTitle": "طلبك",
+  "cart.personalTitle": "معلوماتك الشخصية",
+  "cart.yourName": "اسمك",
+  "cart.yourPhone": "رقمك",
+  "cart.yourAddress": "عنوانك بالتفصيل",
+  "cart.namePlaceholder": "اكتب",
+  "cart.phonePlaceholder": "9639XXXXXXXX",
+  "cart.addressPlaceholder": "اكتب",
+  "cart.downloadInvoice": "عرض الفاتورة",
+  "cart.hideInvoice": "إخفاء الفاتورة",
+  "cart.whatsappOrder": "إتمام الطلب عبر واتس أب",
+  "cart.invoicePreview": "معاينة الفاتورة",
+  "cart.closeInvoice": "إغلاق",
 
   // ---------- checkout ----------
   "content.aboutTitle": "عن متجر فكرة",

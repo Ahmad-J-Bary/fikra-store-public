@@ -1,0 +1,323 @@
+import { ArrowLeft, FileText, Loader2, MessageCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
+import { useApp } from "@/shared/lib/app-state";
+import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
+import { cn } from "@/shared/lib/utils";
+import { Field, Money } from "@/shared/kit";
+import { CouponBox } from "@/modules/storefront/components/CouponBox";
+import { FittedPurchaseInvoice } from "@/modules/invoice/FittedPurchaseInvoice";
+import { downloadInvoicePdf, storeInvoicePdf } from "@/modules/invoice/invoice-pdf";
+import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase-invoice-model";
+import { persistPlacedOrder } from "@/app/contexts/persistence";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import {
+  loadCartContact,
+  saveCartContact,
+  clearCartContact,
+  type CartContact,
+} from "@/shared/lib/cart-contact";
+import { draftOrderFromCart } from "@/shared/lib/draft-order";
+import { buildOrderWhatsAppMessage } from "@/shared/lib/order-whatsapp-message";
+import { waLink } from "@/shared/lib/format";
+import { STORE } from "@/shared/lib/store-config";
+
+type Errors = Partial<Record<"name" | "phone" | "city" | "address", string | undefined>>;
+
+export function CartOrderPanel({
+  onPlacingChange,
+}: {
+  onPlacingChange?: (placing: boolean) => void;
+}) {
+  const app = useApp();
+  const { t } = app;
+  const navigate = useNavigate();
+  const signedIn = app.role === "customer" && app.customer !== null;
+  const blocked = app.cartHasSoldOut || !app.canOrder;
+  const [contact, setContact] = useState<CartContact>(() => loadCartContact());
+  const [errors, setErrors] = useState<Errors>({});
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const customerName = app.customer?.name ?? "";
+  const customerPhone = app.customer?.phone ?? "";
+  const savedCity = app.addresses[0]?.city ?? "";
+  const savedAddress = app.addresses[0]?.address ?? "";
+
+  useEffect(() => {
+    if (!app.hydrated) return;
+    setContact((current) => {
+      const next = { ...current };
+      if (signedIn) {
+        if (!next.name.trim() && customerName) next.name = customerName;
+        if (!next.phone.trim() && customerPhone) next.phone = customerPhone;
+        if (savedCity || savedAddress) {
+          if (!next.city.trim() && savedCity) next.city = savedCity;
+          if (!next.address.trim() && savedAddress) next.address = savedAddress;
+        }
+      }
+      return next;
+    });
+  }, [app.hydrated, signedIn, customerName, customerPhone, savedCity, savedAddress]);
+
+  useEffect(() => {
+    saveCartContact(contact);
+  }, [contact]);
+
+  const [draftNo] = useState(() => String(Date.now()));
+  const draft = useMemo(
+    () => ({
+      ...draftOrderFromCart(app.cartDetails, contact, app.coupon, app.couponDiscountUsd),
+      no: draftNo,
+    }),
+    [app.cartDetails, contact, app.coupon, app.couponDiscountUsd, draftNo],
+  );
+
+  const patch = (partial: Partial<CartContact>) => {
+    setContact((current) => ({ ...current, ...partial }));
+  };
+
+  const validate = () => {
+    const next: Errors = {};
+    if (!contact.name.trim()) next.name = t("checkout.requiredField");
+    if (!/^\+?\d{8,15}$/.test(contact.phone.replace(/[\s-]/g, ""))) {
+      next.phone = t("checkout.phoneInvalid");
+    }
+    if (!contact.city.trim()) next.city = t("checkout.requiredField");
+    if (!contact.address.trim()) next.address = t("checkout.requiredField");
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const invoiceModel = (order: typeof draft) =>
+    purchaseInvoiceModel(
+      order,
+      app.products,
+      (usd) => app.money(usd, "USD"),
+      (iso) => app.date(iso),
+      app.settings.storeName,
+      invoiceLogoUrl(app.settings.logo),
+    );
+
+  const toggleInvoice = () => {
+    setInvoiceOpen((open) => !open);
+  };
+
+  const place = async () => {
+    if (blocked) return;
+    if (!validate()) {
+      toast.error(t("checkout.contactRequired"));
+      return;
+    }
+    if (!signedIn) {
+      toast.error(t("checkout.loginRequired"));
+      void navigate({ to: "/login", search: { redirect: "/cart" } });
+      return;
+    }
+    setPlacing(true);
+    onPlacingChange?.(true);
+    try {
+      const order = await app.placeOrder({
+        name: contact.name.trim(),
+        phone: contact.phone,
+        city: contact.city.trim(),
+        address: contact.address.trim(),
+        note: contact.note.trim(),
+        discountCode: app.coupon?.code,
+        expectedTotal: app.cartGrandTotalUsd,
+      });
+      clearCartContact();
+      let placed = order;
+      try {
+        placed = await storeInvoicePdf(order, invoiceModel(order));
+        persistPlacedOrder(placed);
+      } catch {
+        toast.error(t("common.error"));
+      }
+      const message = buildOrderWhatsAppMessage(placed, (usd) => app.money(usd, "USD"));
+      const url = waLink(message, app.settings.whatsapp || STORE.whatsapp);
+      const opened = window.open(url, "_blank");
+      if (!opened) window.location.href = url;
+      toast.success(t("confirm.title"));
+      void navigate({ to: "/order-confirmation/$orderNo", params: { orderNo: order.no } });
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
+        toast.error(t("checkout.itemUnavailable"));
+        return;
+      }
+      if (error instanceof ApiError && error.code === "unauthorized") {
+        toast.error(t("checkout.loginRequired"));
+        app.signOut();
+        void navigate({ to: "/login", search: { redirect: "/cart" } });
+        return;
+      }
+      if (error instanceof ApiError && error.code === "invalid_coupon") {
+        toast.error(t("coupon.invalid"));
+        app.removeCoupon();
+        return;
+      }
+      toast.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setPlacing(false);
+      onPlacingChange?.(false);
+    }
+  };
+
+  return (
+    <aside className="rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
+      <h2 className="text-lg font-extrabold">{t("cart.summaryTitle")}</h2>
+
+      <section className="mt-4 grid gap-3">
+        <h3 className="text-sm font-black">{t("cart.personalTitle")}</h3>
+        <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required>
+          <Input
+            id="cart-name"
+            value={contact.name}
+            onChange={(event) => patch({ name: event.target.value })}
+            className="h-11"
+            autoComplete="name"
+            placeholder={t("cart.namePlaceholder")}
+          />
+        </Field>
+        <Field label={t("cart.yourPhone")} htmlFor="cart-phone" error={errors.phone} required>
+          <Input
+            id="cart-phone"
+            value={contact.phone}
+            onChange={(event) => patch({ phone: event.target.value })}
+            inputMode="tel"
+            className="ltr-iso h-11"
+            autoComplete="tel"
+            placeholder={t("cart.phonePlaceholder")}
+          />
+        </Field>
+        <Field label={t("checkout.city")} htmlFor="cart-city" error={errors.city} required>
+          <Input
+            id="cart-city"
+            value={contact.city}
+            onChange={(event) => patch({ city: event.target.value })}
+            className="h-11"
+            autoComplete="address-level2"
+            placeholder={t("checkout.cityPlaceholder")}
+          />
+        </Field>
+        <Field label={t("cart.yourAddress")} htmlFor="cart-address" error={errors.address} required>
+          <Textarea
+            id="cart-address"
+            value={contact.address}
+            onChange={(event) => patch({ address: event.target.value })}
+            rows={2}
+            placeholder={t("cart.addressPlaceholder")}
+            autoComplete="street-address"
+          />
+        </Field>
+        <Field label={t("common.notes")} htmlFor="cart-note" hint={t("common.optional")}>
+          <Textarea
+            id="cart-note"
+            value={contact.note}
+            onChange={(event) => patch({ note: event.target.value })}
+            rows={2}
+            placeholder={t("cart.notePlaceholder")}
+          />
+        </Field>
+      </section>
+
+      <div className="mt-4 grid gap-2.5 border-t pt-3">
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{t("cart.subtotal")}</span>
+          <span className="font-bold">
+            <Money usd={app.cartTotalUsd} />
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{t("coupon.discountRow")}</span>
+          <span
+            className={cn("font-bold", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
+          >
+            {app.coupon && app.couponDiscountUsd > 0 ? (
+              <Money usd={app.couponDiscountUsd} minus />
+            ) : (
+              <Money usd={0} />
+            )}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t pt-2.5">
+          <span className="text-sm font-black">{t("common.total")}</span>
+          <span className="text-lg font-black">
+            <Money usd={app.cartGrandTotalUsd} />
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3">
+        <CouponBox />
+        {blocked && (
+          <p role="alert" className="rounded-xl bg-danger-soft p-2.5 text-xs font-bold text-danger">
+            {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full rounded-2xl text-sm font-bold"
+          aria-expanded={invoiceOpen}
+          aria-controls="cart-order-invoice"
+          onClick={toggleInvoice}
+        >
+          <FileText className="size-4" aria-hidden />
+          {invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
+        </Button>
+        {invoiceOpen ? (
+          <div id="cart-order-invoice" className="-mx-5 grid gap-2 sm:-mx-6">
+            <FittedPurchaseInvoice model={invoiceModel(draft)} />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full rounded-2xl text-sm font-bold"
+              disabled={pdfBusy}
+              onClick={() => {
+                setPdfBusy(true);
+                void downloadInvoicePdf(invoiceModel(draft))
+                  .catch(() => toast.error(t("common.error")))
+                  .finally(() => setPdfBusy(false));
+              }}
+            >
+              {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
+            </Button>
+          </div>
+        ) : null}
+        <Button
+          disabled={blocked || placing}
+          className="h-12 w-full rounded-2xl text-base font-extrabold"
+          onClick={() => void place()}
+        >
+          {placing ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              {t("checkout.placing")}
+            </>
+          ) : (
+            <>
+              <MessageCircle className="size-4" aria-hidden />
+              {t("cart.whatsappOrder")}
+            </>
+          )}
+          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+        </Button>
+        <Button
+          variant="outline"
+          className="h-11 w-full rounded-2xl text-sm font-bold"
+          onClick={() => void navigate({ to: "/shop" })}
+        >
+          {t("cart.continue")}
+        </Button>
+        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+          {t("cart.deliveryNote")}
+        </p>
+      </div>
+    </aside>
+  );
+}

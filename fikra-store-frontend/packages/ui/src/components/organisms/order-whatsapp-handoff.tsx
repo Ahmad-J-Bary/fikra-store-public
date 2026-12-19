@@ -11,6 +11,8 @@ export function OrderWhatsAppHandoff({
   whatsappHref,
   whatsappLabel,
   retryLabel,
+  invoiceUrl,
+  invoiceLinkLabel,
   onDownloadPdf,
   onRetry,
 }: {
@@ -24,6 +26,8 @@ export function OrderWhatsAppHandoff({
   whatsappHref: string;
   whatsappLabel: string;
   retryLabel: string;
+  invoiceUrl?: string;
+  invoiceLinkLabel?: string;
   onDownloadPdf: () => void;
   onRetry: () => void;
 }) {
@@ -60,6 +64,20 @@ export function OrderWhatsAppHandoff({
         )}
         <span>{statusLabel}</span>
       </div>
+
+      {invoiceUrl ? (
+        <p className="break-all rounded-2xl bg-surface-muted px-3 py-2 text-xs">
+          <span className="font-bold">{invoiceLinkLabel}: </span>
+          <a
+            href={invoiceUrl}
+            className="ltr-iso text-primary underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {invoiceUrl}
+          </a>
+        </p>
+      ) : null}
 
       <div className="grid gap-2 sm:grid-cols-3">
         <button

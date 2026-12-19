@@ -22,23 +22,22 @@ export const account = {
   "confirm.whatsappMessage": "مرحباً، طلبي رقم",
   "handoff.title": "تواصل مع الآدمن",
   "handoff.body":
-    "أرسلنا رسالة الطلب مع ملف PDF إلى صاحب المتجر على واتساب تلقائياً. وإذا تعذّر الإرسال التلقائي نفتح لك واتساب الآدمن وننزّل ملف PDF لإرفاقه مباشرة.",
+    "افتح واتساب وأرسل رسالة الطلب مع رابط الفاتورة. يمكنك أيضاً تحميل الفاتورة أو طباعتها من الرابط.",
   "handoff.contactTitle": "تواصل مع الآدمن",
   "handoff.contactBody":
-    "طلبك وصل، ورسالة الطلب مع ملف PDF تُرسل تلقائياً إلى صاحب المتجر. وإذا تعذّر الإرسال التلقائي نفتح لك واتساب الآدمن مباشرة.",
-  "handoff.sending": "جارٍ إرسال رسالة الطلب وملف PDF إلى صاحب المتجر عبر واتساب…",
-  "handoff.sent": "تم إرسال رسالة الطلب وملف PDF إلى صاحب المتجر عبر واتساب.",
-  "handoff.notConfigured":
-    "الإرسال التلقائي غير مفعّل على الخادم. فتحنا واتساب الآدمن ونزّلنا ملف PDF الطلب تلقائياً لإرفاقه.",
-  "handoff.failed":
-    "تعذر الإرسال التلقائي. فتحنا واتساب الآدمن ونزّلنا ملف PDF الطلب تلقائياً لإرفاقه.",
-  "handoff.downloadPdf": "تنزيل PDF الطلب",
+    "طلبك وصل. أرسل رسالة الطلب عبر واتساب، وفيها تفاصيل الفاتورة ورابط تحميلها.",
+  "handoff.sending": "رسالة الطلب جاهزة للإرسال عبر واتساب.",
+  "handoff.sent": "رسالة الطلب ورابط الفاتورة جاهزان في واتساب.",
+  "handoff.notConfigured": "افتح واتساب الآدمن وأرسل رسالة الطلب مع رابط الفاتورة.",
+  "handoff.failed": "افتح واتساب الآدمن وأرسل رسالة الطلب مع رابط الفاتورة.",
+  "handoff.downloadPdf": "تحميل الفاتورة",
   "handoff.openWhatsapp": "فتح واتساب الآدمن",
-  "handoff.retry": "إعادة المحاولة",
+  "handoff.retry": "إعادة فتح واتساب",
+  "handoff.invoiceLink": "رابط الفاتورة",
   "handoff.orderNotFound":
     "لم نجد تفاصيل هذا الطلب على هذا الجهاز. تواصل مع الآدمن عبر واتساب بخصوص الطلب",
-  "handoff.whatsappMessage":
-    "مرحباً، أؤكد طلبي رقم {no} باسم {name}، الإجمالي {total}. مرفق ملف PDF الخاص بالطلب.",
+  "handoff.whatsappMessage": "مرحباً، أؤكد طلبي رقم {no} باسم {name}، الإجمالي {total}.",
+  "handoff.whatsappInvoiceLink": "يمكنك تحميل الفاتورة من هنا: {url}",
 
   // ---------- account ----------
   "account.title": "حسابي",
@@ -75,8 +74,9 @@ export const account = {
   "invoice.lineTotal": "الإجمالي",
   "invoice.grandTotal": "إجمالي الفاتورة",
   "invoice.rateSnapshot": "سعر الصرف المستخدم",
-  "invoice.printSave": "طباعة / حفظ PDF",
+  "invoice.printSave": "حفظ PDF",
   "invoice.downloadPdf": "تنزيل PDF",
+  "invoice.openPdf": "فتح ملف الفاتورة",
   "invoice.buildingPdf": "جارٍ إنشاء الملف…",
   "invoice.locked": "الفاتورة صادرة ومقفلة",
   "invoice.notIssued": "لم تُصدر",

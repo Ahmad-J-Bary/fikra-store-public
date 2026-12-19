@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { AddressDialog } from "@/modules/storefront/account/address-dialog";
@@ -15,7 +15,7 @@ import { Input } from "@/shared/ui/input";
 
 type Tab = "profile" | "addresses" | "orders";
 
-export const Route = createFileRoute("/_store/account")({
+export const Route = createFileRoute("/_store/account/")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
     return tab === "addresses" || tab === "orders" || tab === "profile" ? { tab } : {};
@@ -109,22 +109,35 @@ function AccountPage() {
 
       <div className="mt-5 grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="md:sticky md:top-24 md:self-start">
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl border bg-card p-1.5 md:grid-cols-1">
+          <div
+            role="tablist"
+            aria-label={t("account.title")}
+            className="grid grid-cols-1 gap-2 md:grid-cols-1 md:gap-1.5 md:rounded-2xl md:border md:bg-card md:p-1.5"
+          >
             {tabs.map(({ key, labelKey, Icon }) => (
               <button
                 key={key}
                 type="button"
+                role="tab"
                 onClick={() => setTab(key)}
-                aria-current={tab === key}
+                aria-selected={tab === key}
+                aria-current={tab === key ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold md:justify-start md:px-3 md:text-sm",
+                  "flex min-h-12 w-full items-center gap-3 rounded-2xl border bg-card px-4 text-start text-sm font-bold md:min-h-11 md:rounded-xl md:border-0 md:px-3",
                   tab === key
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted",
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-muted",
                 )}
               >
-                <Icon className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">{t(labelKey)}</span>
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-xl md:size-8",
+                    tab === key ? "bg-primary-foreground/15" : "bg-secondary",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span className="whitespace-nowrap">{t(labelKey)}</span>
               </button>
             ))}
           </div>
@@ -132,8 +145,8 @@ function AccountPage() {
 
         <div className="min-w-0">
           {tab === "profile" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
-              <h2 className="font-black">{t("account.profile")}</h2>
+            <section className="grid gap-4 rounded-3xl border bg-card p-4 sm:p-5">
+              <h2 className="text-base font-black">{t("account.profile")}</h2>
               <Field label={t("common.name")} htmlFor="profile-name">
                 <Input id="profile-name" value={app.customer.name} readOnly className="h-11" />
               </Field>
@@ -181,11 +194,11 @@ function AccountPage() {
 
           {tab === "addresses" && (
             <section className="grid gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-black">{t("account.addresses")}</h2>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-base font-black">{t("account.addresses")}</h2>
                 <Button
                   onClick={() => setEditing({ label: "", city: "", address: "" })}
-                  className="h-10 rounded-xl"
+                  className="h-11 w-full rounded-xl sm:w-auto"
                 >
                   <Plus className="size-4" aria-hidden />
                   {t("account.addAddress")}
@@ -201,26 +214,28 @@ function AccountPage() {
               ) : (
                 <ul className="grid gap-2">
                   {app.addresses.map((item, index) => (
-                    <li key={item.id} className="rounded-2xl border bg-card p-3">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
+                    <li key={item.id} className="rounded-2xl border bg-card p-4">
+                      <div className="grid gap-3">
                         <div className="min-w-0">
-                          <p className="flex items-center gap-2 text-sm font-bold">
+                          <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
                             {item.label}
                             {index === 0 && (
-                              <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success">
+                              <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
                                 {t("account.defaultAddress")}
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-muted-foreground">{item.city}</p>
-                          <p className="text-xs text-muted-foreground">{item.address}</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{item.city}</p>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {item.address}
+                          </p>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {index !== 0 && (
                             <button
                               type="button"
                               onClick={() => app.setDefaultAddress(item.id)}
-                              className="min-h-9 rounded-lg border px-2.5 text-[11px] font-bold hover:bg-muted"
+                              className="min-h-11 flex-1 rounded-xl border px-3 text-xs font-bold hover:bg-muted sm:flex-none"
                             >
                               {t("account.setDefault")}
                             </button>
@@ -235,14 +250,14 @@ function AccountPage() {
                                 address: item.address,
                               })
                             }
-                            className="min-h-9 rounded-lg border px-2.5 text-[11px] font-bold hover:bg-muted"
+                            className="min-h-11 flex-1 rounded-xl border px-3 text-xs font-bold hover:bg-muted sm:flex-none"
                           >
                             {t("common.edit")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeleting(item.id)}
-                            className="min-h-9 rounded-lg border border-danger/30 px-2.5 text-[11px] font-bold text-danger hover:bg-danger-soft"
+                            className="min-h-11 flex-1 rounded-xl border border-danger/30 px-3 text-xs font-bold text-danger hover:bg-danger-soft sm:flex-none"
                           >
                             {t("common.delete")}
                           </button>
@@ -257,9 +272,9 @@ function AccountPage() {
 
           {tab === "orders" && (
             <section className="grid gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-black">{t("account.orders")}</h2>
-                <label className="relative block">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-base font-black">{t("account.orders")}</h2>
+                <label className="relative block w-full sm:w-56">
                   <span className="sr-only">{t("account.searchOrders")}</span>
                   <Search
                     className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -269,7 +284,7 @@ function AccountPage() {
                     value={orderQuery}
                     onChange={(event) => setOrderQuery(event.target.value)}
                     placeholder={t("account.searchOrders")}
-                    className="h-11 w-56 ps-9"
+                    className="h-11 w-full ps-9"
                   />
                 </label>
               </div>
@@ -297,17 +312,24 @@ function AccountPage() {
                       <Link
                         to="/account/orders/$orderNo"
                         params={{ orderNo: order.no }}
-                        className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 transition hover:shadow-card"
+                        className="grid gap-2 rounded-2xl border bg-card p-4 transition hover:shadow-card sm:flex sm:flex-wrap sm:items-center sm:gap-3"
                       >
-                        <span className="ltr-iso text-sm font-black">{order.no}</span>
-                        <StatusBadge status={order.status} />
-                        <span className="text-xs text-muted-foreground">
-                          {app.date(order.createdAt)}
+                        <span className="flex items-center justify-between gap-3 sm:contents">
+                          <span className="ltr-iso text-sm font-black">{order.no}</span>
+                          <ChevronLeft
+                            className="size-4 shrink-0 text-muted-foreground sm:order-last"
+                            aria-hidden
+                          />
                         </span>
-                        <span className="ms-auto text-sm font-extrabold">
+                        <span className="flex items-center justify-between gap-3 sm:contents">
+                          <StatusBadge status={order.status} className="w-fit" />
+                          <span className="text-xs text-muted-foreground">
+                            {app.date(order.createdAt)}
+                          </span>
+                        </span>
+                        <span className="text-sm font-extrabold sm:ms-auto">
                           <Money usd={orderGrandUsd(order)} />
                         </span>
-                        <ChevronLeft className="size-4 text-muted-foreground" aria-hidden />
                       </Link>
                     </li>
                   ))}

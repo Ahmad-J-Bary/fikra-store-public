@@ -12,8 +12,9 @@ pub async fn insert_order(
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO orders (id, order_no, user_id, customer_name, customer_phone, city, address, note, total_usd,
-                             coupon_code, coupon_discount_usd, marketer_id, commission_pct, commission_usd, commission_status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+                             coupon_code, coupon_discount_usd, marketer_id, commission_pct, commission_usd, commission_status,
+                             invoice_pdf_token)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
     )
     .bind(id)
     .bind(order.order_no)
@@ -30,6 +31,7 @@ pub async fn insert_order(
     .bind(order.commission_pct)
     .bind(order.commission_usd)
     .bind(order.commission_status)
+    .bind(order.invoice_pdf_token)
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -108,4 +110,25 @@ pub async fn order_summary(
     .bind(no)
     .fetch_optional(pool)
     .await
+}
+
+pub async fn set_invoice_pdf_token(
+    pool: &DbPool,
+    order_no: &str,
+    token: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE orders SET invoice_pdf_token = $2 WHERE order_no = $1")
+        .bind(order_no)
+        .bind(token)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn mark_invoice_pdf_ready(pool: &DbPool, order_no: &str) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE orders SET invoice_pdf_ready = TRUE WHERE order_no = $1")
+        .bind(order_no)
+        .execute(pool)
+        .await?;
+    Ok(())
 }

@@ -91,6 +91,7 @@ export interface Invoice {
 }
 
 export interface Order {
+  id?: string | undefined;
   no: string;
   customerId?: string | undefined;
   customerName: string;
@@ -108,6 +109,8 @@ export interface Order {
   createdAt: string;
   couponCode?: string | undefined;
   couponDiscountUsd?: number | undefined;
+  invoicePdfToken?: string | undefined;
+  invoicePdfReady?: boolean | undefined;
   marketerId?: string | undefined;
   marketerName?: string | undefined;
   commissionPct?: number | undefined;

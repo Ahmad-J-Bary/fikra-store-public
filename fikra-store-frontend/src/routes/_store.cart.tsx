@@ -1,13 +1,13 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { X } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { cartLineKey } from "@/app/contexts/model";
-import { cn } from "@/shared/lib/utils";
 import { EmptyState, Money, QtyStepper } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
-import { CouponBox } from "@/modules/storefront/components/CouponBox";
+import { CartOrderPanel } from "@/modules/storefront/components/CartOrderPanel";
 import { Button } from "@/shared/ui/button";
 
 export const Route = createFileRoute("/_store/cart")({
@@ -18,10 +18,9 @@ export const Route = createFileRoute("/_store/cart")({
 function CartPage() {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
-  const blocked = app.cartHasSoldOut || !app.canOrder;
+  const [holdingOrder, setHoldingOrder] = useState(false);
 
-  if (app.cartDetails.length === 0) {
+  if (app.cartDetails.length === 0 && !holdingOrder) {
     return (
       <div className="mx-auto max-w-2xl px-4 pt-8">
         <EmptyState
@@ -47,7 +46,6 @@ function CartPage() {
       </div>
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        {/* items */}
         <section aria-label={t("cart.title")} className="rounded-3xl border bg-card p-4 sm:p-7">
           <ul className="divide-y">
             {app.cartDetails.map(({ product, color, colorId, qty, lineUsd }) => (
@@ -139,70 +137,7 @@ function CartPage() {
           </ul>
         </section>
 
-        {/* summary */}
-        <aside className="rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
-          <h2 className="text-lg font-extrabold">{t("cart.summaryTitle")}</h2>
-
-          <div className="mt-3 grid gap-2.5 border-t pt-3">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-muted-foreground">{t("cart.subtotal")}</span>
-              <span className="font-bold">
-                <Money usd={app.cartTotalUsd} />
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-muted-foreground">{t("coupon.discountRow")}</span>
-              <span
-                className={cn(
-                  "font-bold",
-                  app.coupon && app.couponDiscountUsd > 0 && "text-success",
-                )}
-              >
-                {app.coupon && app.couponDiscountUsd > 0 ? (
-                  <Money usd={app.couponDiscountUsd} minus />
-                ) : (
-                  <Money usd={0} />
-                )}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 border-t pt-2.5">
-              <span className="text-sm font-black">{t("common.total")}</span>
-              <span className="text-lg font-black">
-                <Money usd={app.cartGrandTotalUsd} />
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3">
-            <CouponBox />
-            {blocked && (
-              <p
-                role="alert"
-                className="rounded-xl bg-danger-soft p-2.5 text-xs font-bold text-danger"
-              >
-                {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}
-              </p>
-            )}
-            <Button
-              disabled={blocked}
-              className="h-12 w-full rounded-2xl text-base font-extrabold"
-              onClick={() => void navigate({ to: "/checkout" })}
-            >
-              {t("cart.checkout")}
-              <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-            </Button>
-            <Button
-              variant="outline"
-              className="h-11 w-full rounded-2xl text-sm font-bold"
-              onClick={() => void navigate({ to: "/shop" })}
-            >
-              {t("cart.continue")}
-            </Button>
-            <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-              {t("cart.deliveryNote")}
-            </p>
-          </div>
-        </aside>
+        <CartOrderPanel onPlacingChange={setHoldingOrder} />
       </div>
     </div>
   );

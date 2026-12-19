@@ -50,7 +50,21 @@ export function InvoiceSheet({
           .catch(() => toast.error(t("common.error")))
           .finally(() => setPdfBusy(false));
       }}
-      onPrint={() => window.print()}
+      onPrint={() => {
+        setPdfBusy(true);
+        void downloadOrderPdf(order, {
+          products: app.products,
+          storeName: app.settings.storeName,
+          logoUrl: app.settings.logo,
+          footerText: app.settings.invoiceFooter,
+          dir: app.isRtl ? "rtl" : "ltr",
+          t,
+          money: (usd: number) => app.money(usd, "USD"),
+          date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
+        })
+          .catch(() => toast.error(t("common.error")))
+          .finally(() => setPdfBusy(false));
+      }}
       brand={<BrandMark className="size-12" onLight />}
       storeName={app.settings.storeName}
       legalName={app.settings.legalName}

@@ -1,6 +1,8 @@
 import { api } from "./api";
-import { exportOrderPdf, orderPdfBase64, type OrderPdfInput } from "./pdf-export";
+import { type OrderPdfInput } from "./pdf-export";
 import type { Order, Product } from "./mock";
+import { downloadInvoicePdf, invoicePdfPayload } from "@/modules/invoice/invoice-pdf";
+import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase-invoice-model";
 
 /** Everything the order PDF needs from the app state. */
 export interface OrderPdfContext {
@@ -46,8 +48,19 @@ export function buildOrderPdfInput(order: Order, ctx: OrderPdfContext): OrderPdf
   };
 }
 
+function invoiceModel(order: Order, ctx: OrderPdfContext) {
+  return purchaseInvoiceModel(
+    order,
+    ctx.products,
+    ctx.money,
+    (iso) => ctx.date(iso),
+    ctx.storeName,
+    invoiceLogoUrl(ctx.logoUrl),
+  );
+}
+
 export async function downloadOrderPdf(order: Order, ctx: OrderPdfContext): Promise<void> {
-  await exportOrderPdf(buildOrderPdfInput(order, ctx));
+  await downloadInvoicePdf(invoiceModel(order, ctx));
 }
 
 export interface OrderWhatsAppResult {
@@ -62,7 +75,8 @@ export async function sendOrderPdfToWhatsApp(
   ctx: OrderPdfContext,
   message?: string,
 ): Promise<OrderWhatsAppResult> {
-  const { fileName, base64 } = await orderPdfBase64(buildOrderPdfInput(order, ctx));
+  const { base64 } = await invoicePdfPayload(invoiceModel(order, ctx));
+  const fileName = `order-${order.no}.pdf`;
   const input: { fileName: string; pdfBase64: string; message?: string } = {
     fileName,
     pdfBase64: base64,

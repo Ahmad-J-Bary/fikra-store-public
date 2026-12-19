@@ -3,7 +3,10 @@
  * state, catalog/cart, admin data, and action hooks. Pages keep using useApp().
  */
 import { useMemo, type ReactNode } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { AppContext, type AppContextValue } from "@/app/contexts/app-context";
+import { themeForMode } from "@/shared/lib/palettes";
+import { ThemeRoot } from "@/modules/storefront/theme/ThemeRoot";
 import { useBaseStore } from "@/app/contexts/use-base-store";
 import { useCatalog } from "@/app/contexts/use-catalog";
 import { useAdminData } from "@/app/contexts/use-admin-data";
@@ -51,6 +54,9 @@ function AppProvider({ children }: { children: ReactNode }) {
     reloadCatalog: catalog.reloadCatalog,
   });
   const storefront = useStorefrontActions({ state, setState, patch, customerTier });
+  const pathname = useRouterState({ select: (router) => router.location.pathname });
+  const surfaceMode = pathname.startsWith("/admin") ? state.adminMode : state.customerMode;
+  const theme = useMemo(() => themeForMode(state.theme, surfaceMode), [state.theme, surfaceMode]);
   const admin = useAdminActions({
     state,
     setState,
@@ -76,6 +82,8 @@ function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       ...state,
+      theme,
+      storeTheme: state.theme,
       dir: "rtl",
       isRtl: true,
       hydrated,
@@ -106,7 +114,20 @@ function AppProvider({ children }: { children: ReactNode }) {
       ...storefront,
       ...admin,
     }),
-    [state, device, hydrated, customerTier, catalog, orders, storefront, admin, t, money, date],
+    [
+      state,
+      theme,
+      device,
+      hydrated,
+      customerTier,
+      catalog,
+      orders,
+      storefront,
+      admin,
+      t,
+      money,
+      date,
+    ],
   );
 
   return (
@@ -125,6 +146,7 @@ function AppProvider({ children }: { children: ReactNode }) {
           signOut: storefront.signOut,
         }}
       >
+        <ThemeRoot />
         {children}
       </StoreBridgeProvider>
     </AppContext.Provider>

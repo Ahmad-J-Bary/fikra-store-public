@@ -119,6 +119,7 @@ export function productPayload(p: Product) {
 
 export function toOrder(o: ApiOrder): Order {
   return {
+    ...(o.id ? { id: o.id } : {}),
     no: o.no,
     customerId: o.customerId ?? undefined,
     customerName: o.customerName,
@@ -142,6 +143,8 @@ export function toOrder(o: ApiOrder): Order {
     createdAt: o.createdAt,
     couponCode: o.couponCode ?? undefined,
     couponDiscountUsd: o.couponDiscountUsd ?? 0,
+    ...(o.invoicePdfToken ? { invoicePdfToken: o.invoicePdfToken } : {}),
+    invoicePdfReady: Boolean(o.invoicePdfReady),
     marketerId: o.marketerId ?? undefined,
     marketerName: o.marketerName ?? undefined,
     commissionPct: o.commissionPct ?? 0,

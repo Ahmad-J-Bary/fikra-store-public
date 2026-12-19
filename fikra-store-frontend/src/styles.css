@@ -428,6 +428,207 @@
   background-image: radial-gradient(60% 70% at 85% 20%, var(--hero-glow), transparent 70%);
 }
 
+/* Purchase invoice preview. The PDF is captured from this same document. */
+.purchase-invoice {
+  direction: rtl;
+  width: 780px;
+  max-width: none;
+  margin-inline: auto;
+  background: #fff;
+  color: #222;
+  padding: 25px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.purchase-invoice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 2px solid #000;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+.purchase-invoice-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.purchase-invoice-logo {
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+}
+.purchase-invoice h2,
+.purchase-invoice h3,
+.purchase-invoice h4,
+.purchase-invoice p {
+  margin: 0;
+}
+.purchase-invoice h2 {
+  font-size: 14px;
+}
+.purchase-invoice h3 {
+  font-size: 16px;
+}
+.purchase-invoice-meta {
+  text-align: end;
+}
+.purchase-invoice-customer {
+  margin-bottom: 20px;
+}
+.purchase-invoice-customer h4 {
+  font-size: 13px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid #000;
+  padding-bottom: 4px;
+}
+.purchase-invoice-customer p {
+  display: flex;
+  gap: 6px;
+}
+.purchase-invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+.purchase-invoice-table th,
+.purchase-invoice-table td {
+  border: 1px solid #ccc;
+  padding: 5px;
+  text-align: center;
+  vertical-align: middle;
+}
+.purchase-invoice-table th {
+  background: #f3f3f3;
+  font-weight: 700;
+}
+.purchase-invoice-product {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  display: block;
+  margin-inline: auto;
+}
+.purchase-invoice-summary {
+  border-top: 2px solid #000;
+  padding-top: 10px;
+}
+.purchase-invoice-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0;
+}
+.purchase-invoice-total {
+  border-top: 1px solid #000;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.purchase-invoice-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 25px;
+  font-size: 11px;
+  border-top: 1px solid #ccc;
+  padding-top: 8px;
+}
+
+/* Cart preview: fill طلبك, keep type readable, and drop the scaled 780px sheet. */
+.purchase-invoice-compact {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 8px 12px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.purchase-invoice-compact .purchase-invoice-header {
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+.purchase-invoice-compact .purchase-invoice-brand {
+  gap: 8px;
+  min-width: 0;
+}
+.purchase-invoice-compact .purchase-invoice-logo {
+  width: 36px;
+  height: 36px;
+}
+.purchase-invoice-compact h2 {
+  font-size: 16px;
+}
+.purchase-invoice-compact h3 {
+  font-size: 17px;
+}
+.purchase-invoice-compact .purchase-invoice-meta p,
+.purchase-invoice-compact .purchase-invoice-customer p {
+  font-size: 15px;
+}
+.purchase-invoice-compact .purchase-invoice-customer {
+  margin-bottom: 12px;
+}
+.purchase-invoice-compact .purchase-invoice-customer h4 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.purchase-invoice-compact .purchase-invoice-customer p {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.purchase-invoice-compact .purchase-invoice-table {
+  margin-bottom: 12px;
+  table-layout: fixed;
+}
+.purchase-invoice-compact .purchase-invoice-table th,
+.purchase-invoice-compact .purchase-invoice-table td {
+  padding: 6px 3px;
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(1),
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(1) {
+  width: 40px;
+}
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(3),
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(3) {
+  width: 46px;
+}
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(5),
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
+  width: 76px;
+}
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(3),
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(5),
+.purchase-invoice-compact .purchase-invoice-table td.ltr-iso {
+  white-space: nowrap;
+  word-break: normal;
+}
+.purchase-invoice-compact .purchase-invoice-name {
+  text-align: start;
+  font-size: 15px;
+  font-weight: 700;
+}
+.purchase-invoice-compact .purchase-invoice-product {
+  width: 36px;
+  height: 36px;
+}
+.purchase-invoice-compact .purchase-invoice-summary {
+  padding-top: 8px;
+  font-size: 15px;
+}
+.purchase-invoice-compact .purchase-invoice-footer {
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
 /* ---------- Print (customer + admin invoices) ---------- */
 .print-sheet {
   width: 210mm;

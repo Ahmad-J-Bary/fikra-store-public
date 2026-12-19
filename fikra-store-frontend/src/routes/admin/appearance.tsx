@@ -16,14 +16,15 @@ import { Group, DraftPreview, colorKeys, paletteKeys } from "@/modules/admin/app
 export const Route = createFileRoute("/admin/appearance")({
   head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
   component: AppearancePage,
-});export function AppearanceContent() {
+});
+export function AppearanceContent() {
   const app = useApp();
   const { t } = app;
-  const [draft, setDraft] = useState<Theme>(app.theme);
+  const [draft, setDraft] = useState<Theme>(app.storeTheme);
   const [page, setPage] = useState<"home" | "shop" | "product" | "cart" | "checkout">("home");
   const [device, setDevice] = useState<"mobile" | "tablet" | "desktop">("mobile");
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(app.theme);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(app.storeTheme);
   const patch = (next: Partial<Theme>) => setDraft((prev) => ({ ...prev, ...next }));
   const patchColors = (next: Partial<Theme["colors"]>) =>
     setDraft((prev) => {
@@ -235,7 +236,7 @@ export const Route = createFileRoute("/admin/appearance")({
             <div className="ms-auto flex gap-1.5">
               <button
                 type="button"
-                onClick={() => setDraft(app.theme)}
+                onClick={() => setDraft(app.storeTheme)}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-current/10 px-3 text-xs font-bold hover:bg-current/20"
               >
                 <Undo2 className="size-3.5" aria-hidden />

@@ -17,6 +17,7 @@ pub struct OrderLineDto {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrderDto {
+    pub id: String,
     pub no: String,
     pub customer_id: Option<String>,
     pub customer_name: String,
@@ -38,6 +39,8 @@ pub struct OrderDto {
     pub commission_usd: f64,
     pub commission_status: String,
     pub created_at: String,
+    pub invoice_pdf_token: Option<String>,
+    pub invoice_pdf_ready: bool,
 }
 
 /// A product row needed to price an incoming order line.
@@ -81,4 +84,5 @@ pub struct NewOrder<'a> {
     pub commission_pct: f64,
     pub commission_usd: f64,
     pub commission_status: &'a str,
+    pub invoice_pdf_token: &'a str,
 }

@@ -1,4 +1,17 @@
-import type { ActivityEntry, Address, Banner, Category, Currency, Customer, Invoice, MediaItem, Order, PaymentStatus, Product, PriceTier } from "@/shared/lib/mock";
+import type {
+  ActivityEntry,
+  Address,
+  Banner,
+  Category,
+  Currency,
+  Customer,
+  Invoice,
+  MediaItem,
+  Order,
+  PaymentStatus,
+  Product,
+  PriceTier,
+} from "@/shared/lib/mock";
 import type { Lang } from "@/shared/lib/i18n";
 import { HERO_BANNERS, STORE } from "@/shared/lib/store-config";
 import type { MapProvider } from "@/shared/lib/store-config";
@@ -122,6 +135,10 @@ export interface PersistedState {
   currency: Currency;
   storeStatus: StoreStatus;
   theme: Theme;
+  /** Customer storefront light/dark choice. Independent from the admin panel. */
+  customerMode: Mode;
+  /** Admin panel light/dark choice. Independent from the customer storefront. */
+  adminMode: Mode;
   products: Product[];
   categories: Category[];
   orders: Order[];
@@ -158,6 +175,8 @@ export const initialState: PersistedState = {
   currency: "USD",
   storeStatus: "active",
   theme: DEFAULT_THEME,
+  customerMode: "light",
+  adminMode: "light",
   products: [],
   categories: [],
   orders: [],
@@ -207,4 +226,3 @@ export interface MediaQuota {
   totalBytes: number;
   fileCount: number;
 }
-

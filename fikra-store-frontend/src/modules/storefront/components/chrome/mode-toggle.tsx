@@ -32,12 +32,12 @@ import { iconBtn } from "./chrome-styles";
 
 export function ModeToggle({ className }: { className?: string }) {
   const app = useApp();
-  const dark = app.theme.mode === "dark";
+  const dark = app.customerMode === "dark";
   const label = dark ? app.t("common.lightMode") : app.t("common.darkMode");
   return (
     <button
       type="button"
-      onClick={app.toggleMode}
+      onClick={app.toggleCustomerMode}
       aria-pressed={dark}
       aria-label={label}
       title={label}

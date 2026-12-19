@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StoreRouteImport } from './routes/_store'
 import { Route as StoreIndexRouteImport } from './routes/_store.index'
 import { Route as StoreAboutRouteImport } from './routes/_store.about'
-import { Route as StoreAccountRouteImport } from './routes/_store.account'
 import { Route as StoreCartRouteImport } from './routes/_store.cart'
 import { Route as StoreCategoriesRouteImport } from './routes/_store.categories'
 import { Route as StoreCheckoutRouteImport } from './routes/_store.checkout'
@@ -38,6 +37,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminSecurityRouteImport } from './routes/admin/security'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as WebhooksAgentmailRouteImport } from './routes/webhooks.agentmail'
+import { Route as StoreAccountIndexRouteImport } from './routes/_store.account.index'
 import { Route as StoreInvoiceOrderNoRouteImport } from './routes/_store.invoice.$orderNo'
 import { Route as StoreOrderConfirmationOrderNoRouteImport } from './routes/_store.order-confirmation.$orderNo'
 import { Route as StoreProductSplatRouteImport } from './routes/_store.product.$'
@@ -64,11 +64,6 @@ const StoreIndexRoute = StoreIndexRouteImport.update({
 const StoreAboutRoute = StoreAboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => StoreRoute,
-} as any)
-const StoreAccountRoute = StoreAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
   getParentRoute: () => StoreRoute,
 } as any)
 const StoreCartRoute = StoreCartRouteImport.update({
@@ -196,6 +191,11 @@ const WebhooksAgentmailRoute = WebhooksAgentmailRouteImport.update({
   path: '/webhooks/agentmail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoreAccountIndexRoute = StoreAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => StoreRoute,
+} as any)
 const StoreInvoiceOrderNoRoute = StoreInvoiceOrderNoRouteImport.update({
   id: '/invoice/$orderNo',
   path: '/invoice/$orderNo',
@@ -259,15 +259,14 @@ const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
 } as any)
 const StoreAccountOrdersOrderNoRoute =
   StoreAccountOrdersOrderNoRouteImport.update({
-    id: '/orders/$orderNo',
-    path: '/orders/$orderNo',
-    getParentRoute: () => StoreAccountRoute,
+    id: '/account/orders/$orderNo',
+    path: '/account/orders/$orderNo',
+    getParentRoute: () => StoreRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof StoreIndexRoute
   '/about': typeof StoreAboutRoute
-  '/account': typeof StoreAccountRouteWithChildren
   '/cart': typeof StoreCartRoute
   '/categories': typeof StoreCategoriesRoute
   '/checkout': typeof StoreCheckoutRoute
@@ -301,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
@@ -309,7 +309,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/about': typeof StoreAboutRoute
-  '/account': typeof StoreAccountRouteWithChildren
   '/cart': typeof StoreCartRoute
   '/categories': typeof StoreCategoriesRoute
   '/checkout': typeof StoreCheckoutRoute
@@ -344,6 +343,7 @@ export interface FileRoutesByTo {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/account': typeof StoreAccountIndexRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
   '/admin/marketers': typeof AdminMarketersIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
@@ -354,7 +354,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_store': typeof StoreRouteWithChildren
   '/_store/about': typeof StoreAboutRoute
-  '/_store/account': typeof StoreAccountRouteWithChildren
   '/_store/cart': typeof StoreCartRoute
   '/_store/categories': typeof StoreCategoriesRoute
   '/_store/checkout': typeof StoreCheckoutRoute
@@ -389,6 +388,7 @@ export interface FileRoutesById {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/_store/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
@@ -400,7 +400,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/account'
     | '/cart'
     | '/categories'
     | '/checkout'
@@ -434,6 +433,7 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
     | '/admin/orders/'
@@ -442,7 +442,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
-    | '/account'
     | '/cart'
     | '/categories'
     | '/checkout'
@@ -477,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/account'
     | '/admin/customers'
     | '/admin/marketers'
     | '/admin/orders'
@@ -486,7 +486,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_store'
     | '/_store/about'
-    | '/_store/account'
     | '/_store/cart'
     | '/_store/categories'
     | '/_store/checkout'
@@ -521,6 +520,7 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/_store/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
     | '/admin/orders/'
@@ -571,13 +571,6 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof StoreAboutRouteImport
-      parentRoute: typeof StoreRoute
-    }
-    '/_store/account': {
-      id: '/_store/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof StoreAccountRouteImport
       parentRoute: typeof StoreRoute
     }
     '/_store/cart': {
@@ -755,6 +748,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksAgentmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_store/account/': {
+      id: '/_store/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof StoreAccountIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
     '/_store/invoice/$orderNo': {
       id: '/_store/invoice/$orderNo'
       path: '/invoice/$orderNo'
@@ -841,29 +841,16 @@ declare module '@tanstack/react-router' {
     }
     '/_store/account/orders/$orderNo': {
       id: '/_store/account/orders/$orderNo'
-      path: '/orders/$orderNo'
+      path: '/account/orders/$orderNo'
       fullPath: '/account/orders/$orderNo'
       preLoaderRoute: typeof StoreAccountOrdersOrderNoRouteImport
-      parentRoute: typeof StoreAccountRoute
+      parentRoute: typeof StoreRoute
     }
   }
 }
 
-interface StoreAccountRouteChildren {
-  StoreAccountOrdersOrderNoRoute: typeof StoreAccountOrdersOrderNoRoute
-}
-
-const StoreAccountRouteChildren: StoreAccountRouteChildren = {
-  StoreAccountOrdersOrderNoRoute: StoreAccountOrdersOrderNoRoute,
-}
-
-const StoreAccountRouteWithChildren = StoreAccountRoute._addFileChildren(
-  StoreAccountRouteChildren,
-)
-
 interface StoreRouteChildren {
   StoreAboutRoute: typeof StoreAboutRoute
-  StoreAccountRoute: typeof StoreAccountRouteWithChildren
   StoreCartRoute: typeof StoreCartRoute
   StoreCategoriesRoute: typeof StoreCategoriesRoute
   StoreCheckoutRoute: typeof StoreCheckoutRoute
@@ -884,11 +871,12 @@ interface StoreRouteChildren {
   StoreInvoiceOrderNoRoute: typeof StoreInvoiceOrderNoRoute
   StoreOrderConfirmationOrderNoRoute: typeof StoreOrderConfirmationOrderNoRoute
   StoreProductSplatRoute: typeof StoreProductSplatRoute
+  StoreAccountIndexRoute: typeof StoreAccountIndexRoute
+  StoreAccountOrdersOrderNoRoute: typeof StoreAccountOrdersOrderNoRoute
 }
 
 const StoreRouteChildren: StoreRouteChildren = {
   StoreAboutRoute: StoreAboutRoute,
-  StoreAccountRoute: StoreAccountRouteWithChildren,
   StoreCartRoute: StoreCartRoute,
   StoreCategoriesRoute: StoreCategoriesRoute,
   StoreCheckoutRoute: StoreCheckoutRoute,
@@ -909,6 +897,8 @@ const StoreRouteChildren: StoreRouteChildren = {
   StoreInvoiceOrderNoRoute: StoreInvoiceOrderNoRoute,
   StoreOrderConfirmationOrderNoRoute: StoreOrderConfirmationOrderNoRoute,
   StoreProductSplatRoute: StoreProductSplatRoute,
+  StoreAccountIndexRoute: StoreAccountIndexRoute,
+  StoreAccountOrdersOrderNoRoute: StoreAccountOrdersOrderNoRoute,
 }
 
 const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)

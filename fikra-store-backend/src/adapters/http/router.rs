@@ -20,6 +20,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/rate", rate::router())
         .nest("/v1/admin/rate", rate::admin_router())
         .nest("/v1/orders", orders::router())
+        .nest("/v1/invoices", orders::invoice_router())
         .nest("/v1/customers", customers::router())
         .nest("/v1/marketers", marketers::router())
         .nest("/v1/admin", identity::admin_router())

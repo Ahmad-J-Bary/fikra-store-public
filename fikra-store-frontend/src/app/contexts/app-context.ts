@@ -1,7 +1,33 @@
 import { createContext, useContext } from "react";
-import type { ActivityEntry, Address, Banner, Category, Currency, Invoice, MediaItem, Order, OrderStatus, PaymentStatus, Product, ProductStatus, Availability, PriceTier, Customer } from "@/shared/lib/mock";
+import type {
+  ActivityEntry,
+  Address,
+  Banner,
+  Category,
+  Currency,
+  Invoice,
+  MediaItem,
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  Product,
+  ProductStatus,
+  Availability,
+  PriceTier,
+  Customer,
+} from "@/shared/lib/mock";
 import type { NotificationItem, MerchantApplication } from "@/shared/lib/api";
-import type { CartDetail, DeviceWidth, MediaQuota, PersistedState, Role, SectionKey, StoreSettings, StoreStatus, Theme } from "./model";
+import type {
+  CartDetail,
+  DeviceWidth,
+  MediaQuota,
+  PersistedState,
+  Role,
+  SectionKey,
+  StoreSettings,
+  StoreStatus,
+  Theme,
+} from "./model";
 
 export interface AppContextValue extends PersistedState {
   dir: "rtl" | "ltr";
@@ -38,9 +64,13 @@ export interface AppContextValue extends PersistedState {
   setStoreStatus: (status: StoreStatus) => void;
   setDevice: (device: DeviceWidth) => void;
   setTwoStep: (on: boolean) => void;
+  /** Saved store colours and palette. Appearance editing uses this, not the live surface mode. */
+  storeTheme: Theme;
   setTheme: (patch: Partial<Theme>) => void;
   setThemeColors: (patch: Partial<Theme["colors"]>) => void;
   toggleMode: () => void;
+  toggleCustomerMode: () => void;
+  toggleAdminMode: () => void;
   resetTheme: () => void;
   saveSettings: (patch: Partial<StoreSettings>) => void;
   signInCustomer: (input: { name: string; phone: string; email?: string }) => void;
@@ -114,4 +144,3 @@ export function useApp() {
   if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
 }
-
