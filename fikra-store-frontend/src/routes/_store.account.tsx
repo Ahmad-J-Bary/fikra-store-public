@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { AddressDialog } from "@/modules/storefront/account/address-dialog";
 import { phoneDigits } from "@/shared/lib/phone";
 import { orderGrandUsd } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
-import { ConfirmDialog, EmptyState, Field, Money, StatusBadge } from "@/shared/kit";
+import { ConfirmDialog, EmptyState, Field, Money, Skeleton, StatusBadge } from "@/shared/kit";
 import { api } from "@/shared/lib/api";
 import { currencySymbol, type Currency } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
@@ -18,7 +18,7 @@ type Tab = "profile" | "addresses" | "orders";
 export const Route = createFileRoute("/_store/account")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
-    return tab === "addresses" || tab === "orders" ? { tab } : {};
+    return tab === "addresses" || tab === "orders" || tab === "profile" ? { tab } : {};
   },
   head: () => ({ meta: [{ title: "حسابي | متجر فكرة" }] }),
   component: AccountPage,
@@ -43,23 +43,21 @@ function AccountPage() {
   } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
+  const signedIn = app.role === "customer" && app.customer !== null;
 
-  if (app.role !== "customer" || !app.customer) {
+  useEffect(() => {
+    if (!app.hydrated) return;
+    if (!signedIn) void navigate({ to: "/login" });
+  }, [app.hydrated, signedIn, navigate]);
+
+  if (!app.hydrated || !signedIn || !app.customer) {
     return (
-      <div className="mx-auto max-w-2xl px-4 pt-8">
-        <EmptyState
-          icon={<User className="size-6" />}
-          title={t("auth.guestTitle")}
-          body={t("auth.guestBody")}
-          action={
-            <Link
-              to="/login"
-              className="inline-flex min-h-11 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
-            >
-              {t("common.signIn")}
-            </Link>
-          }
-        />
+      <div className="mx-auto max-w-6xl px-4 pt-5">
+        <Skeleton className="h-8 w-40" />
+        <div className="mt-4 grid gap-3">
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
       </div>
     );
   }

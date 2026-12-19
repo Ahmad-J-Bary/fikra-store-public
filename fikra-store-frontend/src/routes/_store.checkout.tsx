@@ -1,10 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronLeft, Loader2, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { otpErrorMessage } from "@/shared/lib/otp-errors";
-import { api, ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/shared/lib/api";
+import { ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/shared/lib/api";
 import { finalUsd } from "@/shared/lib/mock";
 import { cartLineKey } from "@/app/contexts/model";
 import { cn } from "@/shared/lib/utils";
@@ -15,14 +14,13 @@ import { CouponBox } from "@/modules/storefront/components/CouponBox";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 
 export const Route = createFileRoute("/_store/checkout")({
   head: () => ({ meta: [{ title: "إتمام الطلب | متجر فكرة" }] }),
   component: CheckoutPage,
 });
 
-type Errors = Partial<Record<"name" | "phone" | "city" | "address" | "otp", string | undefined>>;
+type Errors = Partial<Record<"name" | "phone" | "city" | "address", string | undefined>>;
 
 function CheckoutPage() {
   const app = useApp();
@@ -31,8 +29,8 @@ function CheckoutPage() {
   const loading = useSimulatedLoad(420);
 
   const signedIn = app.role === "customer" && app.customer !== null;
-  const [step, setStep] = useState<1 | 2 | 3>(signedIn ? 2 : 1);
-  const [code, setCode] = useState("");
+  const [ready, setReady] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
   const [errors, setErrors] = useState<Errors>({});
   const [name, setName] = useState(app.customer?.name ?? "");
   const [phone, setPhone] = useState(app.customer?.phone ?? "+963");
@@ -41,15 +39,27 @@ function CheckoutPage() {
   const [note, setNote] = useState(app.cartNote);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const [otpBusy, setOtpBusy] = useState(false);
 
   const blocked = app.cartDetails.length === 0 || !app.canOrder || app.cartHasSoldOut;
   const total = app.cartGrandTotalUsd;
 
-  if (loading) {
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready || loading) return;
+    if (signedIn && app.customer) {
+      const customerName = app.customer.name;
+      const customerPhone = app.customer.phone;
+      if (customerName) setName((current) => current || customerName);
+      if (customerPhone) setPhone((current) => (current === "+963" ? customerPhone : current));
+      return;
+    }
+    void navigate({ to: "/login", search: { redirect: "/checkout" } });
+  }, [ready, loading, signedIn, app.customer, navigate]);
+
+  if (loading || !ready || !signedIn) {
     return (
       <div className="mx-auto max-w-3xl px-4 pt-6">
         <Skeleton className="h-8 w-48" />
@@ -87,48 +97,9 @@ function CheckoutPage() {
     return Object.keys(next).length === 0;
   };
 
-  const sendOtp = async () => {
-    if (!/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ""))) {
-      setErrors((prev) => ({ ...prev, phone: t("checkout.phoneInvalid") }));
-      return;
-    }
-    setErrors((prev) => ({ ...prev, phone: undefined, otp: undefined }));
-    setSending(true);
-    try {
-      const sent = await api.requestOtp(phone);
-      setCodeSent(true);
-      setDevCode(sent.code ?? null);
-      setCode("");
-      toast.success(`${t("auth.otpSent")} ${phone}`);
-    } catch (error) {
-      setErrors((prev) => ({ ...prev, phone: otpErrorMessage(error, t) }));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const verifyOtp = async () => {
-    if (code.trim().length !== 6) {
-      setErrors((prev) => ({ ...prev, otp: t("auth.wrongCode") }));
-      return;
-    }
-    setErrors((prev) => ({ ...prev, otp: undefined }));
-    setOtpBusy(true);
-    try {
-      const result = await api.verifyOtp(phone, code.trim());
-      app.signInCustomer({ name: name.trim() || result.user.fullName || "عميل", phone });
-      setStep(2);
-    } catch (error) {
-      setErrors((prev) => ({ ...prev, otp: otpErrorMessage(error, t) }));
-    } finally {
-      setOtpBusy(false);
-    }
-  };
-
   const steps = [
-    { id: 1, label: t("checkout.stepVerify") },
-    { id: 2, label: t("checkout.stepContact") },
-    { id: 3, label: t("checkout.stepReview") },
+    { id: 1, label: t("checkout.stepContact") },
+    { id: 2, label: t("checkout.stepReview") },
   ];
 
   return (
@@ -150,7 +121,7 @@ function CheckoutPage() {
 
       <h1 className="mt-2 text-2xl font-black tracking-tight md:text-3xl">{t("checkout.title")}</h1>
 
-      <ol className="mt-4 grid gap-1.5 sm:grid-cols-3">
+      <ol className="mt-4 grid gap-1.5 sm:grid-cols-2">
         {steps.map((item) => (
           <li
             key={item.id}
@@ -189,102 +160,12 @@ function CheckoutPage() {
         </div>
       )}
 
-      {!signedIn ? (
-        <>
-          <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 1 && "hidden")}>
-            <h2 className="text-sm font-black">{t("checkout.stepVerify")}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{t("checkout.verifyBody")}</p>
-            <div className="mt-3 grid gap-3">
-              <Field label={t("common.phone")} htmlFor="checkout-phone" error={errors.phone}>
-                <Input
-                  id="checkout-phone"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  inputMode="tel"
-                  className="ltr-iso h-11"
-                  placeholder="+963 9xx xxx xxx"
-                  autoComplete="tel"
-                />
-              </Field>
-              {codeSent && (
-                <div className="grid gap-1.5">
-                  <span className="text-sm font-bold">{t("auth.otpTitle")}</span>
-                  <InputOTP
-                    maxLength={6}
-                    value={code}
-                    onChange={setCode}
-                    containerClassName="justify-start"
-                    aria-label={t("auth.otpTitle")}
-                  >
-                    <InputOTPGroup className="ltr-iso">
-                      {[0, 1, 2, 3, 4, 5].map((index) => (
-                        <InputOTPSlot
-                          key={index}
-                          index={index}
-                          className="size-11 rounded-lg border-y border-s first:border-s"
-                        />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                  {devCode ? (
-                    <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold">
-                      {t("auth.otpDevCode")} <span className="ltr-iso">{devCode}</span>
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
-                  )}
-                  {errors.otp && (
-                    <p role="alert" className="text-xs font-bold text-danger">
-                      {errors.otp}
-                    </p>
-                  )}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {!codeSent ? (
-                  <Button
-                    onClick={() => void sendOtp()}
-                    disabled={sending}
-                    className="h-11 rounded-xl px-4 font-extrabold"
-                  >
-                    {sending ? t("auth.sending") : t("auth.sendCode")}
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      onClick={() => void verifyOtp()}
-                      disabled={otpBusy}
-                      className="h-11 rounded-xl px-4 font-extrabold"
-                    >
-                      {otpBusy ? t("auth.sending") : t("auth.verify")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => void sendOtp()}
-                      disabled={sending}
-                      className="h-11 rounded-xl px-4 font-bold"
-                    >
-                      {sending ? t("auth.sending") : t("auth.resend")}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
+      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl bg-surface-muted px-3 text-xs font-bold text-muted-foreground">
+        <ShieldCheck className="size-4 shrink-0" aria-hidden />
+        {t("checkout.secureNote")}
+      </label>
 
-          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl bg-surface-muted px-3 text-xs font-bold text-muted-foreground">
-            <ShieldCheck className="size-4 shrink-0" aria-hidden />
-            {t("checkout.secureNote")}
-          </label>
-        </>
-      ) : (
-        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-success-soft px-3 py-2 text-xs font-bold text-success">
-          <Lock className="size-4" aria-hidden />
-          {t("checkout.verifiedPhone")}: <span className="ltr-iso">{app.customer?.phone}</span>
-        </div>
-      )}
-
-      <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 2 && "hidden")}>
+      <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 1 && "hidden")}>
         <h2 className="text-sm font-black">{t("checkout.stepContact")}</h2>
         <div className="mt-3 grid gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -298,13 +179,14 @@ function CheckoutPage() {
                 placeholder="سارة الحلبي"
               />
             </Field>
-            <Field label={t("checkout.verifiedPhone")} htmlFor="checkout-verified">
+            <Field label={t("common.phone")} htmlFor="checkout-phone" error={errors.phone} required>
               <Input
-                id="checkout-verified"
+                id="checkout-phone"
                 value={phone}
-                readOnly
-                disabled
+                onChange={(event) => setPhone(event.target.value)}
+                inputMode="tel"
                 className="ltr-iso h-11"
+                autoComplete="tel"
               />
             </Field>
           </div>
@@ -372,26 +254,19 @@ function CheckoutPage() {
             />
           </Field>
 
-          <div className="flex gap-2">
-            {!signedIn && (
-              <Button variant="outline" onClick={() => setStep(1)} className="h-11 rounded-xl">
-                {t("common.back")}
-              </Button>
-            )}
-            <Button
-              onClick={() => {
-                if (!validateContact()) return;
-                setStep(3);
-              }}
-              className="h-11 flex-1 rounded-xl font-extrabold"
-            >
-              {t("common.next")}
-            </Button>
-          </div>
+          <Button
+            onClick={() => {
+              if (!validateContact()) return;
+              setStep(2);
+            }}
+            className="h-11 rounded-xl font-extrabold"
+          >
+            {t("common.next")}
+          </Button>
         </div>
       </section>
 
-      <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 3 && "hidden")}>
+      <section className={cn("mt-4 rounded-3xl border bg-card p-4", step !== 2 && "hidden")}>
         <h2 className="text-sm font-black">{t("checkout.stepReview")}</h2>
         <ul className="mt-3 grid gap-2">
           {app.cartDetails.map(({ product, color, colorId, qty, lineUsd }) => (
@@ -479,7 +354,7 @@ function CheckoutPage() {
         )}
 
         <div className="mt-3 flex gap-2">
-          <Button variant="outline" onClick={() => setStep(2)} className="h-12 rounded-xl">
+          <Button variant="outline" onClick={() => setStep(1)} className="h-12 rounded-xl">
             {t("common.back")}
           </Button>
           <Button
@@ -512,9 +387,9 @@ function CheckoutPage() {
                     return;
                   }
                   if (error instanceof ApiError && error.code === "unauthorized") {
-                    toast.error(t("auth.otpTitle"));
+                    toast.error(t("checkout.loginRequired"));
                     app.signOut();
-                    setStep(1);
+                    void navigate({ to: "/login", search: { redirect: "/checkout" } });
                     return;
                   }
                   if (error instanceof ApiError && error.code === "invalid_coupon") {
@@ -522,7 +397,7 @@ function CheckoutPage() {
                     app.removeCoupon();
                     return;
                   }
-                  toast.error(otpErrorMessage(error, t));
+                  toast.error(error instanceof Error ? error.message : t("common.error"));
                 })
                 .finally(() => setPlacing(false));
             }}

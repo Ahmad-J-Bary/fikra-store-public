@@ -1,28 +1,30 @@
 ---
-description: Session, admin, and phone OTP rules for the Fikra backend
+description: Session, admin, customer, and marketer email login rules for the Fikra backend
 globs: fikra-store-backend/**/*.rs
 alwaysApply: false
 ---
 
-# Auth, sessions, and OTP
+# Auth, sessions, and email login
 
-Customer login is phone OTP. Admin login is email and password. There is no public admin registration.
+Customer and marketer sign-in use email and password. Admin login stays email and password. There is no public admin registration. Customer phone OTP is gone.
 
-OTP rules that already exist and must stay:
+Passwords:
 
-- Store only an Argon2 hash of the code in `otp_challenges`.
-- Expire the code, enforce the resend cooldown, and consume a code once.
-- A wrong code increments attempts. After `max_attempts`, require a new code.
+- Hash with Argon2. Accept 8 to 128 characters.
+- Customer register requires a valid email, full name, and phone.
 
-When WhatsApp Cloud API credentials are missing and `APP_ENV` is not production, `POST /api/v1/auth/otp/request` may return the code so the login form can show it. Production never returns the code. Never return the code when WhatsApp is configured. Never write the code to logs.
+Password reset:
 
-OTP writes must be atomic: cooldown and the hourly cap run under a phone lock, and verify increments attempts with one `UPDATE ... WHERE attempts < max`.
+- `POST /auth/password/forgot` always answers success so it does not reveal whether the email exists.
+- Store only a SHA-256 hash of the one-time token. Expire it after 1 hour and consume it once.
+- In development, if SMTP is unset, the forgot-password response may include the reset link. Production never returns the link and never logs the token.
 
 Sessions:
 
 - The browser session is the HttpOnly `session` cookie. Store only a SHA-256 hash of the token.
+- Remember me keeps the cookie and server session for 30 days. Without remember me the cookie has no `Max-Age`, and the server session expires after 1 day.
 - Look up the session on every authenticated request and reject an expired session or an inactive user.
 - Admin routes must call the admin check. A customer session is not enough.
 - Set `Secure` on the cookie when `COOKIE_SECURE` is true or `APP_ENV=production`.
 
-Do not copy the newer mvp-store OTP design into this repo: this code uses Argon2 hashes, a 7-day `session` cookie, and UUIDv4 tokens.
+Do not copy the newer mvp-store OTP design into this repo.

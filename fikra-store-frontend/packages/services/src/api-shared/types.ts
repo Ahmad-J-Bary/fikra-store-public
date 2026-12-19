@@ -183,6 +183,7 @@ export interface MarketerDefaults {
 
 export interface MarketerApplyInput {
   fullName: string;
+  email: string;
   phone: string;
   password: string;
   instagram?: string | undefined;

@@ -35,6 +35,7 @@ export const common = {
   "common.signIn": "تسجيل الدخول",
   "common.signOut": "تسجيل الخروج",
   "common.phone": "رقم الهاتف",
+  "common.email": "البريد الإلكتروني",
   "common.name": "الاسم",
   "common.quantity": "الكمية",
   "common.total": "الإجمالي",

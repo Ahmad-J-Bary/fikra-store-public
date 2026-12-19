@@ -57,6 +57,7 @@ pub fn admin_router() -> Router<AppState> {
 #[derive(Deserialize)]
 pub struct ApplyRequest {
     pub full_name: String,
+    pub email: String,
     pub phone: String,
     pub password: String,
     #[serde(default)]
@@ -69,8 +70,10 @@ pub struct ApplyRequest {
 
 #[derive(Deserialize)]
 pub struct LoginRequest {
-    pub phone: String,
+    pub email: String,
     pub password: String,
+    /// Missing means remember, so a marketer session stays signed in.
+    pub remember: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -110,6 +113,7 @@ async fn apply(
     let (id, me) = marketer_use_cases::apply_marketer(
         pool,
         &body.full_name,
+        &body.email,
         &body.phone,
         &body.password,
         &body.instagram,
@@ -117,9 +121,10 @@ async fn apply(
         &body.note,
     )
     .await?;
-    let token = create_session(&state, id).await?;
+    let remember = true;
+    let token = create_session(&state, id, remember).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
         Json(me),
     ))
 }
@@ -131,10 +136,11 @@ async fn login(
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "marketer-login")?;
     let pool = state.db()?;
-    let (id, me) = marketer_use_cases::login_marketer(pool, &body.phone, &body.password).await?;
-    let token = create_session(&state, id).await?;
+    let (id, me) = marketer_use_cases::login_marketer(pool, &body.email, &body.password).await?;
+    let remember = body.remember.unwrap_or(true);
+    let token = create_session(&state, id, remember).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
         Json(me),
     ))
 }

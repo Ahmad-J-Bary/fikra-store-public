@@ -13,7 +13,7 @@ fn argon2_slots() -> &'static Semaphore {
     SLOTS.get_or_init(|| Semaphore::new(ARGON2_PERMITS))
 }
 
-/// Hash a password or one-time code with Argon2.
+/// Hash a password with Argon2.
 pub fn hash_secret(secret: &str) -> Result<String, String> {
     let salt = SaltString::generate(&mut OsRng);
     Argon2::default()

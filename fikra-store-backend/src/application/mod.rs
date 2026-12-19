@@ -2,7 +2,6 @@
 //! This layer does not import Axum. Domain modules stay free of Axum and SQLx.
 
 pub mod catalog;
-pub mod checkout_otp;
 pub mod customers;
 pub mod home;
 pub mod identity;

@@ -1,22 +1,23 @@
 ---
 name: fikra-otp-login
-description: Change customer phone OTP login for Fikra Store. Use when editing OTP request or verify, the login form, checkout phone verification, or WhatsApp delivery of the login code.
+description: Change customer and marketer email login for Fikra Store. Use when editing register, login, remember me, forgot password, checkout sign-in, or marketer apply.
 ---
 
-# Fikra OTP login
+# Fikra email login
 
-Customer sign-in is a 6-digit phone code. The code is hashed with Argon2 before it is stored. Verification opens a `session` cookie.
+Customer and marketer sign-in use email and password. Phone stays a contact field. Checkout requires a signed-in customer session and does not ask for a code.
 
 ## Delivery
 
-- If WhatsApp Cloud API credentials are set, send the code through `WhatsAppOtpProvider`. Do not return the code in the HTTP response.
-- If those credentials are missing and `APP_ENV` is not production, return the code from `POST /api/v1/auth/otp/request` and show it inside the customer login form and the checkout verification step.
-- Production never returns the code. Do not write the code to the server log.
+- Register, login, forgot, and reset live on the Rust API under `/api/v1/auth`.
+- Marketer apply and login use email. Duplicate checks use email uniqueness.
+- Forgot password sends mail through Gmail SMTP when `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` are set.
+- If SMTP is unset and `APP_ENV` is not production, `POST /api/v1/auth/password/forgot` may return `resetUrl` so the link can be opened locally.
+- Production never returns the reset link. Do not write the token to the server log.
 
 ## Do not change casually
 
-- Resend cooldown, expiry, attempt limit, and single use
-- Phone digit normalization
-- Session creation after a successful verify
-
-Tests replace the OTP provider with `CapturingOtp`. Those tests read the code from the provider, not from the HTTP body.
+- Argon2 password hashes
+- SHA-256 session and reset-token hashes
+- Remember-me cookie lifetime: 30 days when checked, browser session when unchecked, on both login and register
+- Session creation after a successful register or login

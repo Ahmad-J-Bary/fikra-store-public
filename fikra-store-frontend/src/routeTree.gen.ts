@@ -18,10 +18,13 @@ import { Route as StoreCategoriesRouteImport } from './routes/_store.categories'
 import { Route as StoreCheckoutRouteImport } from './routes/_store.checkout'
 import { Route as StoreContactRouteImport } from './routes/_store.contact'
 import { Route as StoreFavoritesRouteImport } from './routes/_store.favorites'
+import { Route as StoreForgotPasswordRouteImport } from './routes/_store.forgot-password'
 import { Route as StoreLoginRouteImport } from './routes/_store.login'
 import { Route as StoreMarketerRouteImport } from './routes/_store.marketer'
 import { Route as StoreMerchantRouteImport } from './routes/_store.merchant'
 import { Route as StorePrivacyRouteImport } from './routes/_store.privacy'
+import { Route as StoreRegisterRouteImport } from './routes/_store.register'
+import { Route as StoreResetPasswordRouteImport } from './routes/_store.reset-password'
 import { Route as StoreSearchRouteImport } from './routes/_store.search'
 import { Route as StoreShopRouteImport } from './routes/_store.shop'
 import { Route as StoreStoreUnavailableRouteImport } from './routes/_store.store-unavailable'
@@ -93,6 +96,11 @@ const StoreFavoritesRoute = StoreFavoritesRouteImport.update({
   path: '/favorites',
   getParentRoute: () => StoreRoute,
 } as any)
+const StoreForgotPasswordRoute = StoreForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => StoreRoute,
+} as any)
 const StoreLoginRoute = StoreLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -111,6 +119,16 @@ const StoreMerchantRoute = StoreMerchantRouteImport.update({
 const StorePrivacyRoute = StorePrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreRegisterRoute = StoreRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreResetPasswordRoute = StoreResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => StoreRoute,
 } as any)
 const StoreSearchRoute = StoreSearchRouteImport.update({
@@ -255,10 +273,13 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof StoreCheckoutRoute
   '/contact': typeof StoreContactRoute
   '/favorites': typeof StoreFavoritesRoute
+  '/forgot-password': typeof StoreForgotPasswordRoute
   '/login': typeof StoreLoginRoute
   '/marketer': typeof StoreMarketerRoute
   '/merchant': typeof StoreMerchantRoute
   '/privacy': typeof StorePrivacyRoute
+  '/register': typeof StoreRegisterRoute
+  '/reset-password': typeof StoreResetPasswordRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
@@ -294,10 +315,13 @@ export interface FileRoutesByTo {
   '/checkout': typeof StoreCheckoutRoute
   '/contact': typeof StoreContactRoute
   '/favorites': typeof StoreFavoritesRoute
+  '/forgot-password': typeof StoreForgotPasswordRoute
   '/login': typeof StoreLoginRoute
   '/marketer': typeof StoreMarketerRoute
   '/merchant': typeof StoreMerchantRoute
   '/privacy': typeof StorePrivacyRoute
+  '/register': typeof StoreRegisterRoute
+  '/reset-password': typeof StoreResetPasswordRoute
   '/search': typeof StoreSearchRoute
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
@@ -336,10 +360,13 @@ export interface FileRoutesById {
   '/_store/checkout': typeof StoreCheckoutRoute
   '/_store/contact': typeof StoreContactRoute
   '/_store/favorites': typeof StoreFavoritesRoute
+  '/_store/forgot-password': typeof StoreForgotPasswordRoute
   '/_store/login': typeof StoreLoginRoute
   '/_store/marketer': typeof StoreMarketerRoute
   '/_store/merchant': typeof StoreMerchantRoute
   '/_store/privacy': typeof StorePrivacyRoute
+  '/_store/register': typeof StoreRegisterRoute
+  '/_store/reset-password': typeof StoreResetPasswordRoute
   '/_store/search': typeof StoreSearchRoute
   '/_store/shop': typeof StoreShopRoute
   '/_store/store-unavailable': typeof StoreStoreUnavailableRoute
@@ -379,10 +406,13 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact'
     | '/favorites'
+    | '/forgot-password'
     | '/login'
     | '/marketer'
     | '/merchant'
     | '/privacy'
+    | '/register'
+    | '/reset-password'
     | '/search'
     | '/shop'
     | '/store-unavailable'
@@ -418,10 +448,13 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact'
     | '/favorites'
+    | '/forgot-password'
     | '/login'
     | '/marketer'
     | '/merchant'
     | '/privacy'
+    | '/register'
+    | '/reset-password'
     | '/search'
     | '/shop'
     | '/store-unavailable'
@@ -459,10 +492,13 @@ export interface FileRouteTypes {
     | '/_store/checkout'
     | '/_store/contact'
     | '/_store/favorites'
+    | '/_store/forgot-password'
     | '/_store/login'
     | '/_store/marketer'
     | '/_store/merchant'
     | '/_store/privacy'
+    | '/_store/register'
+    | '/_store/reset-password'
     | '/_store/search'
     | '/_store/shop'
     | '/_store/store-unavailable'
@@ -579,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreFavoritesRouteImport
       parentRoute: typeof StoreRoute
     }
+    '/_store/forgot-password': {
+      id: '/_store/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof StoreForgotPasswordRouteImport
+      parentRoute: typeof StoreRoute
+    }
     '/_store/login': {
       id: '/_store/login'
       path: '/login'
@@ -605,6 +648,20 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof StorePrivacyRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/register': {
+      id: '/_store/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof StoreRegisterRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/reset-password': {
+      id: '/_store/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof StoreResetPasswordRouteImport
       parentRoute: typeof StoreRoute
     }
     '/_store/search': {
@@ -812,10 +869,13 @@ interface StoreRouteChildren {
   StoreCheckoutRoute: typeof StoreCheckoutRoute
   StoreContactRoute: typeof StoreContactRoute
   StoreFavoritesRoute: typeof StoreFavoritesRoute
+  StoreForgotPasswordRoute: typeof StoreForgotPasswordRoute
   StoreLoginRoute: typeof StoreLoginRoute
   StoreMarketerRoute: typeof StoreMarketerRoute
   StoreMerchantRoute: typeof StoreMerchantRoute
   StorePrivacyRoute: typeof StorePrivacyRoute
+  StoreRegisterRoute: typeof StoreRegisterRoute
+  StoreResetPasswordRoute: typeof StoreResetPasswordRoute
   StoreSearchRoute: typeof StoreSearchRoute
   StoreShopRoute: typeof StoreShopRoute
   StoreStoreUnavailableRoute: typeof StoreStoreUnavailableRoute
@@ -834,10 +894,13 @@ const StoreRouteChildren: StoreRouteChildren = {
   StoreCheckoutRoute: StoreCheckoutRoute,
   StoreContactRoute: StoreContactRoute,
   StoreFavoritesRoute: StoreFavoritesRoute,
+  StoreForgotPasswordRoute: StoreForgotPasswordRoute,
   StoreLoginRoute: StoreLoginRoute,
   StoreMarketerRoute: StoreMarketerRoute,
   StoreMerchantRoute: StoreMerchantRoute,
   StorePrivacyRoute: StorePrivacyRoute,
+  StoreRegisterRoute: StoreRegisterRoute,
+  StoreResetPasswordRoute: StoreResetPasswordRoute,
   StoreSearchRoute: StoreSearchRoute,
   StoreShopRoute: StoreShopRoute,
   StoreStoreUnavailableRoute: StoreStoreUnavailableRoute,

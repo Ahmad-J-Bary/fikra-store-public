@@ -1,6 +1,6 @@
 //! Session helpers and Axum extractors for signed-in users and admins.
 
-use crate::domain::identity::{SESSION_COOKIE, SESSION_DAYS};
+use crate::domain::identity::{SESSION_COOKIE, SESSION_REMEMBER_DAYS, SESSION_SHORT_DAYS};
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::identity::UserRow;
@@ -28,14 +28,23 @@ pub fn issue_session_token() -> String {
 }
 
 /// Create a session row and return the raw token for the cookie.
-pub async fn create_session(state: &AppState, user_id: Uuid) -> Result<String, AppError> {
+pub async fn create_session(
+    state: &AppState,
+    user_id: Uuid,
+    remember: bool,
+) -> Result<String, AppError> {
     let pool = state.db()?;
     let token = issue_session_token();
+    let days = if remember {
+        SESSION_REMEMBER_DAYS
+    } else {
+        SESSION_SHORT_DAYS
+    };
     db::identity::insert_session(
         pool,
         &hash_token(&token),
         user_id,
-        Utc::now() + Duration::days(SESSION_DAYS),
+        Utc::now() + Duration::days(days),
     )
     .await?;
     Ok(token)
@@ -87,12 +96,19 @@ fn cookie_suffix(state: &AppState) -> &'static str {
     }
 }
 
-pub fn session_cookie(state: &AppState, token: &str) -> String {
-    format!(
-        "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
-        SESSION_DAYS * 24 * 60 * 60,
-        cookie_suffix(state)
-    )
+pub fn session_cookie(state: &AppState, token: &str, remember: bool) -> String {
+    if remember {
+        format!(
+            "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+            SESSION_REMEMBER_DAYS * 24 * 60 * 60,
+            cookie_suffix(state)
+        )
+    } else {
+        format!(
+            "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/{}",
+            cookie_suffix(state)
+        )
+    }
 }
 
 pub fn clear_cookie(state: &AppState) -> String {

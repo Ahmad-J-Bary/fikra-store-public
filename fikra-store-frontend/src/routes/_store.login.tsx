@@ -1,15 +1,34 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, User } from "lucide-react";
+import { User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  authDescribedBy,
+  authInputClass,
+  compactErrors,
+  emailMessage,
+  passwordMessage,
+  problemItems,
+  serverAuthMessage,
+  setFieldError,
+  type AuthErrors,
+} from "@/modules/storefront/auth/auth-fields";
+import {
+  AuthField,
+  FormProblems,
+  PasswordInput,
+  authFooterClass,
+  authFormClass,
+  authPageClass,
+  authSubmitClass,
+  authTitleClass,
+} from "@/modules/storefront/auth/auth-form";
 import { api } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
-import { otpErrorMessage } from "@/shared/lib/otp-errors";
-import { cn } from "@/shared/lib/utils";
-import { EmptyState, Field } from "@/shared/kit";
+import { EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 
 export const Route = createFileRoute("/_store/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
@@ -26,52 +45,58 @@ function LoginPage() {
   const navigate = useNavigate();
   const { redirect } = Route.useSearch();
 
-  const [step, setStep] = useState<1 | 2>(1);
-  const [name, setName] = useState(app.customer?.name ?? "");
-  const [phone, setPhone] = useState(app.customer?.phone ?? "+963");
-  const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [show, setShow] = useState(false);
+  const [errors, setErrors] = useState<AuthErrors>({});
+  const [attempted, setAttempted] = useState(false);
+  const [focusToken, setFocusToken] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const afterLogin = () => {
     toast.success(t("common.signIn"));
-    void navigate({ to: redirect || "/account" });
-  };
-
-  const sendCode = async () => {
-    if (!/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ""))) {
-      setError(t("checkout.phoneInvalid"));
+    if (redirect) {
+      void navigate({ to: redirect });
       return;
     }
-    setError(null);
-    setBusy(true);
-    try {
-      const sent = await api.requestOtp(phone);
-      setCode("");
-      setDevCode(sent.code ?? null);
-      setStep(2);
-      toast.success(`${t("auth.otpSent")} ${phone}`);
-    } catch (err) {
-      setError(otpErrorMessage(err, t));
-    } finally {
-      setBusy(false);
-    }
+    void navigate({ to: "/account", search: { tab: "profile" } });
   };
 
-  const verify = async () => {
-    if (code.trim().length !== 6) {
-      setError(t("auth.wrongCode"));
+  const submit = async () => {
+    const next = compactErrors([
+      ["email", emailMessage(email, t)],
+      ["password", passwordMessage(password, t)],
+    ]);
+    if (Object.keys(next).length > 0) {
+      setAttempted(true);
+      setErrors(next);
+      setFocusToken((value) => value + 1);
       return;
     }
+    setAttempted(false);
+    setErrors({});
     setBusy(true);
-    setError(null);
     try {
-      const result = await api.verifyOtp(phone, code.trim());
-      app.signInCustomer({ name: name.trim() || result.user.fullName || "عميل", phone });
+      const result = await api.login(email.trim(), password, remember);
+      if (result.user.role !== "customer") {
+        await api.logout();
+        setAttempted(true);
+        setErrors({ form: t("auth.wrongCredentials") });
+        setFocusToken((value) => value + 1);
+        return;
+      }
+      app.signInCustomer({
+        name: result.user.fullName || "عميل",
+        phone: result.user.phone,
+        email: result.user.email,
+      });
       afterLogin();
     } catch (err) {
-      setError(otpErrorMessage(err, t));
+      const mapped = serverAuthMessage(err, t);
+      setAttempted(true);
+      setErrors({ [mapped.field]: mapped.message });
+      setFocusToken((value) => value + 1);
     } finally {
       setBusy(false);
     }
@@ -83,11 +108,12 @@ function LoginPage() {
         <EmptyState
           icon={<User className="size-6" />}
           title={app.customer.name}
-          body={app.customer.phone}
+          body={app.customer.email || app.customer.phone}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link
                 to="/account"
+                search={{ tab: "profile" }}
                 className="inline-flex min-h-11 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
               >
                 {t("account.title")}
@@ -110,110 +136,97 @@ function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+    <div className={authPageClass}>
+      <form
+        className={authFormClass}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
       >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
+        <h1 className={authTitleClass}>{t("auth.customerTitle")}</h1>
+        <FormProblems
+          title={t("auth.formProblems")}
+          items={
+            attempted
+              ? problemItems(errors, {
+                  email: "login-email",
+                  password: "login-password",
+                })
+              : []
+          }
+          focusToken={focusToken}
+        />
+        <AuthField id="login-email" label={t("auth.email")} required error={errors.email}>
+          <Input
+            id="login-email"
+            type="email"
+            value={email}
+            onChange={(event) => {
+              const value = event.target.value;
+              setEmail(value);
+              if (errors.email || errors.form) {
+                setErrors((prev) => setFieldError(prev, "email", emailMessage(value, t)));
+              }
+            }}
+            onBlur={() => setErrors((prev) => setFieldError(prev, "email", emailMessage(email, t)))}
+            className={authInputClass(Boolean(errors.email), "ltr-iso")}
+            autoComplete="email"
+            placeholder={t("auth.emailPlaceholder")}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={authDescribedBy("login-email", errors.email)}
+          />
+        </AuthField>
+        <AuthField id="login-password" label={t("auth.password")} required error={errors.password}>
+          <PasswordInput
+            id="login-password"
+            value={password}
+            onChange={(value) => {
+              setPassword(value);
+              if (errors.password || errors.form) {
+                setErrors((prev) => setFieldError(prev, "password", passwordMessage(value, t)));
+              }
+            }}
+            onBlur={() =>
+              setErrors((prev) => setFieldError(prev, "password", passwordMessage(password, t)))
+            }
+            show={show}
+            onToggleShow={() => setShow((value) => !value)}
+            invalid={Boolean(errors.password)}
+            autoComplete="current-password"
+            placeholder={t("auth.passwordPlaceholder")}
+            toggleLabel={show ? t("auth.hidePassword") : t("auth.showPassword")}
+          />
+        </AuthField>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-bold leading-normal">
+          <Checkbox
+            checked={remember}
+            onCheckedChange={(value) => setRemember(value === true)}
+            aria-label={t("auth.rememberMe")}
+          />
+          {t("auth.rememberMe")}
+        </label>
+        <Button type="submit" disabled={busy} className={authSubmitClass}>
+          {busy ? t("common.loading") : t("common.signIn")}
+        </Button>
+        <Link
+          to="/forgot-password"
+          className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+        >
+          {t("auth.forgotPassword")}
         </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("auth.customerTitle")}</span>
-      </nav>
-
-      <h1 className="mt-2 text-2xl font-black tracking-tight md:text-3xl">
-        {t("auth.customerTitle")}
-      </h1>
-      <p className="text-sm text-muted-foreground">{t("auth.phoneHint")}</p>
-
-      <div className="mt-5 rounded-3xl border bg-card p-4">
-        {step === 1 ? (
-          <div className="grid gap-3">
-            <Field label={t("common.name")} htmlFor="login-name">
-              <Input
-                id="login-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="h-11"
-                placeholder={t("common.name")}
-              />
-            </Field>
-            <Field label={t("common.phone")} htmlFor="login-phone" error={error ?? undefined}>
-              <Input
-                id="login-phone"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                inputMode="tel"
-                className="ltr-iso h-11"
-                placeholder="+963 9xx xxx xxx"
-                autoComplete="tel"
-              />
-            </Field>
-            <Button onClick={sendCode} disabled={busy} className="h-11 rounded-xl font-extrabold">
-              {busy ? t("auth.sending") : t("auth.sendCode")}
-            </Button>
-          </div>
-        ) : (
-          <div className="grid gap-3">
-            <p className="text-sm font-bold">
-              {t("auth.otpSent")} <span className="ltr-iso">{phone}</span>
-            </p>
-            <div className="grid gap-1.5">
-              <span className="text-sm font-bold">{t("auth.otpTitle")}</span>
-              <InputOTP
-                maxLength={6}
-                value={code}
-                onChange={setCode}
-                containerClassName="justify-start"
-                aria-label={t("auth.otpTitle")}
-              >
-                <InputOTPGroup className="ltr-iso">
-                  {[0, 1, 2, 3, 4, 5].map((index) => (
-                    <InputOTPSlot
-                      key={index}
-                      index={index}
-                      className="size-11 rounded-lg border-y border-s first:border-s"
-                    />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
-              {devCode ? (
-                <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold">
-                  {t("auth.otpDevCode")} <span className="ltr-iso">{devCode}</span>
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
-              )}
-              {error && (
-                <p role="alert" className="text-xs font-bold text-danger">
-                  {error}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={verify} disabled={busy} className="h-11 rounded-xl font-extrabold">
-                {t("auth.verify")}
-              </Button>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="min-h-11 px-3 text-sm font-bold text-primary underline-offset-4 hover:underline"
-              >
-                {t("auth.changeNumber")}
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => void sendCode()}
-              disabled={busy}
-              className="min-h-9 text-xs font-bold text-muted-foreground underline-offset-4 hover:underline"
-            >
-              {t("auth.resend")}
-            </button>
-          </div>
-        )}
-      </div>
+        <div className={authFooterClass}>
+          <p>{t("auth.noAccount")}</p>
+          <Link
+            to="/register"
+            search={redirect ? { redirect } : {}}
+            className="mt-2 inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+          >
+            {t("auth.createAccountNew")}
+          </Link>
+        </div>
+      </form>
     </div>
   );
 }

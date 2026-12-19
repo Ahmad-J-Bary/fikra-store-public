@@ -15,12 +15,6 @@ pub trait WhatsAppSender: Send + Sync {
     ) -> Result<(), String>;
 }
 
-/// Delivers a one-time code to a phone number.
-#[async_trait]
-pub trait OtpProvider: Send + Sync {
-    async fn send(&self, phone: &str, code: &str) -> Result<(), String>;
-}
-
 /// Stores uploaded media files. Implemented by the local disk adapter.
 pub trait FileStorage: Send + Sync {
     fn media_dir(&self) -> PathBuf;

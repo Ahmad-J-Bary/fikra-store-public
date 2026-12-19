@@ -36,14 +36,24 @@ export function HeaderActions({
           <span className={headerBadge}>{app.favorites.length}</span>
         )}
       </Link>
-      <Link
-        to="/account"
-        search={{ tab: "profile" }}
-        className={cn(iconBtn, "max-md:hidden")}
-        aria-label={t("store.account")}
-      >
-        <User className="size-5" aria-hidden />
-      </Link>
+      {!app.hydrated || (app.role === "customer" && app.customer) ? (
+        <Link
+          to="/account"
+          search={{ tab: "profile" }}
+          className={cn(iconBtn, "max-md:hidden")}
+          aria-label={t("store.account")}
+        >
+          <User className="size-5" aria-hidden />
+        </Link>
+      ) : (
+        <Link
+          to="/login"
+          className={cn(iconBtn, "max-md:hidden")}
+          aria-label={t("store.account")}
+        >
+          <User className="size-5" aria-hidden />
+        </Link>
+      )}
       <Link
         to="/cart"
         className={iconBtn}

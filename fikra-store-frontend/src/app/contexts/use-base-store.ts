@@ -391,6 +391,7 @@ export function useBaseStore() {
   return {
     state,
     setState,
+    hydrated,
     device,
     setDevice,
     notifications,

@@ -113,6 +113,7 @@ export function cartLineKey(line: { productId: string; colorId?: string | null }
 export interface CustomerSession {
   name: string;
   phone: string;
+  email?: string;
 }
 
 export interface PersistedState {

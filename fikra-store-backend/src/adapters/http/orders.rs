@@ -48,7 +48,7 @@ async fn get_my_order(
     ))
 }
 
-/// Checkout creates an order only after phone OTP opened a customer session.
+/// Checkout creates an order only for a signed-in customer.
 async fn create_order(
     State(state): State<AppState>,
     CustomerSession(user): CustomerSession,

@@ -31,7 +31,7 @@ export { AppProvider };
 
 function AppProvider({ children }: { children: ReactNode }) {
   const base = useBaseStore();
-  const { state, setState, patch, customerTier, device, t, money, date } = base;
+  const { state, setState, patch, customerTier, device, hydrated, t, money, date } = base;
   const catalog = useCatalog({ state, setState, customerTier });
   const data = useAdminData({
     state,
@@ -78,6 +78,7 @@ function AppProvider({ children }: { children: ReactNode }) {
       ...state,
       dir: "rtl",
       isRtl: true,
+      hydrated,
       device,
       setDevice: base.setDevice,
       canOrder: state.storeStatus === "active",
@@ -105,7 +106,7 @@ function AppProvider({ children }: { children: ReactNode }) {
       ...storefront,
       ...admin,
     }),
-    [state, device, customerTier, catalog, orders, storefront, admin, t, money, date],
+    [state, device, hydrated, customerTier, catalog, orders, storefront, admin, t, money, date],
   );
 
   return (

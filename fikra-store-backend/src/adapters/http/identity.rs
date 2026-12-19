@@ -1,9 +1,9 @@
-//! Sign in, registration, sessions, and phone OTP for checkout.
+//! Sign in, registration, sessions, and password reset.
 
 use crate::adapters::http::auth::{
     clear_cookie, create_session, current_user, delete_session, session_cookie, session_token,
 };
-use crate::application::{checkout_otp, identity as identity_use_cases};
+use crate::application::identity as identity_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
@@ -21,12 +21,27 @@ pub struct RegisterRequest {
     pub email: String,
     pub password: String,
     pub full_name: String,
-    pub phone: Option<String>,
+    pub phone: String,
+    /// Missing means remember, same as login.
+    pub remember: Option<bool>,
 }
 
 #[derive(Deserialize)]
 pub struct LoginRequest {
     pub email: String,
+    pub password: String,
+    /// Missing means remember, so admin login keeps a persistent cookie.
+    pub remember: Option<bool>,
+}
+
+#[derive(Deserialize)]
+pub struct ForgotPasswordRequest {
+    pub email: String,
+}
+
+#[derive(Deserialize)]
+pub struct ResetPasswordRequest {
+    pub token: String,
     pub password: String,
 }
 
@@ -36,25 +51,14 @@ pub struct AuthResponse {
     pub user: UserRow,
 }
 
-#[derive(Deserialize)]
-pub struct OtpRequest {
-    pub phone: String,
-}
-
-#[derive(Deserialize)]
-pub struct OtpVerifyRequest {
-    pub phone: String,
-    pub code: String,
-}
-
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/register", post(register))
         .route("/login", post(login))
         .route("/logout", post(logout))
         .route("/me", get(me))
-        .route("/otp/request", post(request_otp))
-        .route("/otp/verify", post(verify_otp))
+        .route("/password/forgot", post(forgot_password))
+        .route("/password/reset", post(reset_password))
 }
 
 /// Admin screens that list accounts.
@@ -78,6 +82,10 @@ fn limit_auth(state: &AppState, ip: &str, bucket: &str) -> Result<(), AppError> 
     }
 }
 
+fn remember_flag(value: Option<bool>) -> bool {
+    value.unwrap_or(true)
+}
+
 async fn register(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
@@ -89,12 +97,13 @@ async fn register(
         &body.email,
         &body.password,
         &body.full_name,
-        &body.phone.unwrap_or_default(),
+        &body.phone,
     )
     .await?;
-    let token = create_session(&state, user.id).await?;
+    let remember = remember_flag(body.remember);
+    let token = create_session(&state, user.id, remember).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
         Json(AuthResponse {
             success: true,
             user,
@@ -109,9 +118,10 @@ async fn login(
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "login")?;
     let user = identity_use_cases::login(&state, &body.email, &body.password).await?;
-    let token = create_session(&state, user.id).await?;
+    let remember = remember_flag(body.remember);
+    let token = create_session(&state, user.id, remember).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
         Json(AuthResponse {
             success: true,
             user,
@@ -143,35 +153,28 @@ async fn me(
     }))
 }
 
-async fn request_otp(
+async fn forgot_password(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
-    Json(body): Json<OtpRequest>,
+    Json(body): Json<ForgotPasswordRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    limit_auth(&state, &client_ip(addr), "otp")?;
-    let code = checkout_otp::request_otp(&state, &body.phone).await?;
-    let mut body = serde_json::json!({ "success": true });
-    if let Some(code) = code {
-        body["code"] = serde_json::Value::String(code);
+    limit_auth(&state, &client_ip(addr), "password-forgot")?;
+    let reset_url = identity_use_cases::forgot_password(&state, &body.email).await?;
+    let mut response = serde_json::json!({ "success": true });
+    if let Some(url) = reset_url {
+        response["resetUrl"] = serde_json::Value::String(url);
     }
-    Ok(Json(body))
+    Ok(Json(response))
 }
 
-/// Check the code and open a customer session. The cookie carries the session.
-async fn verify_otp(
+async fn reset_password(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
-    Json(body): Json<OtpVerifyRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    limit_auth(&state, &client_ip(addr), "otp-verify")?;
-    let (user, token) = checkout_otp::verify_otp(&state, &body.phone, &body.code).await?;
-    Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token))],
-        Json(AuthResponse {
-            success: true,
-            user,
-        }),
-    ))
+    Json(body): Json<ResetPasswordRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    limit_auth(&state, &client_ip(addr), "password-reset")?;
+    identity_use_cases::reset_password(&state, &body.token, &body.password).await?;
+    Ok(Json(serde_json::json!({ "success": true })))
 }
 
 async fn list_users(

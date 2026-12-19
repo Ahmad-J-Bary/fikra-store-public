@@ -1,49 +1,20 @@
 #![allow(dead_code)]
 
-use async_trait::async_trait;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
 use http_body_util::BodyExt;
-use mvp_store_rust::application::ports::OtpProvider;
 use mvp_store_rust::config::AppConfig;
 use mvp_store_rust::infrastructure;
 use mvp_store_rust::infrastructure::db::DbPool;
 use mvp_store_rust::state::AppState;
 use serde_json::{Value, json};
-use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 use uuid::Uuid;
-
-/// OTP provider that keeps the last code so tests can read it.
-#[derive(Default)]
-pub struct CapturingOtp {
-    last: Mutex<Option<(String, String)>>,
-}
-
-impl CapturingOtp {
-    pub fn code_for(&self, phone: &str) -> Option<String> {
-        self.last
-            .lock()
-            .unwrap()
-            .as_ref()
-            .filter(|(to, _)| to == phone)
-            .map(|(_, code)| code.clone())
-    }
-}
-
-#[async_trait]
-impl OtpProvider for CapturingOtp {
-    async fn send(&self, phone: &str, code: &str) -> Result<(), String> {
-        *self.last.lock().unwrap() = Some((phone.to_string(), code.to_string()));
-        Ok(())
-    }
-}
 
 pub struct TestApp {
     pub router: Router,
     pub pool: DbPool,
-    pub otp: Arc<CapturingOtp>,
 }
 
 pub fn unique(prefix: &str) -> String {
@@ -61,12 +32,17 @@ pub fn test_phone() -> String {
     format!("999{digits:0<8}")
 }
 
-/// Connect to PostgreSQL, apply migrations, and build the router with a capturing OTP provider.
+/// Connect to PostgreSQL, apply migrations, and build the router.
 pub async fn setup() -> TestApp {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
     // The shell may carry an unrelated DATABASE_URL; .env wins, same as the server.
     let _ = dotenvy::dotenv_override();
-    let config = AppConfig::from_env();
+    let mut config = AppConfig::from_env();
+    // Tests read the reset link from the forgot-password response.
+    config.app_env = "development".to_string();
+    config.mail.user.clear();
+    config.mail.pass.clear();
+    config.mail.from.clear();
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
         .acquire_timeout(std::time::Duration::from_secs(10))
@@ -76,11 +52,9 @@ pub async fn setup() -> TestApp {
     infrastructure::db::migrate(&pool)
         .await
         .expect("migrations must apply");
-    let mut state = AppState::new(Some(pool.clone()), config);
-    let otp = Arc::new(CapturingOtp::default());
-    state.otp = otp.clone();
+    let state = AppState::new(Some(pool.clone()), config);
     let router = mvp_store_rust::adapters::http::router::router(state);
-    TestApp { router, pool, otp }
+    TestApp { router, pool }
 }
 
 pub async fn send(
@@ -90,6 +64,18 @@ pub async fn send(
     body: Option<Value>,
     cookie: Option<&str>,
 ) -> (StatusCode, Value, Option<String>) {
+    let (status, value, cookie, _) = send_with_set_cookie(app, method, uri, body, cookie).await;
+    (status, value, cookie)
+}
+
+/// Same as `send`, and also return the full Set-Cookie header.
+pub async fn send_with_set_cookie(
+    app: &TestApp,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+    cookie: Option<&str>,
+) -> (StatusCode, Value, Option<String>, Option<String>) {
     let mut builder = Request::builder().method(method).uri(uri);
     if let Some(cookie) = cookie {
         builder = builder.header("cookie", cookie);
@@ -107,10 +93,13 @@ pub async fn send(
         .headers()
         .get("set-cookie")
         .and_then(|value| value.to_str().ok())
+        .map(str::to_string);
+    let cookie_pair = set_cookie
+        .as_ref()
         .map(|value| value.split(';').next().unwrap_or(value).to_string());
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     let value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    (status, value, set_cookie)
+    (status, value, cookie_pair, set_cookie)
 }
 
 /// Sign in a new admin account and return its session cookie.
@@ -138,31 +127,24 @@ pub async fn admin_cookie(app: &TestApp) -> String {
     cookie.expect("login sets a session cookie")
 }
 
-/// Open a customer session for a phone number through the real OTP endpoints.
+/// Register a customer for a phone number and return the session cookie.
 pub async fn customer_cookie(app: &TestApp, phone: &str) -> String {
-    let (status, _, _) = send(
-        app,
-        Method::POST,
-        "/api/v1/auth/otp/request",
-        Some(json!({ "phone": phone })),
-        None,
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "OTP request must succeed");
-    let code = app
-        .otp
-        .code_for(phone)
-        .expect("OTP provider received a code");
+    let email = format!("{}@example.test", unique("customer"));
     let (status, body, cookie) = send(
         app,
         Method::POST,
-        "/api/v1/auth/otp/verify",
-        Some(json!({ "phone": phone, "code": code })),
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "عميل اختبار",
+            "phone": phone,
+        })),
         None,
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "OTP verify must succeed: {body}");
-    cookie.expect("verify sets a session cookie")
+    assert_eq!(status, StatusCode::OK, "customer register must succeed: {body}");
+    cookie.expect("register sets a session cookie")
 }
 
 /// Insert an active product for order tests and return its id.
@@ -192,22 +174,20 @@ pub async fn cleanup_phone(app: &TestApp, phone: &str) {
         .bind(phone)
         .execute(&app.pool)
         .await;
-    let _ = sqlx::query("DELETE FROM otp_challenges WHERE phone = $1")
-        .bind(phone)
-        .execute(&app.pool)
-        .await;
     let _ = sqlx::query("DELETE FROM customer_tiers WHERE phone = $1")
         .bind(phone)
         .execute(&app.pool)
         .await;
     let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
     let _ = sqlx::query(
-        "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE phone = $1)",
+        "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE phone = $1 OR phone = $2)",
     )
+    .bind(phone)
     .bind(&digits)
     .execute(&app.pool)
     .await;
-    let _ = sqlx::query("DELETE FROM users WHERE phone = $1")
+    let _ = sqlx::query("DELETE FROM users WHERE phone = $1 OR phone = $2")
+        .bind(phone)
         .bind(&digits)
         .execute(&app.pool)
         .await;

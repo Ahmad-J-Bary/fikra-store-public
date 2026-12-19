@@ -24,7 +24,11 @@ impl Role {
 }
 
 pub const SESSION_COOKIE: &str = "session";
-pub const SESSION_DAYS: i64 = 7;
+/// Persistent cookie and server session when the shopper checks remember me.
+pub const SESSION_REMEMBER_DAYS: i64 = 30;
+/// Server session length when remember me is off. The cookie itself has no Max-Age.
+pub const SESSION_SHORT_DAYS: i64 = 1;
+pub const PASSWORD_RESET_HOURS: i64 = 1;
 
 /// Normalize an email for storage and lookup.
 pub fn normalize_email(raw: &str) -> String {

@@ -86,11 +86,11 @@ export function useStorefrontActions({
     resetTheme: () => patch({ theme: DEFAULT_THEME }),
     saveSettings: (settingsPatch) =>
       setState((prev) => ({ ...prev, settings: { ...prev.settings, ...settingsPatch } })),
-    signInCustomer: ({ name, phone }) =>
+    signInCustomer: ({ name, phone, email }) =>
       setState((prev) => ({
         ...prev,
         role: "customer",
-        customer: { name, phone },
+        customer: email ? { name, phone, email } : { name, phone },
         addresses: prev.addresses,
       })),
     signOut: () => {

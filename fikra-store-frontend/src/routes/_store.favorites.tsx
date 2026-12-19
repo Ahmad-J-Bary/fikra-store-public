@@ -23,10 +23,9 @@ function FavoritesPage() {
           <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("fav.title")}</h1>
           <p className="max-w-xl text-sm text-muted-foreground">{t("fav.body")}</p>
         </div>
-        {app.role !== "customer" && (
+        {app.hydrated && app.role !== "customer" && (
           <Link
-            to="/account"
-            search={{ tab: "profile" }}
+            to="/login"
             className="inline-flex min-h-11 items-center gap-2 rounded-2xl border bg-surface px-4 text-xs font-bold hover:bg-muted"
           >
             <User className="size-4" aria-hidden />

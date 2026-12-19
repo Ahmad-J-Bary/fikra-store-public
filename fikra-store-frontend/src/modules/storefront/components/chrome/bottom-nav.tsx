@@ -41,8 +41,13 @@ export function BottomNav() {
       exactSearch: true,
     },
     {
-      to: "/account" as const,
-      search: { tab: "profile" as const },
+      to: (!app.hydrated || (app.role === "customer" && app.customer) ? "/account" : "/login") as
+        | "/account"
+        | "/login",
+      search:
+        !app.hydrated || (app.role === "customer" && app.customer)
+          ? { tab: "profile" as const }
+          : undefined,
       label: t("store.account"),
       Icon: User,
       active: pathname === "/account" || pathname.startsWith("/account/") || pathname === "/login",

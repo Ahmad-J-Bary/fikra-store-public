@@ -14,6 +14,7 @@ export const marketersApi = {
       method: "POST",
       body: JSON.stringify({
         full_name: input.fullName,
+        email: input.email,
         phone: input.phone,
         password: input.password,
         instagram: input.instagram ?? "",
@@ -21,10 +22,10 @@ export const marketersApi = {
         note: input.note ?? "",
       }),
     }),
-  loginMarketer: (phone: string, password: string): Promise<MarketerMe> =>
+  loginMarketer: (email: string, password: string, remember = true): Promise<MarketerMe> =>
     request<MarketerMe>("/marketers/login", {
       method: "POST",
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify({ email, password, remember }),
     }),
   marketerMe: (): Promise<MarketerMe> => request<MarketerMe>("/marketers/me"),
   adminMarketers: async (): Promise<MarketerAdminRow[]> => {

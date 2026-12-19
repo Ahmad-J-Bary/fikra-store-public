@@ -29,17 +29,11 @@ struct OrderRow {
     commission_status: String,
 }
 
-pub async fn account_taken(pool: &DbPool, email: &str, digits: &str) -> Result<bool, sqlx::Error> {
-    let taken: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM users
-         WHERE email = $1
-            OR (role = 'marketer' AND regexp_replace(phone, '[^0-9]', '', 'g') = $2)
-         LIMIT 1",
-    )
-    .bind(email)
-    .bind(digits)
-    .fetch_optional(pool)
-    .await?;
+pub async fn account_taken(pool: &DbPool, email: &str) -> Result<bool, sqlx::Error> {
+    let taken: Option<Uuid> = sqlx::query_scalar("SELECT id FROM users WHERE email = $1 LIMIT 1")
+        .bind(email)
+        .fetch_optional(pool)
+        .await?;
     Ok(taken.is_some())
 }
 
@@ -88,15 +82,13 @@ pub async fn insert_marketer(
 
 pub async fn find_marketer_login(
     pool: &DbPool,
-    digits: &str,
+    email: &str,
 ) -> Result<Option<(Uuid, String)>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, password_hash FROM users
-         WHERE role = 'marketer' AND is_active = TRUE
-           AND regexp_replace(phone, '[^0-9]', '', 'g') = $1
-         ORDER BY created_at DESC LIMIT 1",
+         WHERE role = 'marketer' AND is_active = TRUE AND email = $1",
     )
-    .bind(digits)
+    .bind(email)
     .fetch_optional(pool)
     .await
 }

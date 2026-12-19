@@ -1,6 +1,7 @@
 //! Marketer signup, sign-in, and public discount codes.
 
 use crate::domain::digits_only;
+use crate::domain::identity::{normalize_email, valid_email};
 use crate::domain::marketers::normalize_code;
 use crate::errors::AppError;
 use crate::infrastructure::db;
@@ -11,13 +12,14 @@ pub async fn default_rates(pool: &db::DbPool) -> Result<(f64, f64), AppError> {
     Ok(db::marketers::default_rates(pool).await?)
 }
 
-pub async fn account_taken(pool: &db::DbPool, email: &str, digits: &str) -> Result<bool, AppError> {
-    Ok(db::marketers::account_taken(pool, email, digits).await?)
+pub async fn account_taken(pool: &db::DbPool, email: &str) -> Result<bool, AppError> {
+    Ok(db::marketers::account_taken(pool, email).await?)
 }
 
 pub async fn apply_marketer(
     pool: &db::DbPool,
     full_name: &str,
+    email: &str,
     phone: &str,
     password: &str,
     instagram: &str,
@@ -28,6 +30,10 @@ pub async fn apply_marketer(
     if full_name.is_empty() {
         return Err(AppError::validation_error("Full name is required"));
     }
+    let email = normalize_email(email);
+    if !valid_email(&email) {
+        return Err(AppError::validation_error("A valid email is required"));
+    }
     let digits = digits_only(phone);
     if !(8..=15).contains(&digits.len()) {
         return Err(AppError::validation_error("Phone number is not valid"));
@@ -37,10 +43,9 @@ pub async fn apply_marketer(
             "Password must be between 8 and 128 characters",
         ));
     }
-    let email = format!("{digits}@marketer.fikra.local");
-    if db::marketers::account_taken(pool, &email, &digits).await? {
+    if db::marketers::account_taken(pool, &email).await? {
         return Err(AppError::validation_error(
-            "A marketer account already exists for this phone number",
+            "This email is already registered",
         ));
     }
     let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;
@@ -72,20 +77,20 @@ pub async fn apply_marketer(
 
 pub async fn login_marketer(
     pool: &db::DbPool,
-    phone: &str,
+    email: &str,
     password: &str,
 ) -> Result<(Uuid, MarketerMe), AppError> {
-    let digits = digits_only(phone);
-    if digits.is_empty() || password.is_empty() {
-        return Err(AppError::Unauthorized("Wrong phone or password".into()));
+    let email = normalize_email(email);
+    if email.is_empty() || password.is_empty() {
+        return Err(AppError::Unauthorized("Wrong email or password".into()));
     }
-    let (id, hash) = db::marketers::find_marketer_login(pool, &digits)
+    let (id, hash) = db::marketers::find_marketer_login(pool, &email)
         .await?
-        .ok_or_else(|| AppError::Unauthorized("Wrong phone or password".into()))?;
+        .ok_or_else(|| AppError::Unauthorized("Wrong email or password".into()))?;
     if password.len() > crate::infrastructure::security::PASSWORD_MAX_LEN
         || !crate::infrastructure::security::verify_secret_async(password.to_string(), hash).await
     {
-        return Err(AppError::Unauthorized("Wrong phone or password".into()));
+        return Err(AppError::Unauthorized("Wrong email or password".into()));
     }
     let me = db::marketers::load_me(pool, id)
         .await?

@@ -1,4 +1,4 @@
-//! In-memory request caps for login and OTP. Process-local, which is enough
+//! In-memory request caps for login and password reset. Process-local, which is enough
 //! for a single API instance.
 
 use std::collections::HashMap;

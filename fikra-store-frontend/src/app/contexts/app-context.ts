@@ -6,6 +6,8 @@ import type { CartDetail, DeviceWidth, MediaQuota, PersistedState, Role, Section
 export interface AppContextValue extends PersistedState {
   dir: "rtl" | "ltr";
   isRtl: boolean;
+  /** True after the saved session is restored from the browser. */
+  hydrated: boolean;
   device: DeviceWidth;
   canOrder: boolean;
   cartDetails: CartDetail[];
@@ -41,7 +43,7 @@ export interface AppContextValue extends PersistedState {
   toggleMode: () => void;
   resetTheme: () => void;
   saveSettings: (patch: Partial<StoreSettings>) => void;
-  signInCustomer: (input: { name: string; phone: string }) => void;
+  signInCustomer: (input: { name: string; phone: string; email?: string }) => void;
   signOut: () => void;
   signInAdmin: () => void;
   addToCart: (productId: string, qty?: number, colorId?: string | null) => void;

@@ -3,15 +3,25 @@ import { resetAdminSession } from "./api-shared/session.ts";
 import { request } from "@fikra/lib";
 
 export const authApi = {
-  login: (email: string, password: string) =>
+  login: (email: string, password: string, remember = true) =>
     request<{ success: boolean; user: ApiUser }>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, remember }),
     }),
-  register: (email: string, password: string, fullName: string, phone?: string) =>
+  register: (email: string, password: string, fullName: string, phone: string, remember = true) =>
     request<{ success: boolean; user: ApiUser }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, full_name: fullName, phone }),
+      body: JSON.stringify({ email, password, full_name: fullName, phone, remember }),
+    }),
+  forgotPassword: (email: string) =>
+    request<{ success: boolean; resetUrl?: string }>("/auth/password/forgot", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, password: string) =>
+    request<{ success: boolean }>("/auth/password/reset", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
     }),
   logout: () => {
     resetAdminSession();

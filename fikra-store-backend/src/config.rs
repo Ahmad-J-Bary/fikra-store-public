@@ -7,6 +7,9 @@ use std::path::PathBuf;
 const DEFAULT_MEDIA_QUOTA_BYTES: i64 = 5 * 1024 * 1024 * 1024;
 const DEFAULT_CORS_ORIGINS: &str =
     "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5173,http://localhost:5173";
+const DEFAULT_SMTP_HOST: &str = "smtp.gmail.com";
+const DEFAULT_SMTP_PORT: u16 = 587;
+const DEFAULT_PUBLIC_STORE_URL: &str = "http://127.0.0.1:8090";
 
 #[derive(Clone)]
 pub struct WhatsAppConfig {
@@ -40,22 +43,30 @@ impl WhatsAppConfig {
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct OtpConfig {
-    pub ttl_seconds: i64,
-    pub max_attempts: i32,
-    pub resend_cooldown_seconds: i64,
-    pub max_per_hour: i32,
+#[derive(Clone)]
+pub struct MailConfig {
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub pass: String,
+    pub from: String,
 }
 
-impl Default for OtpConfig {
-    fn default() -> Self {
-        Self {
-            ttl_seconds: 300,
-            max_attempts: 5,
-            resend_cooldown_seconds: 60,
-            max_per_hour: 10,
-        }
+impl fmt::Debug for MailConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MailConfig")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("user", &self.user)
+            .field("pass", &"<redacted>")
+            .field("from", &self.from)
+            .finish()
+    }
+}
+
+impl MailConfig {
+    pub fn is_configured(&self) -> bool {
+        !self.user.is_empty() && !self.pass.is_empty() && !self.from.is_empty()
     }
 }
 
@@ -67,7 +78,8 @@ pub struct AppConfig {
     pub media_quota_bytes: i64,
     pub cors_origins: Vec<String>,
     pub whatsapp: WhatsAppConfig,
-    pub otp: OtpConfig,
+    pub mail: MailConfig,
+    pub public_store_url: String,
     pub app_env: String,
     pub cookie_secure: bool,
     pub admin_email: String,
@@ -83,7 +95,8 @@ impl fmt::Debug for AppConfig {
             .field("media_quota_bytes", &self.media_quota_bytes)
             .field("cors_origins", &self.cors_origins)
             .field("whatsapp", &self.whatsapp)
-            .field("otp", &self.otp)
+            .field("mail", &self.mail)
+            .field("public_store_url", &self.public_store_url)
             .field("app_env", &self.app_env)
             .field("cookie_secure", &self.cookie_secure)
             .field("admin_email", &self.admin_email)
@@ -109,7 +122,14 @@ impl Default for AppConfig {
                 owner_number: String::new(),
                 api_version: "v21.0".to_string(),
             },
-            otp: OtpConfig::default(),
+            mail: MailConfig {
+                host: DEFAULT_SMTP_HOST.to_string(),
+                port: DEFAULT_SMTP_PORT,
+                user: String::new(),
+                pass: String::new(),
+                from: String::new(),
+            },
+            public_store_url: DEFAULT_PUBLIC_STORE_URL.to_string(),
             app_env: "development".to_string(),
             cookie_secure: false,
             admin_email: "admin@fikra.store".to_string(),
@@ -137,7 +157,7 @@ impl AppConfig {
         }
         if config.is_production() && !config.whatsapp.is_configured() {
             return Err(
-                "APP_ENV=production requires WhatsApp Cloud API credentials so login codes are not returned"
+                "APP_ENV=production requires WhatsApp Cloud API credentials so order messages can be sent"
                     .to_string(),
             );
         }
@@ -169,6 +189,10 @@ impl AppConfig {
         let cookie_secure = env_value("COOKIE_SECURE")
             .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
             .unwrap_or(app_env.eq_ignore_ascii_case("production"));
+        let smtp_port = env_value("SMTP_PORT")
+            .and_then(|value| value.parse::<u16>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(defaults.mail.port);
 
         AppConfig {
             server_addr,
@@ -185,20 +209,17 @@ impl AppConfig {
                 api_version: env_value("WHATSAPP_API_VERSION")
                     .unwrap_or_else(|| "v21.0".to_string()),
             },
-            otp: OtpConfig {
-                ttl_seconds: env_value("OTP_TTL_SECONDS")
-                    .and_then(|value| value.parse().ok())
-                    .unwrap_or(defaults.otp.ttl_seconds),
-                max_attempts: env_value("OTP_MAX_ATTEMPTS")
-                    .and_then(|value| value.parse().ok())
-                    .unwrap_or(defaults.otp.max_attempts),
-                resend_cooldown_seconds: env_value("OTP_RESEND_COOLDOWN_SECONDS")
-                    .and_then(|value| value.parse().ok())
-                    .unwrap_or(defaults.otp.resend_cooldown_seconds),
-                max_per_hour: env_value("OTP_MAX_PER_HOUR")
-                    .and_then(|value| value.parse().ok())
-                    .unwrap_or(defaults.otp.max_per_hour),
+            mail: MailConfig {
+                host: env_value("SMTP_HOST").unwrap_or(defaults.mail.host),
+                port: smtp_port,
+                user: env_value("SMTP_USER").unwrap_or_default(),
+                pass: env_value("SMTP_PASS").unwrap_or_default(),
+                from: env_value("SMTP_FROM").unwrap_or_default(),
             },
+            public_store_url: env_value("PUBLIC_STORE_URL")
+                .unwrap_or(defaults.public_store_url)
+                .trim_end_matches('/')
+                .to_string(),
             app_env,
             cookie_secure,
             admin_email: env_value("ADMIN_EMAIL").unwrap_or(defaults.admin_email),
@@ -210,10 +231,10 @@ impl AppConfig {
         self.app_env.eq_ignore_ascii_case("production")
     }
 
-    /// Local development may show the code when WhatsApp cannot send it.
-    /// Production never returns the code.
-    pub fn expose_otp_in_response(&self) -> bool {
-        !self.is_production() && !self.whatsapp.is_configured()
+    /// Local development may return the reset link when SMTP cannot send it.
+    /// Production never returns the link.
+    pub fn expose_reset_link(&self) -> bool {
+        !self.is_production() && !self.mail.is_configured()
     }
 }
 
@@ -222,29 +243,30 @@ mod tests {
     use super::AppConfig;
 
     #[test]
-    fn production_never_returns_the_login_code() {
+    fn production_never_returns_the_reset_link() {
         let config = AppConfig {
             app_env: "production".to_string(),
             ..AppConfig::default()
         };
-        assert!(!config.expose_otp_in_response());
+        assert!(!config.expose_reset_link());
         let configured = AppConfig {
             app_env: "production".to_string(),
-            whatsapp: super::WhatsAppConfig {
-                access_token: "token".to_string(),
-                phone_number_id: "id".to_string(),
-                owner_number: String::new(),
-                api_version: "v21.0".to_string(),
+            mail: super::MailConfig {
+                host: "smtp.gmail.com".to_string(),
+                port: 587,
+                user: "store@example.test".to_string(),
+                pass: "app-pass".to_string(),
+                from: "store@example.test".to_string(),
             },
             ..AppConfig::default()
         };
-        assert!(!configured.expose_otp_in_response());
+        assert!(!configured.expose_reset_link());
     }
 
     #[test]
-    fn local_dev_without_whatsapp_may_return_the_login_code() {
+    fn local_dev_without_smtp_may_return_the_reset_link() {
         let config = AppConfig::default();
-        assert!(config.expose_otp_in_response());
+        assert!(config.expose_reset_link());
     }
 
     #[test]
@@ -258,12 +280,20 @@ mod tests {
                 owner_number: String::new(),
                 api_version: "v21.0".to_string(),
             },
+            mail: super::MailConfig {
+                host: "smtp.gmail.com".to_string(),
+                port: 587,
+                user: "store@example.test".to_string(),
+                pass: "smtp-pass-value".to_string(),
+                from: "store@example.test".to_string(),
+            },
             ..AppConfig::default()
         };
         let printed = format!("{config:?}");
         assert!(!printed.contains("db-pass"));
         assert!(!printed.contains("admin-pass-value"));
         assert!(!printed.contains("wa-token-value"));
+        assert!(!printed.contains("smtp-pass-value"));
         assert!(printed.contains("<redacted>"));
     }
 }

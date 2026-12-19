@@ -1,6 +1,6 @@
 //! Customer and admin account queries.
 
-use super::rows::{AdminUserResponse, AdminUserRow, USER_COLUMNS, UserRow};
+use super::rows::{AdminUserResponse, AdminUserRow, UserRow};
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
@@ -60,44 +60,4 @@ pub async fn list_users(pool: &DbPool) -> Result<Vec<AdminUserResponse>, sqlx::E
     .fetch_all(pool)
     .await?;
     Ok(rows.into_iter().map(AdminUserResponse::from).collect())
-}
-
-/// Find a customer account by phone digits, or create one for a verified phone.
-/// Used by checkout OTP: the customer has no password.
-pub async fn upsert_customer_by_phone(
-    pool: &DbPool,
-    phone_digits: &str,
-    full_name: &str,
-) -> Result<UserRow, sqlx::Error> {
-    let existing = sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLUMNS} FROM users u
-         WHERE u.role = 'customer' AND u.is_active = TRUE
-           AND regexp_replace(u.phone, '[^0-9]', '', 'g') = $1
-         ORDER BY u.created_at LIMIT 1"
-    ))
-    .bind(phone_digits)
-    .fetch_optional(pool)
-    .await?;
-    if let Some(user) = existing {
-        return Ok(user);
-    }
-    let id = Uuid::new_v4();
-    let email = format!("{phone_digits}@customer.fikra.local");
-    sqlx::query(
-        "INSERT INTO users (id, email, password_hash, full_name, phone, role)
-         VALUES ($1, $2, '!no-login', $3, $4, 'customer')
-         ON CONFLICT (email) DO NOTHING",
-    )
-    .bind(id)
-    .bind(&email)
-    .bind(full_name)
-    .bind(phone_digits)
-    .execute(pool)
-    .await?;
-    sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLUMNS} FROM users u WHERE u.email = $1"
-    ))
-    .bind(&email)
-    .fetch_one(pool)
-    .await
 }

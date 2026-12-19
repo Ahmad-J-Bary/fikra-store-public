@@ -7,6 +7,7 @@ import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
 import { Field, Money } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 
 export const Route = createFileRoute("/_store/marketer")({
@@ -41,8 +42,11 @@ function MarketerPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [remember, setRemember] = useState(true);
   const [fullName, setFullName] = useState("");
   const [instagram, setInstagram] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -69,6 +73,7 @@ function MarketerPage() {
   const resetForm = () => {
     setError(null);
     setPassword("");
+    setConfirm("");
   };
 
   const submitLogin = () => {
@@ -76,7 +81,7 @@ function MarketerPage() {
     setBusy(true);
     setError(null);
     void api
-      .loginMarketer(phone, password)
+      .loginMarketer(email, password, remember)
       .then((data) => {
         setMe(data);
         resetForm();
@@ -87,11 +92,16 @@ function MarketerPage() {
 
   const submitApply = () => {
     if (busy) return;
+    if (password !== confirm) {
+      setError(t("auth.passwordMismatch"));
+      return;
+    }
     setBusy(true);
     setError(null);
     void api
       .applyMarketer({
         fullName,
+        email,
         phone,
         password,
         instagram,
@@ -217,15 +227,15 @@ function MarketerPage() {
                   submitLogin();
                 }}
               >
-                <Field label={t("marketer.phone")} htmlFor="marketer-login-phone">
+                <Field label={t("marketer.email")} htmlFor="marketer-login-email">
                   <Input
-                    id="marketer-login-phone"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    inputMode="tel"
+                    id="marketer-login-email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
                     className="ltr-iso h-11"
-                    placeholder="+963 9xx xxx xxx"
-                    autoComplete="tel"
+                    placeholder="name@example.com"
+                    autoComplete="email"
                   />
                 </Field>
                 <Field label={t("marketer.password")} htmlFor="marketer-login-pass">
@@ -239,6 +249,20 @@ function MarketerPage() {
                     placeholder="••••••••"
                   />
                 </Field>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                  <Checkbox
+                    checked={remember}
+                    onCheckedChange={(value) => setRemember(value === true)}
+                    aria-label={t("marketer.rememberMe")}
+                  />
+                  {t("marketer.rememberMe")}
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-sm font-bold text-primary underline-offset-4 hover:underline"
+                >
+                  {t("marketer.forgotPassword")}
+                </Link>
                 {error && (
                   <p role="alert" className="text-xs font-bold text-danger">
                     {error}
@@ -246,7 +270,7 @@ function MarketerPage() {
                 )}
                 <Button
                   type="submit"
-                  disabled={busy || !phone.trim() || !password}
+                  disabled={busy || !email.trim() || !password}
                   className="h-11 rounded-xl font-extrabold"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
@@ -271,18 +295,28 @@ function MarketerPage() {
                       autoComplete="name"
                     />
                   </Field>
-                  <Field label={t("marketer.phone")} htmlFor="marketer-apply-phone" required>
+                  <Field label={t("marketer.email")} htmlFor="marketer-apply-email" required>
                     <Input
-                      id="marketer-apply-phone"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      inputMode="tel"
+                      id="marketer-apply-email"
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
                       className="ltr-iso h-11"
-                      placeholder="+963 9xx xxx xxx"
-                      autoComplete="tel"
+                      autoComplete="email"
                     />
                   </Field>
                 </div>
+                <Field label={t("marketer.phone")} htmlFor="marketer-apply-phone" required>
+                  <Input
+                    id="marketer-apply-phone"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    inputMode="tel"
+                    className="ltr-iso h-11"
+                    placeholder="+963 9xx xxx xxx"
+                    autoComplete="tel"
+                  />
+                </Field>
                 <Field
                   label={t("marketer.password")}
                   htmlFor="marketer-apply-pass"
@@ -294,6 +328,16 @@ function MarketerPage() {
                     type="password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
+                    className="h-11"
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Field label={t("marketer.confirmPassword")} htmlFor="marketer-apply-confirm" required>
+                  <Input
+                    id="marketer-apply-confirm"
+                    type="password"
+                    value={confirm}
+                    onChange={(event) => setConfirm(event.target.value)}
                     className="h-11"
                     autoComplete="new-password"
                   />
@@ -333,7 +377,14 @@ function MarketerPage() {
                 )}
                 <Button
                   type="submit"
-                  disabled={busy || !fullName.trim() || !phone.trim() || password.length < 8}
+                  disabled={
+                    busy ||
+                    !fullName.trim() ||
+                    !email.trim() ||
+                    !phone.trim() ||
+                    password.length < 8 ||
+                    confirm.length < 8
+                  }
                   className="h-11 rounded-xl font-extrabold"
                 >
                   {busy ? (
