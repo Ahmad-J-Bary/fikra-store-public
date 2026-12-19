@@ -7,7 +7,7 @@ import { AddressDialog } from "@/modules/storefront/account/address-dialog";
 import { phoneDigits } from "@/shared/lib/phone";
 import { orderGrandUsd } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
-import { ConfirmDialog, EmptyState, Field, StatusBadge } from "@/shared/kit";
+import { ConfirmDialog, EmptyState, Field, Money, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
@@ -274,8 +274,8 @@ function AccountPage() {
                         <span className="text-xs text-muted-foreground">
                           {app.date(order.createdAt)}
                         </span>
-                        <span className="ltr-iso ms-auto text-sm font-extrabold">
-                          {app.money(orderGrandUsd(order))}
+                        <span className="ms-auto text-sm font-extrabold">
+                          <Money usd={orderGrandUsd(order)} />
                         </span>
                         <ChevronLeft className="size-4 text-muted-foreground" aria-hidden />
                       </Link>

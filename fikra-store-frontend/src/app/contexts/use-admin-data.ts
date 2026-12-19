@@ -37,7 +37,16 @@ export function useAdminData({
   const uploadMedia = useCallback(
     async (files: File[]) => {
       const created = await api.uploadMedia(files);
-      await refreshMedia();
+      setState((prev) => ({
+        ...prev,
+        media: [
+          ...created,
+          ...prev.media.filter((item) => !created.some((entry) => entry.id === item.id)),
+        ],
+      }));
+      void refreshMedia().catch(() => {
+        /* quota can refresh after the preview is already shown */
+      });
       return created;
     },
     [refreshMedia],

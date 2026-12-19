@@ -45,7 +45,9 @@ export function toProduct(p: ApiProduct): Product {
     visibleToHalf: p.visibleToHalf,
     visibleToWholesale: p.visibleToWholesale,
     discount:
-      p.discount && (p.discount.type === "percent" || p.discount.type === "amount")
+      p.discount &&
+      (p.discount.type === "percent" || p.discount.type === "amount") &&
+      p.discount.value > 0
         ? { type: p.discount.type, value: p.discount.value }
         : null,
     availability: p.availability as Product["availability"],

@@ -52,7 +52,7 @@ export interface Banner {
 
 /* ---------- price helpers ---------- */
 export function finalUsd(p: Product): number {
-  if (!p.discount) return p.priceUsd;
+  if (!p.discount || p.discount.value <= 0) return p.priceUsd;
   if (p.discount.type === "percent") return Math.max(0, p.priceUsd * (1 - p.discount.value / 100));
   return Math.max(0, p.priceUsd - p.discount.value);
 }
@@ -92,8 +92,13 @@ export function unitUsdFor(p: Product, tier: PriceTier, qty = 1): number {
 }
 
 export function discountPct(p: Product): number {
-  if (!p.discount || p.priceUsd === 0) return 0;
+  if (!p.discount || p.discount.value <= 0 || p.priceUsd === 0) return 0;
   return Math.max(0, Math.round((1 - finalUsd(p) / p.priceUsd) * 100));
+}
+
+/** A discount is shown only when it actually lowers the price. Zero stays hidden. */
+export function hasDiscount(p: Product): boolean {
+  return discountPct(p) > 0;
 }
 
 export function orderTotalUsd(o: Order): number {

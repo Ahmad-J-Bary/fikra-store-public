@@ -5,7 +5,7 @@ import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { cartLineKey } from "@/app/contexts/model";
 import { cn } from "@/shared/lib/utils";
-import { EmptyState, QtyStepper } from "@/shared/kit";
+import { EmptyState, Money, QtyStepper } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { CouponBox } from "@/modules/storefront/components/CouponBox";
 import { Button } from "@/shared/ui/button";
@@ -103,8 +103,8 @@ function CartPage() {
                   {product.availability === "soldout" && (
                     <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
                   )}
-                  <p className="ltr-iso mt-0.5 text-sm font-extrabold sm:text-base">
-                    {app.money(lineUsd)}
+                  <p className="mt-0.5 text-sm font-extrabold sm:text-base">
+                    <Money usd={lineUsd} />
                   </p>
                 </div>
 
@@ -146,24 +146,30 @@ function CartPage() {
           <div className="mt-3 grid gap-2.5 border-t pt-3">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="text-muted-foreground">{t("cart.subtotal")}</span>
-              <span className="ltr-iso font-bold">{app.money(app.cartTotalUsd)}</span>
+              <span className="font-bold">
+                <Money usd={app.cartTotalUsd} />
+              </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="text-muted-foreground">{t("coupon.discountRow")}</span>
               <span
                 className={cn(
-                  "ltr-iso font-bold",
+                  "font-bold",
                   app.coupon && app.couponDiscountUsd > 0 && "text-success",
                 )}
               >
-                {app.coupon && app.couponDiscountUsd > 0
-                  ? `−${app.money(app.couponDiscountUsd)}`
-                  : app.money(0)}
+                {app.coupon && app.couponDiscountUsd > 0 ? (
+                  <Money usd={app.couponDiscountUsd} minus />
+                ) : (
+                  <Money usd={0} />
+                )}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 border-t pt-2.5">
               <span className="text-sm font-black">{t("common.total")}</span>
-              <span className="ltr-iso text-lg font-black">{app.money(app.cartGrandTotalUsd)}</span>
+              <span className="text-lg font-black">
+                <Money usd={app.cartGrandTotalUsd} />
+              </span>
             </div>
           </div>
 

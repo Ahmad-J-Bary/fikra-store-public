@@ -20,16 +20,16 @@ export function convert(usd: number, currency: Currency): number {
   return currency === "SYP" ? usd * USD_TO_SYP : usd;
 }
 
-/** Full price label: "٤٥,٠٠٠ ل.س" / "$45.00". Always LTR-isolated by the callers. */
+/** Full price label: "45,000.00 ل.س" / "45.00 $". Callers that paint this must keep the mark after the amount. */
 export function formatMoney(usd: number, currency: Currency, lang: Lang): string {
   const amount = formatAmount(convert(usd, currency), currency);
-  return currency === "USD" ? `$${amount}` : `${amount} ${SYP_LABEL[lang]}`;
+  return `${amount} ${currency === "USD" ? "$" : SYP_LABEL[lang]}`;
 }
 
-/** Amount with its short symbol, without a currency code: "$45.00" or "45,000 ل.س". */
+/** Amount with its short symbol, without a currency code: "45.00 $" or "45,000.00 ل.س". */
 export function formatMoneyLabel(value: number, currency: Currency): string {
   const amount = formatAmount(value, currency);
-  return currency === "USD" ? `$${amount}` : `${amount} ${SYP_LABEL.ar}`;
+  return `${amount} ${currency === "USD" ? "$" : SYP_LABEL.ar}`;
 }
 
 export function formatCurrencyLabel(currency: Currency, _lang: Lang): string {

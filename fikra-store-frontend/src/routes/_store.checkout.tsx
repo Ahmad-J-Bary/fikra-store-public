@@ -8,7 +8,7 @@ import { api, ApiError, ITEM_UNAVAILABLE, mediaUrl } from "@/shared/lib/api";
 import { finalUsd } from "@/shared/lib/mock";
 import { cartLineKey } from "@/app/contexts/model";
 import { cn } from "@/shared/lib/utils";
-import { EmptyState, Field, Skeleton } from "@/shared/kit";
+import { EmptyState, Field, Money, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { CouponBox } from "@/modules/storefront/components/CouponBox";
@@ -429,11 +429,13 @@ function CheckoutPage() {
                     {t("product.color")}: {color.name}
                   </p>
                 )}
-                <p className="ltr-iso text-xs text-muted-foreground">
-                  {qty} × {app.money(finalUsd(product))}
+                <p className="text-xs text-muted-foreground">
+                  <span className="ltr-iso">{qty}</span> × <Money usd={finalUsd(product)} />
                 </p>
               </div>
-              <span className="ltr-iso text-sm font-extrabold">{app.money(lineUsd)}</span>
+              <span className="text-sm font-extrabold">
+                <Money usd={lineUsd} />
+              </span>
             </li>
           ))}
         </ul>
@@ -441,21 +443,25 @@ function CheckoutPage() {
         <div className="mt-3 grid gap-2 rounded-2xl bg-surface-muted p-3 text-sm">
           <div className="flex items-center justify-between gap-2">
             <span>{t("cart.subtotal")}</span>
-            <span className="ltr-iso font-bold">{app.money(app.cartTotalUsd)}</span>
+            <span className="font-bold">
+              <Money usd={app.cartTotalUsd} />
+            </span>
           </div>
           <div className="flex items-center justify-between gap-2 font-bold">
             <span>{t("coupon.discountRow")}</span>
-            <span
-              className={cn("ltr-iso", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
-            >
-              {app.coupon && app.couponDiscountUsd > 0
-                ? `−${app.money(app.couponDiscountUsd)}`
-                : app.money(0)}
+            <span className={cn(app.coupon && app.couponDiscountUsd > 0 && "text-success")}>
+              {app.coupon && app.couponDiscountUsd > 0 ? (
+                <Money usd={app.couponDiscountUsd} minus />
+              ) : (
+                <Money usd={0} />
+              )}
             </span>
           </div>
           <div className="flex items-center justify-between border-t pt-2 font-bold">
             <span>{t("common.total")}</span>
-            <span className="ltr-iso text-lg font-black">{app.money(total)}</span>
+            <span className="text-lg font-black">
+              <Money usd={total} />
+            </span>
           </div>
           <p className="text-xs text-muted-foreground">{t("checkout.invoiceNote")}</p>
           <p className="text-xs text-muted-foreground">{t("store.footerNote")}</p>

@@ -143,12 +143,16 @@ function CategoriesPage() {
                         <GripVertical className="size-4" />
                       </span>
                       {category.image ? (
-                        <img
-                          src={mediaUrl(category.image)}
-                          alt=""
-                          loading="lazy"
-                          className="size-10 shrink-0 rounded-lg border object-cover"
-                        />
+                        <span className="size-10 shrink-0 overflow-hidden rounded-lg border">
+                          <img
+                            src={mediaUrl(category.image)}
+                            alt=""
+                            width={40}
+                            height={40}
+                            decoding="async"
+                            className="size-full object-cover"
+                          />
+                        </span>
                       ) : null}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold">{category.name.ar}</p>

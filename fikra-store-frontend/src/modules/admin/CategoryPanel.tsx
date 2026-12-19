@@ -89,7 +89,7 @@ export function CategoryPanel({
       onClose={close}
       label={category ? t("categories.panelTitle") : t("categories.panelNew")}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-3xl md:border md:bg-card md:shadow-lift motion-safe:animate-[rise_280ms_ease-out_both]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-3xl md:border md:bg-card md:shadow-lift">
         <header className="shrink-0 border-b bg-surface-muted/60 px-3.5 py-3 md:px-3 md:py-2">
           <div className="flex items-center gap-2">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">

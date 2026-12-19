@@ -5,12 +5,11 @@ const SYP_LABEL: Record<Lang, string> = {
   ar: "ل.س",
 };
 
-/** Amount only, tabular numerals, no currency code. */
-export function formatAmount(value: number, currency: Currency): string {
-  const digits = currency === "USD" ? 2 : 0;
+/** Amount only, tabular numerals, no currency code. Both currencies keep two decimals. */
+export function formatAmount(value: number, _currency: Currency): string {
   return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 

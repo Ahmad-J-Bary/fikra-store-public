@@ -6,6 +6,7 @@ export const store = {
   "store.account": "حسابي",
   "store.cart": "السلة",
   "store.menu": "القائمة",
+  "store.bottomNav": "التنقل",
   "store.categories": "الأقسام",
   "store.offers": "العروض",
   "store.featured": "مميزة",
@@ -132,6 +133,7 @@ export const store = {
   "product.featuredTag": "مميز",
   "product.newTag": "جديد",
   "product.color": "اللون",
+  "product.chooseCurrency": "اختر العملة",
   "product.readMore": "عرض المزيد",
   "product.readLess": "عرض أقل",
 

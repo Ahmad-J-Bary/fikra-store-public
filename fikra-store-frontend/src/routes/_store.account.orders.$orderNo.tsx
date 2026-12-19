@@ -3,7 +3,7 @@ import { ChevronLeft, FileText, MessageCircle } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { waLink } from "@/shared/lib/format";
 import { orderGrandUsd, orderTotalUsd } from "@/shared/lib/mock";
-import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
+import { EmptyState, Money, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 
 export const Route = createFileRoute("/_store/account/orders/$orderNo")({
@@ -67,13 +67,18 @@ function CustomerOrderPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-bold">{line.name.ar}</p>
-                  <p className="ltr-iso text-xs text-muted-foreground">
-                    {line.qty} × {app.money(line.unitUsd)}
-                    {line.discountPct > 0 && ` · -${line.discountPct}%`}
+                  <p className="text-xs text-muted-foreground">
+                    <span className="ltr-iso">{line.qty}</span> × <Money usd={line.unitUsd} />
+                    {line.discountPct > 0 && (
+                      <>
+                        {" · "}
+                        <span className="ltr-iso">-{line.discountPct}%</span>
+                      </>
+                    )}
                   </p>
                 </div>
-                <span className="ltr-iso text-sm font-extrabold">
-                  {app.money(line.unitUsd * line.qty)}
+                <span className="text-sm font-extrabold">
+                  <Money usd={line.unitUsd * line.qty} />
                 </span>
               </li>
             );
@@ -84,17 +89,19 @@ function CustomerOrderPage() {
             <>
               <div className="flex items-center justify-between gap-2">
                 <span>{t("cart.subtotal")}</span>
-                <span className="ltr-iso">{app.money(orderTotalUsd(order))}</span>
+                <Money usd={orderTotalUsd(order)} />
               </div>
               <div className="flex items-center justify-between gap-2 text-success">
                 <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
-                <span className="ltr-iso">−{app.money(order.couponDiscountUsd ?? 0)}</span>
+                <Money usd={order.couponDiscountUsd ?? 0} minus />
               </div>
             </>
           )}
           <div className="flex items-center justify-between gap-2">
             <span>{t("common.total")}</span>
-            <span className="ltr-iso text-lg font-black">{app.money(orderGrandUsd(order))}</span>
+            <span className="text-lg font-black">
+              <Money usd={orderGrandUsd(order)} />
+            </span>
           </div>
         </div>
         {order.note && (

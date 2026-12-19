@@ -10,6 +10,7 @@ import {
   Field,
   PageHeader,
   PanelSection,
+  MoneyText,
   PriceBlock as PriceBlockView,
   ProductGridSkeleton,
   PulseSkeleton,
@@ -20,9 +21,12 @@ import {
   WholesalePrices as WholesalePricesView,
 } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
+import { convert, currencySymbol, formatAmount } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import {
   discountPct,
   finalUsd,
+  hasDiscount,
   tierUnitUsd,
   type Availability,
   type Discount,
@@ -101,6 +105,32 @@ export function ProductStatusBadge({ status }: { status: Product["status"] }) {
   );
 }
 
+export function Money({
+  usd,
+  className,
+  minus,
+}: {
+  usd: number;
+  className?: string;
+  minus?: boolean;
+}) {
+  const app = useApp();
+  const price = (
+    <MoneyText
+      amount={formatAmount(convert(usd, app.currency), app.currency)}
+      symbol={currencySymbol(app.currency)}
+    />
+  );
+  if (!minus) {
+    return className ? <span className={className}>{price}</span> : price;
+  }
+  return (
+    <span className={cn("inline-flex items-baseline gap-0.5", className)}>
+      −{price}
+    </span>
+  );
+}
+
 export function PriceBlock({
   product,
   large,
@@ -112,7 +142,7 @@ export function PriceBlock({
   stacked?: boolean;
   qty?: number;
 }) {
-  const { money, t, customerTier } = useApp();
+  const { t, customerTier } = useApp();
   const pct = discountPct(product);
   const tierPrice = tierUnitUsd(product, customerTier, qty);
   const wholesale =
@@ -123,8 +153,8 @@ export function PriceBlock({
   if (tierPrice != null) {
     return (
       <PriceBlockView
-        price={money(tierPrice)}
-        compareAt={money(finalUsd(product))}
+        price={<Money usd={tierPrice} />}
+        compareAt={<Money usd={finalUsd(product)} />}
         compareAtClassName="text-xs"
         badge={t(wholesale ? "price.wholesale" : "price.halfWholesale")}
         badgeClassName="bg-secondary text-secondary-foreground"
@@ -136,16 +166,12 @@ export function PriceBlock({
 
   return (
     <PriceBlockView
-      price={money(finalUsd(product))}
-      {...(product.discount
+      price={<Money usd={finalUsd(product)} />}
+      {...(hasDiscount(product)
         ? {
-            compareAt: money(product.priceUsd),
+            compareAt: <Money usd={product.priceUsd} />,
             compareAtClassName: "text-sm",
-            badge: (
-              <>
-                <span className="ltr-iso">{pct}%</span> {t("status.discountPct")}
-              </>
-            ),
+            badge: <span className="ltr-iso">{pct}%</span>,
           }
         : {})}
       {...(large ? { large } : {})}
@@ -155,13 +181,13 @@ export function PriceBlock({
 }
 
 export function WholesalePrices({ product }: { product: Product }) {
-  const { money, t, customerTier } = useApp();
+  const { t, customerTier } = useApp();
   const half = product.halfWholesalePrice;
   const whole = product.wholesalePrice;
   if (customerTier === "retail" || (half == null && whole == null)) return null;
   const rows = [
-    ...(half != null ? [{ label: t("price.halfWholesale"), value: money(half) }] : []),
-    ...(whole != null ? [{ label: t("price.wholesale"), value: money(whole) }] : []),
+    ...(half != null ? [{ label: t("price.halfWholesale"), value: <Money usd={half} /> }] : []),
+    ...(whole != null ? [{ label: t("price.wholesale"), value: <Money usd={whole} /> }] : []),
   ];
   return <WholesalePricesView title={t("price.wholesaleTitle")} rows={rows} />;
 }
@@ -173,7 +199,7 @@ export function DiscountPreview({
   priceUsd: number;
   discount: Discount | null;
 }) {
-  const { money, t } = useApp();
+  const { t } = useApp();
   const fake = { priceUsd, discount } as Product;
   const final = finalUsd(fake);
   const saved = priceUsd > 0 ? Math.round((1 - final / priceUsd) * 100) : 0;
@@ -182,8 +208,8 @@ export function DiscountPreview({
       originalLabel={t("editor.resultOriginal")}
       finalLabel={t("editor.resultFinal")}
       savedLabel={t("editor.resultSaved")}
-      original={money(priceUsd)}
-      final={money(final)}
+      original={<Money usd={priceUsd} />}
+      final={<Money usd={final} />}
       saved={`${saved}%`}
     />
   );

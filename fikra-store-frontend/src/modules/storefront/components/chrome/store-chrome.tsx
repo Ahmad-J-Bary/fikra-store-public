@@ -1,61 +1,41 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Heart,
-  Menu,
-  MessageCircle,
-  Moon,
-  Search,
-  ShoppingBag,
-  Sun,
-  Store,
-  User,
-  X,
-} from "lucide-react";
+import { useLocation } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SocialGlyph } from "../SocialIcons";
-import { SocialLinks } from "../SocialBar";
-import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { STORE } from "@/shared/lib/store-config";
 import { waLink } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { mediaUrl } from "@/shared/lib/api";
-import { cartLineKey } from "@/app/contexts/model";
-import { QtyStepper } from "@/shared/kit";
-import { ProductArt } from "../ProductArt";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Textarea } from "@/shared/ui/textarea";
-import { Button } from "@/shared/ui/button";
-import { CouponBox } from "../CouponBox";
 import { Header } from "./header";
 import { StoreUnavailable } from "./store-unavailable";
 import { Footer } from "./footer";
-import { CartDrawer } from "./cart-drawer";
-import { MenuDrawer } from "./menu-drawer";
-
+import { BottomNav } from "./bottom-nav";
 
 export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
-  const [cartOpen, setCartOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const onProduct = location.pathname.startsWith("/product/");
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+  const fabClass = cn(
+    "group fixed inset-e-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused md:bottom-4",
+    onProduct
+      ? "bottom-[calc(9.75rem+env(safe-area-inset-bottom))] lg:bottom-4"
+      : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]",
+  );
 
   if (app.storeStatus === "unavailable") {
     return (
-      <div>
-        <Header onCart={() => setCartOpen(true)} onMenu={() => setMenuOpen(true)} />
+      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+        <Header />
         <StoreUnavailable />
         <Footer />
-        <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
-        <MenuDrawer open={menuOpen} onOpenChange={setMenuOpen} />
+        <BottomNav />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
       {!announcementDismissed && (
         <div data-chrome className="relative bg-ink text-ink-foreground">
           <p className="mx-auto max-w-7xl px-10 py-1.5 text-center text-[11px] font-bold sm:text-xs">
@@ -72,7 +52,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <Header onCart={() => setCartOpen(true)} onMenu={() => setMenuOpen(true)} />
+      <Header />
 
       {app.storeStatus === "paused" && (
         <div role="status" className="border-b bg-warning-soft text-warning">
@@ -89,8 +69,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
 
       <Footer />
 
-      <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
-      <MenuDrawer open={menuOpen} onOpenChange={setMenuOpen} />
+      <BottomNav />
 
       {app.settings.floatingWhatsapp && (
         <a
@@ -100,7 +79,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
           rel="noreferrer"
           aria-label={t("store.whatsappFab")}
           title={t("store.whatsappFab")}
-          className="group fixed bottom-4 inset-e-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused"
+          className={fabClass}
         >
           <SocialGlyph
             channel="whatsapp"

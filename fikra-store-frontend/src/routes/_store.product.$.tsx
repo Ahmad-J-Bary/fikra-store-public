@@ -26,6 +26,7 @@ import {
   WholesalePrices,
 } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { CurrencySwitch } from "@/modules/storefront/components/chrome/currency-switch";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/_store/product/$")({
@@ -133,7 +134,7 @@ function ProductPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-3 pb-24 sm:pt-5 lg:pb-8">
+    <div className="mx-auto max-w-7xl px-4 pt-3 pb-40 sm:pt-5 md:pb-28 lg:pb-8">
       <nav
         aria-label={t("content.home")}
         className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
@@ -306,7 +307,10 @@ function ProductPage() {
           <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl">
             {product.name.ar}
           </h1>
-          <PriceBlock product={product} large qty={qty} />
+          <div className="flex items-start justify-between gap-3">
+            <PriceBlock product={product} large stacked qty={qty} />
+            <CurrencySwitch />
+          </div>
           <WholesalePrices product={product} />
 
           {description && (
@@ -483,7 +487,7 @@ function ProductPage() {
       </div>
 
       {/* sticky mobile action bar */}
-      <div className="fixed inset-x-0 bottom-13 z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur md:bottom-0 lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-xs font-bold">{product.name.ar}</p>
           <PriceBlock product={product} qty={qty} />

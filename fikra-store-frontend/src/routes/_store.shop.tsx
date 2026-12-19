@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert } from "@/shared/lib/format";
-import { finalUsd, type Availability } from "@/shared/lib/mock";
+import { finalUsd, hasDiscount, type Availability } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
@@ -114,7 +114,7 @@ function ShopPage() {
     const list = app.activeProducts.filter((product) => {
       if (search.featured && !product.featured) return false;
       if (search.fresh && !product.isNew) return false;
-      if ((search.offers || discounted) && !product.discount) return false;
+      if ((search.offers || discounted) && !hasDiscount(product)) return false;
       if (cat && product.category !== cat) return false;
       if (availability && product.availability !== availability) return false;
       const display = convert(finalUsd(product), app.currency);

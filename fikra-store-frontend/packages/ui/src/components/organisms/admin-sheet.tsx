@@ -17,16 +17,22 @@ export function AdminSheet({
   closeRef.current = onClose;
 
   useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 767px)");
     const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const syncOverflow = () => {
+      document.body.style.overflow = mobile.matches ? "hidden" : previous;
+    };
+    syncOverflow();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && window.matchMedia("(max-width: 767px)").matches) {
+      if (event.key === "Escape" && mobile.matches) {
         closeRef.current();
       }
     };
+    mobile.addEventListener("change", syncOverflow);
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
+      mobile.removeEventListener("change", syncOverflow);
       window.removeEventListener("keydown", onKey);
     };
   }, []);

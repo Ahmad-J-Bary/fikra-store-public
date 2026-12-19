@@ -1,59 +1,38 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Heart,
-  Menu,
-  MessageCircle,
-  Moon,
-  Search,
-  ShoppingBag,
-  Sun,
-  Store,
-  User,
-  X,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { SocialGlyph } from "../SocialIcons";
-import { SocialLinks } from "../SocialBar";
-import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { STORE } from "@/shared/lib/store-config";
-import { waLink } from "@/shared/lib/format";
+import { currencySymbol } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { mediaUrl } from "@/shared/lib/api";
-import { cartLineKey } from "@/app/contexts/model";
-import { QtyStepper } from "@/shared/kit";
-import { ProductArt } from "../ProductArt";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Textarea } from "@/shared/ui/textarea";
-import { Button } from "@/shared/ui/button";
-import { CouponBox } from "../CouponBox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 
-export function CurrencySwitch() {
+export function CurrencySwitch({ className }: { className?: string }) {
   const app = useApp();
   if (app.settings.enabledCurrencies.length < 2) return null;
   return (
-    <div
-      className="inline-flex items-center rounded-xl border bg-surface p-0.5"
-      role="group"
-      aria-label={app.t("common.currency")}
+    <Select
+      value={app.currency}
+      onValueChange={(value) => app.setCurrency(value as typeof app.currency)}
     >
-      {app.settings.enabledCurrencies.map((currency) => (
-        <button
-          key={currency}
-          type="button"
-          onClick={() => app.setCurrency(currency)}
-          aria-pressed={app.currency === currency}
-          className={cn(
-            "min-h-8 rounded-lg px-2 text-[11px] font-black transition",
-            app.currency === currency
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted",
-          )}
-        >
-          {currency}
-        </button>
-      ))}
-    </div>
+      <SelectTrigger
+        aria-label={app.t("product.chooseCurrency")}
+        className={cn(
+          "h-11 w-auto min-w-24 shrink-0 rounded-xl border bg-surface px-3 text-sm font-bold shadow-none hover:bg-muted",
+          className,
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end" className="min-w-28 rounded-xl">
+        {app.settings.enabledCurrencies.map((currency) => (
+          <SelectItem key={currency} value={currency} className="rounded-lg font-bold">
+            {currencySymbol(currency)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

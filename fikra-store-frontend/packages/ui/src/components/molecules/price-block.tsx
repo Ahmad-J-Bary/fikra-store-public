@@ -1,6 +1,24 @@
 import type { ReactNode } from "react";
 import { cn } from "@fikra/utils";
 
+/** Amount first in Arabic reading order, then the currency mark: `1200.00 ل.س`. */
+export function MoneyText({
+  amount,
+  symbol,
+  className,
+}: {
+  amount: string;
+  symbol: string;
+  className?: string;
+}) {
+  return (
+    <span dir="rtl" className={cn("inline-flex items-baseline gap-1", className)}>
+      <span className="ltr-iso">{amount}</span>
+      <span>{symbol}</span>
+    </span>
+  );
+}
+
 export function PriceBlock({
   price,
   compareAt,
@@ -10,8 +28,8 @@ export function PriceBlock({
   large,
   stacked,
 }: {
-  price: string;
-  compareAt?: string;
+  price: ReactNode;
+  compareAt?: ReactNode;
   compareAtClassName?: string;
   badge?: ReactNode;
   badgeClassName?: string;
@@ -19,28 +37,30 @@ export function PriceBlock({
   stacked?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-baseline gap-x-2 gap-y-1",
-        stacked && "flex-col items-start",
-      )}
-    >
-      <span className={cn("ltr-iso font-black tracking-tight", large ? "text-3xl" : "text-base")}>
-        {price}
-      </span>
-      {compareAt ? (
-        <span className={cn("ltr-iso text-muted-foreground line-through", compareAtClassName)}>
-          {compareAt}
+    <div className={cn("grid justify-items-start gap-0.5", stacked && "gap-1")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("font-black tracking-tight", large ? "text-3xl" : "text-base")}>
+          {price}
         </span>
-      ) : null}
-      {badge ? (
+        {badge ? (
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+              badgeClassName ?? "bg-accent text-accent-foreground",
+            )}
+          >
+            {badge}
+          </span>
+        ) : null}
+      </div>
+      {compareAt ? (
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[11px] font-extrabold",
-            badgeClassName ?? "bg-accent text-accent-foreground",
+            "text-muted-foreground line-through decoration-current [&_*]:line-through",
+            compareAtClassName,
           )}
         >
-          {badge}
+          {compareAt}
         </span>
       ) : null}
     </div>
@@ -52,7 +72,7 @@ export function WholesalePrices({
   rows,
 }: {
   title: string;
-  rows: { label: string; value: string }[];
+  rows: { label: string; value: ReactNode }[];
 }) {
   if (rows.length === 0) return null;
   return (
@@ -61,7 +81,7 @@ export function WholesalePrices({
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-3">
           <dt>{row.label}</dt>
-          <dd className="ltr-iso font-bold">{row.value}</dd>
+          <dd className="font-bold">{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -79,19 +99,19 @@ export function DiscountPreview({
   originalLabel: string;
   finalLabel: string;
   savedLabel: string;
-  original: string;
-  final: string;
-  saved: string;
+  original: ReactNode;
+  final: ReactNode;
+  saved: ReactNode;
 }) {
   return (
     <dl className="grid gap-2 rounded-2xl border bg-surface-muted p-3 text-sm">
       <div className="flex items-center justify-between gap-3">
         <dt className="text-muted-foreground">{originalLabel}</dt>
-        <dd className="ltr-iso line-through">{original}</dd>
+        <dd className="line-through">{original}</dd>
       </div>
       <div className="flex items-center justify-between gap-3">
         <dt className="text-muted-foreground">{finalLabel}</dt>
-        <dd className="ltr-iso font-extrabold text-primary">{final}</dd>
+        <dd className="font-extrabold text-primary">{final}</dd>
       </div>
       <div className="flex items-center justify-between gap-3">
         <dt className="text-muted-foreground">{savedLabel}</dt>

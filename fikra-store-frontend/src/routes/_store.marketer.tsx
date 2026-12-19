@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { api, type MarketerMe } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { Field } from "@/shared/kit";
+import { Field, Money } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
@@ -421,15 +421,15 @@ function MarketerPage() {
 
           <section className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[
-              { label: t("marketer.statsOrders"), value: String(me.stats.ordersCount) },
-              { label: t("marketer.statsSales"), value: app.money(me.stats.ordersTotalUsd) },
-              { label: t("marketer.statsPending"), value: app.money(me.stats.pendingUsd) },
-              { label: t("marketer.statsEarned"), value: app.money(me.stats.earnedUsd) },
-              { label: t("marketer.statsPaid"), value: app.money(me.stats.paidUsd) },
+              { label: t("marketer.statsOrders"), value: <span className="ltr-iso">{me.stats.ordersCount}</span> },
+              { label: t("marketer.statsSales"), value: <Money usd={me.stats.ordersTotalUsd} /> },
+              { label: t("marketer.statsPending"), value: <Money usd={me.stats.pendingUsd} /> },
+              { label: t("marketer.statsEarned"), value: <Money usd={me.stats.earnedUsd} /> },
+              { label: t("marketer.statsPaid"), value: <Money usd={me.stats.paidUsd} /> },
             ].map((item) => (
               <div key={item.label} className="rounded-2xl border bg-card p-3">
                 <p className="text-[11px] font-bold text-muted-foreground">{item.label}</p>
-                <p className="ltr-iso mt-1 text-base font-black">{item.value}</p>
+                <p className="mt-1 text-base font-black">{item.value}</p>
               </div>
             ))}
           </section>
@@ -457,9 +457,11 @@ function MarketerPage() {
                     <span className="text-xs text-muted-foreground">
                       {app.date(order.createdAt)}
                     </span>
-                    <span className="ltr-iso ms-auto font-bold">{app.money(order.totalUsd)}</span>
-                    <span className="ltr-iso rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
-                      {app.money(order.commissionUsd)}
+                    <span className="ms-auto font-bold">
+                      <Money usd={order.totalUsd} />
+                    </span>
+                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
+                      <Money usd={order.commissionUsd} />
                     </span>
                     <span
                       className={cn(

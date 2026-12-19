@@ -9,6 +9,7 @@ export {
   RowsSkeleton,
 } from "./components/molecules/product-grid-skeleton.tsx";
 export {
+  MoneyText,
   PriceBlock,
   WholesalePrices,
   DiscountPreview,

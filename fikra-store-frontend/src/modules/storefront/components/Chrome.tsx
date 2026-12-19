@@ -6,6 +6,5 @@ export {
   BrandMark,
   Logo,
 } from "./chrome/brand";
-export { CartContents } from "./chrome/cart-contents";
 export { StoreUnavailable } from "./chrome/store-unavailable";
 export { StoreChrome } from "./chrome/store-chrome";
