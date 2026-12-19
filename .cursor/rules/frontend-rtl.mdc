@@ -1,0 +1,13 @@
+---
+description: Arabic RTL layout rules for the Fikra storefront and admin
+globs: fikra-store-frontend/**/*.{ts,tsx,css}
+alwaysApply: false
+---
+
+# RTL
+
+The store interface is Arabic and `dir="rtl"`. Keep `document.documentElement.dir` as `rtl`.
+
+Use logical properties and Tailwind logical utilities where direction matters. Isolate Latin digits and money with `ltr-iso` when they sit inside Arabic text.
+
+Do not flip the whole layout to LTR except for isolated admin editors that already set `dir="ltr"` on purpose.

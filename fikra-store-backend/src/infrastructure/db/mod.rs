@@ -2,6 +2,7 @@
 
 pub mod catalog;
 pub mod customers;
+pub mod home;
 pub mod identity;
 pub mod marketers;
 pub mod media;

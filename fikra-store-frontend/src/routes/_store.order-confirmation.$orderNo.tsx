@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, MessageCircle, PackageCheck, ShoppingBag, Truck } from "lucide-react";
-import { OrderWhatsAppHandoff } from "@/widgets/invoice/OrderWhatsAppHandoff";
+import { OrderWhatsAppHandoff } from "@/modules/invoice/OrderWhatsAppHandoff";
 import { useApp } from "@/shared/lib/app-state";
 import { CopyChip, EmptyState } from "@/shared/kit";
 

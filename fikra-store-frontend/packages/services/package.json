@@ -1,0 +1,18 @@
+{
+  "name": "@fikra/services",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./public": "./src/public.ts",
+    "./admin": "./src/admin.ts",
+    "./types": "./src/api-shared/types.ts",
+    "./transform": "./src/api-shared/transform.ts",
+    "./session": "./src/api-shared/session.ts"
+  },
+  "dependencies": {
+    "@fikra/lib": "workspace:*",
+    "@fikra/types": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

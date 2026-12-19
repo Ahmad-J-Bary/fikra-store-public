@@ -5,11 +5,10 @@ import { mediaUrl } from "@/shared/lib/api";
 import { STORE } from "@/shared/lib/store-config";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import { categoryIcon } from "@/modules/storefront/components/categories";
-import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { SocialLinks } from "@/modules/storefront/components/SocialBar";
+import { getHome } from "@fikra/services/public";
 
 import { HeroCarousel } from "@/modules/storefront/home/hero-carousel";
-import { HomeSkeleton } from "@/modules/storefront/home/home-skeleton";
 import { RailHeading } from "@/modules/storefront/home/rail-heading";
 
 export const Route = createFileRoute("/_store/")({
@@ -26,6 +25,7 @@ export const Route = createFileRoute("/_store/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  loader: () => getHome(),
   component: HomePage,
 });
 
@@ -39,23 +39,33 @@ const categoryRail =
 function HomePage() {
   const app = useApp();
   const { t } = app;
-  const loading = useSimulatedLoad(520);
+  const home = Route.useLoaderData();
   const products = app.activeProducts;
   const featured = products.filter((p) => p.featured).slice(0, 8);
   const offers = products.filter((p) => p.discount).slice(0, 8);
   const fresh = products.slice(0, 8);
-
-  if (loading) return <HomeSkeleton />;
+  const sections = home.sections;
+  const banners = home.banners.map((banner) => ({
+    id: banner.id,
+    titleKey: banner.titleKey,
+    bodyKey: banner.bodyKey,
+    hue: banner.hue,
+    active: banner.active,
+    href: banner.href,
+    ...(banner.title ? { title: banner.title } : {}),
+    ...(banner.body ? { body: banner.body } : {}),
+    ...(banner.image ? { image: banner.image } : {}),
+  }));
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
-      {app.sections.hero && <HeroCarousel />}
+      {sections.hero && <HeroCarousel banners={banners} />}
 
       <div className="mt-4 rounded-3xl border bg-surface-muted/60 p-2.5">
         <SocialLinks variant="strip" />
       </div>
 
-      {app.sections.categories && (
+      {sections.categories && (
         <section className="mt-9">
           <RailHeading title={t("home.categories")} search={{}} to="/categories" />
           <div className={categoryRail}>
@@ -90,7 +100,7 @@ function HomePage() {
         </section>
       )}
 
-      {app.sections.featured && featured.length > 0 && (
+      {sections.featured && featured.length > 0 && (
         <section className="mt-10">
           <RailHeading title={t("home.featured")} search={{ featured: true }} />
           <div className={rail}>
@@ -105,7 +115,7 @@ function HomePage() {
         </section>
       )}
 
-      {app.sections.offers && offers.length > 0 && (
+      {sections.offers && offers.length > 0 && (
         <section className="mt-10">
           <RailHeading title={t("home.offers")} search={{ offers: true }} />
           <div className={rail}>
@@ -120,7 +130,7 @@ function HomePage() {
         </section>
       )}
 
-      {app.sections.new && fresh.length > 0 && (
+      {sections.new && fresh.length > 0 && (
         <section className="mt-10">
           <RailHeading title={t("home.newTitle")} search={{ fresh: true }} />
           <div className={rail}>
@@ -153,7 +163,7 @@ function HomePage() {
         ))}
       </section>
 
-      {app.sections.about && (
+      {sections.about && (
         <section className="mt-12 overflow-hidden rounded-[2rem] border bg-card">
           <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-10">
             <div>
@@ -176,4 +186,3 @@ function HomePage() {
     </div>
   );
 }
-

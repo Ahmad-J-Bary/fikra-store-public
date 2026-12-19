@@ -29,8 +29,8 @@ export function BannersContent() {
       id: `b${Date.now()}`,
       titleKey: "banners.slideTitle",
       bodyKey: "banners.slideSubtitle",
-      title: { ar: title},
-      body: { ar: body},
+      title: { ar: title },
+      body: { ar: body },
       hue: (app.banners.length * 67 + 40) % 360,
       active: true,
       href: "/shop",
@@ -104,7 +104,7 @@ export function BannersContent() {
                     onChange={(event) =>
                       app.saveBanner({
                         ...banner,
-                        title: { ar: event.target.value},
+                        title: { ar: event.target.value },
                       })
                     }
                     aria-label={t("banners.slideTitle")}
@@ -115,7 +115,7 @@ export function BannersContent() {
                     onChange={(event) =>
                       app.saveBanner({
                         ...banner,
-                        body: { ar: event.target.value},
+                        body: { ar: event.target.value },
                       })
                     }
                     aria-label={t("banners.slideSubtitle")}

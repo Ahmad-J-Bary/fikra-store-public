@@ -1,19 +1,19 @@
-import { authApi } from "@/modules/auth/api";
-import { cartApi } from "@/modules/cart/api";
-import { catalogApi } from "@/modules/catalog/api";
-import { checkoutApi } from "@/modules/checkout/api";
-import { customersApi } from "@/modules/customers/api";
-import { marketersApi } from "@/modules/marketers/api";
-import { mediaApi } from "@/modules/media/api";
-import { notificationsApi } from "@/modules/notifications/api";
-import { ordersApi } from "@/modules/orders/api";
-import { settingsApi } from "@/modules/settings/api";
+import { authApi } from "@fikra/services";
+import { cartApi } from "@fikra/services";
+import { catalogApi } from "@fikra/services";
+import { checkoutApi } from "@fikra/services";
+import { customersApi } from "@fikra/services";
+import { marketersApi } from "@fikra/services";
+import { mediaApi } from "@fikra/services";
+import { notificationsApi } from "@fikra/services";
+import { ordersApi } from "@fikra/services";
+import { settingsApi } from "@fikra/services";
 import { API_ORIGIN, ApiError, mediaUrl } from "@/shared/lib/http";
-import { ITEM_UNAVAILABLE } from "@/modules/api-shared/types";
+import { ITEM_UNAVAILABLE } from "@fikra/services";
 
 export { API_ORIGIN, ApiError, mediaUrl, ITEM_UNAVAILABLE };
-export { ensureAdminSession } from "@/modules/api-shared/session";
-export type * from "@/modules/api-shared/types";
+export { ensureAdminSession } from "@fikra/services";
+export type * from "@fikra/services";
 
 export const api = {
   ...catalogApi,

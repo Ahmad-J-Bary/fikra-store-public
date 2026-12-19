@@ -6,6 +6,17 @@
         "command": "node .cursor/hooks/block-env-commit.mjs",
         "matcher": "git\\s+(add|commit)",
         "failClosed": true
+      },
+      {
+        "command": "node .cursor/hooks/block-next-routes.mjs",
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node .cursor/hooks/block-next-routes.mjs",
+        "matcher": "Write|StrReplace|EditNotebook",
+        "failClosed": true
       }
     ]
   }

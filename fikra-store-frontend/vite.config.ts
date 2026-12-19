@@ -20,6 +20,17 @@ export default defineConfig({
       "/media": apiProxy,
     },
   },
+  ssr: {
+    noExternal: [
+      "@fikra/hooks",
+      "@fikra/i18n",
+      "@fikra/lib",
+      "@fikra/services",
+      "@fikra/types",
+      "@fikra/ui",
+      "@fikra/utils",
+    ],
+  },
   plugins: [
     tsConfigPaths(),
     tailwindcss(),

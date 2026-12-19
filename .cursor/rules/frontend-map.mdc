@@ -1,0 +1,22 @@
+---
+description: Package map and dependency direction for fikra-store-frontend
+globs: fikra-store-frontend/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend map
+
+The workspace lives in `fikra-store-frontend`. Routes stay in `src/routes` as TanStack files.
+
+Dependency direction:
+
+- app → hooks, ui, i18n
+- hooks → services, types
+- services → types, lib
+- ui → utils
+- lib → utils
+- types → utils
+
+`packages/ui` must not import the router, `useApp()`, or services. `packages/types` must not import React.
+
+Keep public URLs unchanged. Do not convert the app to Next.js, and do not move route files into `(storefront)` or `page.tsx`.

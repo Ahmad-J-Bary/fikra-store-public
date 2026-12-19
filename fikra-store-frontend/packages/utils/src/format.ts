@@ -1,0 +1,46 @@
+export type Lang = "ar";
+export type Currency = "SYP" | "USD";
+
+const SYP_LABEL: Record<Lang, string> = {
+  ar: "ل.س",
+};
+
+/** Amount only, tabular numerals, no currency code. */
+export function formatAmount(value: number, currency: Currency): string {
+  const digits = currency === "USD" ? 2 : 0;
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatDate(iso: string, lang: Lang, withTime = false): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SY-u-nu-latn" : "en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+  }).format(d);
+}
+
+export function formatRelative(iso: string, lang: Lang): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diff / 60000);
+  if (mins < 1) return lang === "ar" ? "الآن" : "just now";
+  if (mins < 60) return lang === "ar" ? `قبل ${mins} دقيقة` : `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return lang === "ar" ? `قبل ${hours} ساعة` : `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return lang === "ar" ? `قبل ${days} يوم` : `${days} d ago`;
+}
+
+/** Digits are rendered LTR-isolated everywhere, but grouped with the interface language. */
+export function formatCount(n: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === "ar" ? "ar-SY-u-nu-latn" : "en-US").format(n);
+}
+
+export function currencySymbol(currency: Currency): string {
+  return currency === "USD" ? "$" : SYP_LABEL.ar;
+}

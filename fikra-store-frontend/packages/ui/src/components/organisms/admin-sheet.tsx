@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+export function AdminSheet({
+  label,
+  dir = "rtl",
+  onClose,
+  children,
+}: {
+  label?: string;
+  dir?: "rtl" | "ltr";
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [dragY, setDragY] = useState(0);
+  const startY = useRef<number | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && window.matchMedia("(max-width: 767px)").matches) {
+        closeRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => closeRef.current()}
+        className="fixed inset-0 z-40 bg-foreground/55 backdrop-blur-[3px] motion-safe:animate-[fade_200ms_ease-out_both] md:hidden"
+      />
+      <aside
+        dir={dir}
+        aria-label={label}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+        className={
+          "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-4xl border-x border-t border-border bg-card shadow-pop md:static md:z-auto md:max-h-none md:w-100 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:shadow-none " +
+          (dragY === 0 ? "motion-safe:transition-transform motion-safe:duration-200" : "")
+        }
+      >
+        <div
+          aria-hidden="true"
+          className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-2.5 active:cursor-grabbing md:hidden"
+          onTouchStart={(event) => {
+            startY.current = event.touches[0]?.clientY ?? null;
+          }}
+          onTouchMove={(event) => {
+            if (startY.current == null) return;
+            const dy = (event.touches[0]?.clientY ?? startY.current) - startY.current;
+            setDragY(Math.max(0, dy));
+          }}
+          onTouchEnd={() => {
+            if (dragY > 110) closeRef.current();
+            startY.current = null;
+            setDragY(0);
+          }}
+        >
+          <span className="h-1.5 w-12 rounded-full bg-border" />
+        </div>
+        {children}
+      </aside>
+    </>
+  );
+}

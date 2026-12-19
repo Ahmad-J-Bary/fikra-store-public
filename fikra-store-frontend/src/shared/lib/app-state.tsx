@@ -10,8 +10,22 @@ import { useAdminData } from "@/app/contexts/use-admin-data";
 import { useOrderCallbacks } from "@/app/contexts/use-order-callbacks";
 import { useStorefrontActions } from "@/app/contexts/use-storefront-actions";
 import { useAdminActions } from "@/app/contexts/use-admin-actions";
+import { StoreBridgeProvider } from "@fikra/hooks";
 
-export type { Mode, Palette, Role, DeviceWidth, StoreStatus, SectionKey, Theme, StoreSettings, CartLine, CartDetail, CustomerSession, MediaQuota } from "@/app/contexts/model";
+export type {
+  Mode,
+  Palette,
+  Role,
+  DeviceWidth,
+  StoreStatus,
+  SectionKey,
+  Theme,
+  StoreSettings,
+  CartLine,
+  CartDetail,
+  CustomerSession,
+  MediaQuota,
+} from "@/app/contexts/model";
 export { useApp } from "@/app/contexts/app-context";
 export { AppProvider };
 
@@ -94,5 +108,24 @@ function AppProvider({ children }: { children: ReactNode }) {
     [state, device, customerTier, catalog, orders, storefront, admin, t, money, date],
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      <StoreBridgeProvider
+        value={{
+          role: state.role,
+          customer: state.customer,
+          cart: state.cart,
+          cartCount: catalog.cartCount,
+          cartTotalUsd: catalog.cartTotalUsd,
+          addToCart: storefront.addToCart,
+          setQty: storefront.setQty,
+          removeLine: storefront.removeLine,
+          clearCart: storefront.clearCart,
+          signOut: storefront.signOut,
+        }}
+      >
+        {children}
+      </StoreBridgeProvider>
+    </AppContext.Provider>
+  );
 }

@@ -2,6 +2,7 @@ pub mod auth;
 pub mod catalog;
 pub mod customers;
 pub mod error;
+pub mod home;
 pub mod identity;
 pub mod marketers;
 pub mod media;

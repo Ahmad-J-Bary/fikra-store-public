@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useApp } from "@/shared/lib/app-state";
-import { InvoiceSheet } from "@/widgets/invoice/InvoiceSheet";
+import { InvoiceSheet } from "@/modules/invoice/InvoiceSheet";
 import { AdminShell } from "@/modules/admin/AdminShell";
 import { EmptyState } from "@/shared/kit";
 

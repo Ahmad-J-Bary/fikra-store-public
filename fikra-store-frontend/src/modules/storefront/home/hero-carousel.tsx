@@ -1,17 +1,23 @@
-import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BannerArt } from "@/modules/storefront/components/ProductArt";
 import { mediaUrl } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
+import type { Banner } from "@/shared/lib/mock";
+import { DEFAULT_HOME_BANNERS } from "@fikra/types";
 
-export function HeroCarousel() {
+export function HeroCarousel({ banners }: { banners?: Banner[] }) {
   const app = useApp();
   const { t } = app;
-  const slides = app.banners.filter((banner) => banner.active);
+  const source = banners ?? app.banners;
+  const slides =
+    source.length > 0
+      ? source.filter((banner) => banner.active)
+      : DEFAULT_HOME_BANNERS.filter((banner) => banner.active);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Record<string, true>>({});
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -61,27 +67,32 @@ export function HeroCarousel() {
             {slide.body?.ar ?? t(slide.bodyKey)}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link
-              to="/shop"
+            <a
+              href={slide.href || "/shop"}
               className="inline-flex min-h-12 items-center rounded-2xl bg-primary px-5 text-sm font-extrabold text-primary-foreground shadow-card transition hover:bg-primary-hover"
             >
               {t("home.shopNow")}
-            </Link>
-            <Link
-              to="/shop"
-              search={{ offers: true }}
+            </a>
+            <a
+              href="/shop?offers=1"
               className="inline-flex min-h-12 items-center rounded-2xl border bg-surface px-5 text-sm font-extrabold transition hover:bg-muted"
             >
               {t("home.viewOffers")}
-            </Link>
+            </a>
           </div>
         </div>
         <div className="relative min-h-52 md:min-h-full">
-          {slide.image ? (
+          {slide.image && !brokenImages[slide.id] ? (
             <img
               src={mediaUrl(slide.image)}
               alt={slide.title?.ar ?? t(slide.titleKey)}
               className="absolute inset-0 size-full object-cover"
+              onError={() =>
+                setBrokenImages((current) => ({
+                  ...current,
+                  [slide.id]: true,
+                }))
+              }
             />
           ) : (
             <BannerArt hue={slide.hue} className="absolute inset-0" />
@@ -131,4 +142,3 @@ export function HeroCarousel() {
     </section>
   );
 }
-

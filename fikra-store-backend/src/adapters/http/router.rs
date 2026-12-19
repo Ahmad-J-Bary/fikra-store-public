@@ -1,5 +1,5 @@
 use crate::adapters::http::{
-    catalog, customers, identity, marketers, media, notifications, orders, rate, settings,
+    catalog, customers, home, identity, marketers, media, notifications, orders, rate, settings,
 };
 use crate::state::AppState;
 use axum::http::{header, HeaderValue};
@@ -16,6 +16,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/auth", identity::router())
         .nest("/v1/products", catalog::router())
         .nest("/v1/settings", settings::router())
+        .nest("/v1/home", home::router())
         .nest("/v1/rate", rate::router())
         .nest("/v1/orders", orders::router())
         .nest("/v1/customers", customers::router())
@@ -27,6 +28,8 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/admin/categories", catalog::admin_router())
         .nest("/v1/admin/media", media::router())
         .nest("/v1/admin/settings", settings::admin_router())
+        .nest("/v1/admin/home", home::admin_router())
+        .nest("/v1/admin/banners", home::admin_banners_router())
         .nest("/v1/admin/notifications", notifications::router())
         .nest("/v1/admin/activity", notifications::activity_router());
 

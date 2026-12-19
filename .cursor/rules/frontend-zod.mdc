@@ -1,0 +1,13 @@
+---
+description: Parse API payloads with Zod at the service boundary
+globs: fikra-store-frontend/packages/{types,services}/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Zod at the service boundary
+
+`@fikra/types` owns wire schemas. Infer TypeScript types with `z.infer`. Do not keep a second handwritten interface for the same payload.
+
+Each `@fikra/services` function calls transport, parses the response with the matching schema, then maps to the UI model when Rust and the screen disagree.
+
+Public homepage reads use `@fikra/services/public`. Admin banner writes use `@fikra/services/admin` and the real admin session. Do not publish home content through `ensureAdminSession`.

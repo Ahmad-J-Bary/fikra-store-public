@@ -1,0 +1,275 @@
+import type { MediaItem } from "@fikra/types";
+/* API and domain DTO types shared by the feature api modules. */
+export type ApiLocalized = { ar: string };
+
+export type ApiDiscount = { type: string; value: number } | null;
+
+export interface ApiProductColor {
+  id: string;
+  name: string;
+  hex?: string | null;
+  image?: string | null;
+}
+
+export interface ApiProduct {
+  id: string;
+  slug: string;
+  name: ApiLocalized;
+  description: ApiLocalized;
+  details: ApiLocalized;
+  category: string;
+  priceUsd: number;
+  wholesalePriceUsd: number | null;
+  halfWholesalePriceUsd: number | null;
+  /** Sent by the API only when the server stores the retail switch. */
+  visibleToRetail?: boolean;
+  visibleToHalf: boolean;
+  visibleToWholesale: boolean;
+  discount: ApiDiscount;
+  availability: string;
+  status: string;
+  featured: boolean;
+  isNew: boolean;
+  hues: number[];
+  imageUrl: string;
+  images: string[];
+  colors?: ApiProductColor[];
+  videoUrl: string | null;
+  stock: number;
+  barcode?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiCategory {
+  slug: string;
+  name: ApiLocalized;
+  active: boolean;
+  order: number;
+  image?: string;
+  visibleToRetail?: boolean;
+  visibleToHalf?: boolean;
+  visibleToWholesale?: boolean;
+}
+
+export interface ApiOrder {
+  no: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone: string;
+  city: string;
+  address: string;
+  note: string;
+  lines: {
+    productId: string;
+    name: ApiLocalized;
+    unitUsd: number;
+    qty: number;
+    discountPct: number;
+  }[];
+  status: string;
+  paymentStatus: string;
+  paymentCurrency: string;
+  totalUsd: number;
+  couponCode?: string | null;
+  couponDiscountUsd?: number;
+  marketerId?: string | null;
+  marketerName?: string | null;
+  commissionPct?: number;
+  commissionUsd?: number;
+  commissionStatus?: string;
+  createdAt: string;
+}
+
+export interface ApiUser {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  role: string;
+  isActive: boolean;
+  /** retail, half or wholesale. Set by the admin. */
+  priceTier?: string;
+  createdAt?: string;
+}
+
+export interface CreateOrderInput {
+  items: { product_id: string; qty: number }[];
+  name: string;
+  phone: string;
+  city: string;
+  address: string;
+  note: string;
+  /** The code the customer typed in the cart. The API checks it. */
+  discount_code?: string | undefined;
+  /** Total the customer saw. The API rejects the order with 409 when it changed. */
+  expected_total?: number | undefined;
+}
+
+export type MarketerStatus = "pending" | "active" | "rejected" | "suspended";
+
+export interface MarketerStats {
+  ordersCount: number;
+  ordersTotalUsd: number;
+  pendingUsd: number;
+  earnedUsd: number;
+  paidUsd: number;
+}
+
+export interface MarketerOrder {
+  no: string;
+  createdAt: string;
+  status: string;
+  totalUsd: number;
+  couponDiscountUsd: number;
+  commissionUsd: number;
+  commissionStatus: string;
+}
+
+export interface MarketerMe {
+  id: string;
+  fullName: string;
+  phone: string;
+  code: string;
+  status: MarketerStatus;
+  customerDiscountPct: number;
+  commissionPct: number;
+  createdAt: string;
+  stats: MarketerStats;
+  orders: MarketerOrder[];
+}
+
+export interface MarketerAdminRow {
+  id: string;
+  fullName: string;
+  phone: string;
+  code: string;
+  status: MarketerStatus;
+  customerDiscountPct: number;
+  commissionPct: number;
+  instagram: string;
+  whatsapp: string;
+  note: string;
+  createdAt: string;
+  ordersCount: number;
+  ordersTotalUsd: number;
+  pendingUsd: number;
+  earnedUsd: number;
+  paidUsd: number;
+}
+
+export interface MarketerAdminOrder {
+  no: string;
+  createdAt: string;
+  status: string;
+  customerName: string;
+  totalUsd: number;
+  couponDiscountUsd: number;
+  commissionUsd: number;
+  commissionStatus: string;
+  commissionPaidAt?: string | null;
+}
+
+export interface MarketerAdminDetail extends MarketerAdminRow {
+  orders: MarketerAdminOrder[];
+}
+
+export interface MarketerDefaults {
+  customerDiscountPct: number;
+  commissionPct: number;
+}
+
+export interface MarketerApplyInput {
+  fullName: string;
+  phone: string;
+  password: string;
+  instagram?: string | undefined;
+  whatsapp?: string | undefined;
+  note?: string | undefined;
+}
+
+export type MerchantApplicationStatus = "pending" | "approved" | "rejected";
+
+export interface MerchantApplication {
+  id: string;
+  phone: string;
+  fullName: string;
+  storeName: string;
+  businessType: string;
+  city: string;
+  expectedQuantity: string;
+  whatsapp: string;
+  note: string;
+  status: MerchantApplicationStatus;
+  rejectionReason: string;
+  createdAt: string;
+  updatedAt: string;
+  priceTier: string;
+}
+
+export interface MerchantApplicationState {
+  application: MerchantApplication | null;
+  priceTier: string;
+}
+
+export interface MerchantApplicationInput {
+  phone: string;
+  fullName: string;
+  storeName: string;
+  businessType: string;
+  city: string;
+  expectedQuantity: string;
+  whatsapp?: string | undefined;
+  note?: string | undefined;
+}
+
+export interface ApiMedia {
+  id: string;
+  url: string;
+  fileName: string;
+  originalName: string;
+  mime: string;
+  kind: string;
+  sizeBytes: number;
+  createdAt: string;
+  usedIn: number;
+}
+
+export interface ApiMediaQuota {
+  usedBytes: number;
+  totalBytes: number;
+  fileCount: number;
+}
+
+export interface MediaLibrary {
+  items: MediaItem[];
+  quota: ApiMediaQuota;
+}
+
+export interface NotificationItem {
+  id: string;
+  kind: string;
+  title: { ar: string };
+  body: { ar: string };
+  /** Admin path of the related record, e.g. /admin/orders/FK-1024. */
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationSummary {
+  unread: number;
+  unreadOrders: number;
+  latestAt: string;
+}
+
+export interface StoreBranding {
+  storeName: string;
+  /** Also the browser tab icon. */
+  logoUrl: string | null;
+  /** The store WhatsApp number. It also receives the automatic order notifications. */
+  whatsapp?: string | undefined;
+}
+
+/** The product left the catalog or is hidden from this customer type. */
+export const ITEM_UNAVAILABLE = "item_unavailable";

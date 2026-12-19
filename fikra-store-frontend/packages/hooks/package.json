@@ -1,0 +1,15 @@
+{
+  "name": "@fikra/hooks",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "dependencies": {
+    "@fikra/services": "workspace:*",
+    "@fikra/types": "workspace:*"
+  }
+}

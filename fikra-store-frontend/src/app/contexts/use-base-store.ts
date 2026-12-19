@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Currency, PriceTier } from "@/shared/lib/mock";
 import { HERO_BANNERS, STORE, setDemoUsdToSyp, setUsdToSyp } from "@/shared/lib/store-config";
+import { getHome } from "@fikra/services/public";
+import { createBanner, getAdminHome, saveHomeSections, updateBanner } from "@fikra/services/admin";
+import type { Banner as HomeBanner, BannerWrite, HomeSections } from "@fikra/types";
 import { api, type MerchantApplication, type NotificationItem } from "@/shared/lib/api";
 import { translate } from "@/shared/lib/i18n";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
@@ -10,6 +13,79 @@ import { STORAGE_KEY, loadPersisted, loadPlacedOrders } from "./persistence";
 import type { DeviceWidth, MediaQuota, PersistedState, StoreSettings, Theme } from "./model";
 import { initialState } from "./model";
 import { phoneDigits } from "@/shared/lib/phone";
+import type { Banner } from "@/shared/lib/mock";
+
+const HOME_IMPORT_KEY = "fikra-home-imported-v1";
+
+function toBannerWrite(banner: Banner): BannerWrite {
+  const write: BannerWrite = {
+    id: banner.id,
+    titleKey: banner.titleKey,
+    bodyKey: banner.bodyKey,
+    hue: banner.hue,
+    active: banner.active,
+    href: banner.href || "/shop",
+    image: banner.image ?? null,
+  };
+  if (banner.title) write.title = banner.title;
+  if (banner.body) write.body = banner.body;
+  return write;
+}
+
+function bannersLookCustom(banners: Banner[] | undefined): banners is Banner[] {
+  if (!banners?.length) return false;
+  if (banners.length !== HERO_BANNERS.length) return true;
+  return banners.some((banner, index) => {
+    const seed = HERO_BANNERS[index];
+    if (!seed) return true;
+    return (
+      banner.id !== seed.id ||
+      banner.href !== seed.href ||
+      banner.active !== seed.active ||
+      Boolean(banner.image) ||
+      Boolean(banner.title) ||
+      Boolean(banner.body)
+    );
+  });
+}
+
+async function importLocalHome(
+  storedBanners: Banner[] | undefined,
+  storedSections: HomeSections | undefined,
+) {
+  if (typeof window === "undefined") return;
+  if (window.localStorage.getItem(HOME_IMPORT_KEY) === "1") return;
+  if (!bannersLookCustom(storedBanners) && !storedSections) {
+    window.localStorage.setItem(HOME_IMPORT_KEY, "1");
+    return;
+  }
+  const current = await getAdminHome();
+  const known = new Set(current.banners.map((banner) => banner.id));
+  if (bannersLookCustom(storedBanners)) {
+    for (const banner of storedBanners) {
+      const write = toBannerWrite(banner);
+      if (known.has(banner.id)) await updateBanner(banner.id, write);
+      else await createBanner(write);
+    }
+  }
+  if (storedSections) await saveHomeSections(storedSections);
+  window.localStorage.setItem(HOME_IMPORT_KEY, "1");
+}
+
+function toStoreBanner(banner: HomeBanner): Banner {
+  const next: Banner = {
+    id: banner.id,
+    titleKey: banner.titleKey,
+    bodyKey: banner.bodyKey,
+    hue: banner.hue,
+    active: banner.active,
+    href: banner.href,
+  };
+  if (banner.title) next.title = banner.title;
+  if (banner.body) next.body = banner.body;
+  if (banner.image) next.image = banner.image;
+  return next;
+}
 
 export function useBaseStore() {
   const [state, setState] = useState<PersistedState>(initialState);
@@ -24,9 +100,14 @@ export function useBaseStore() {
     fileCount: 0,
   });
   const lastPersistedRef = useRef<string | null>(null);
+  const pendingHomeImportRef = useRef<{ banners?: Banner[]; sections?: HomeSections } | null>(null);
 
   useEffect(() => {
     const stored = loadPersisted();
+    const pending: { banners?: Banner[]; sections?: HomeSections } = {};
+    if (stored.banners) pending.banners = stored.banners;
+    if (stored.sections) pending.sections = stored.sections;
+    pendingHomeImportRef.current = pending;
     // Drop the obsolete 11250 rate that older saved sessions may carry.
     if (stored.settings?.manualRate === 11250) {
       delete (stored.settings as Partial<StoreSettings>).manualRate;
@@ -74,7 +155,8 @@ export function useBaseStore() {
       customers: [],
       media: [],
       activity: [],
-      banners: stored.banners && stored.banners.length > 0 ? stored.banners : HERO_BANNERS,
+      banners: prev.banners,
+      sections: prev.sections,
       settings: { ...prev.settings, ...(stored.settings ?? {}) },
     }));
     setHydrated(true);
@@ -82,7 +164,8 @@ export function useBaseStore() {
 
   useEffect(() => {
     if (!hydrated) return;
-    const serialized = JSON.stringify(state);
+    const { banners: _banners, sections: _sections, ...persisted } = state;
+    const serialized = JSON.stringify(persisted);
     lastPersistedRef.current = serialized;
     try {
       window.localStorage.setItem(STORAGE_KEY, serialized);
@@ -114,7 +197,8 @@ export function useBaseStore() {
           theme: stored.theme ?? prev.theme,
           settings: { ...prev.settings, ...(stored.settings ?? {}) },
           categories: stored.categories ?? prev.categories,
-          banners: stored.banners && stored.banners.length > 0 ? stored.banners : prev.banners,
+          banners: prev.banners,
+          sections: prev.sections,
         }));
       } catch {
         /* ignore malformed storage */
@@ -130,6 +214,51 @@ export function useBaseStore() {
     document.documentElement.lang = "ar";
     document.documentElement.dir = "rtl";
   }, []);
+
+  // Homepage slides and section flags live on the API, so every visitor sees the same home.
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        if (state.role === "admin") {
+          const pending = pendingHomeImportRef.current;
+          try {
+            await importLocalHome(pending?.banners, pending?.sections);
+          } catch {
+            /* keep going with the server copy if the one-time import cannot write */
+          }
+          pendingHomeImportRef.current = null;
+        }
+        const home = state.role === "admin" ? await getAdminHome() : await getHome();
+        if (cancelled) return;
+        setState((prev) => ({
+          ...prev,
+          banners: home.banners.map(toStoreBanner),
+          sections: home.sections,
+        }));
+      } catch {
+        if (state.role === "admin") {
+          try {
+            const home = await getHome();
+            if (cancelled) return;
+            setState((prev) => ({
+              ...prev,
+              banners: home.banners.map(toStoreBanner),
+              sections: home.sections,
+            }));
+            return;
+          } catch {
+            /* keep the seed slides already in memory */
+          }
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, state.role]);
 
   // Branding lives on the API, so every visitor sees the same logo and tab icon.
   useEffect(() => {

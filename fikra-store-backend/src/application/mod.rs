@@ -4,6 +4,7 @@
 pub mod catalog;
 pub mod checkout_otp;
 pub mod customers;
+pub mod home;
 pub mod identity;
 pub mod marketers;
 pub mod media;

@@ -3,137 +3,39 @@
  * Business data (products, orders, customers) now comes from the Rust API.
  */
 
-export type Localized = { ar: string;};
-export type Availability = "available" | "limited" | "soldout";
-export type ProductStatus = "draft" | "active" | "unpublished";
-export type OrderStatus = "new" | "confirmed" | "completed" | "cancelled";
-export type PaymentStatus = "unpaid" | "paid" | "refundedOutside";
-export type Currency = "SYP" | "USD";
-export type CommissionStatus = "none" | "pending" | "earned" | "paid" | "void";
+export type {
+  ActivityEntry,
+  Address,
+  Availability,
+  Category,
+  CommissionStatus,
+  Currency,
+  Customer,
+  Discount,
+  Invoice,
+  Localized,
+  MediaItem,
+  Order,
+  OrderLine,
+  OrderStatus,
+  PaymentStatus,
+  PriceTier,
+  Product,
+  ProductStatus,
+} from "@fikra/types";
 
-export type Discount = { type: "amount" | "percent"; value: number };
-
-export interface Product {
-  id: string;
-  slug: string;
-  name: Localized;
-  description: Localized;
-  details: Localized;
-  category: string;
-  priceUsd: number;
-  /** Unit price in USD for approved wholesale customers. */
-  wholesalePrice?: number | undefined;
-  /** Unit price in USD while the quantity stays at or below the threshold. */
-  halfWholesalePrice?: number | undefined;
-  /** The admin can hide the product from retail customers. */
-  visibleToRetail?: boolean | undefined;
-  /** The admin can hide the product from the half-wholesale tier. */
-  visibleToHalf?: boolean | undefined;
-  /** The admin can hide the product from the wholesale tier. */
-  visibleToWholesale?: boolean | undefined;
-  discount: Discount | null;
-  availability: Availability;
-  status: ProductStatus;
-  featured: boolean;
-  isNew: boolean;
-  hues: number[];
-  /** Uploaded images from the media library. The first one is the main image. */
-  images?: string[] | undefined;
-  /** Optional product colors. Each color has a name, an optional hex value and an optional image. */
-  colors?:
-    | {
-        id: string;
-        name: string;
-        hex?: string | undefined;
-        image?: string | undefined;
-      }[]
-    | undefined;
-  stock?: number | undefined;
-  barcode?: string | undefined;
-  videoUrl?: string | undefined;
-  internalNote?: string | undefined;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Category {
-  slug: string;
-  name: Localized;
-  active: boolean;
-  order: number;
-  /** Uploaded image path from the media library. */
-  image?: string | undefined;
-  /** The admin can hide the category and its products from the retail tier. */
-  visibleToRetail?: boolean | undefined;
-  /** The admin can hide the category and its products from the half-wholesale tier. */
-  visibleToHalf?: boolean | undefined;
-  /** The admin can hide the category and its products from the wholesale tier. */
-  visibleToWholesale?: boolean | undefined;
-}
-
-export interface Address {
-  id: string;
-  label: string;
-  city: string;
-  address: string;
-}
+import type {
+  Availability,
+  Localized,
+  Order,
+  OrderLine,
+  OrderStatus,
+  PriceTier,
+  Product,
+} from "@fikra/types";
 
 /** Which prices a customer may see. The admin sets this per customer. */
-export type PriceTier = "retail" | "half" | "wholesale";
-
 export const PRICE_TIERS: PriceTier[] = ["retail", "half", "wholesale"];
-
-export interface Customer {
-  id: string;
-  name: string;
-  phone: string;
-  /** Wholesale access granted by the admin. Retail customers see normal prices only. */
-  priceTier: PriceTier;
-  createdAt: string;
-  addresses: Address[];
-}
-
-export interface OrderLine {
-  productId: string;
-  name: Localized;
-  unitUsd: number;
-  qty: number;
-  discountPct: number;
-}
-
-export interface Invoice {
-  no: string;
-  currency: Currency;
-  rate: number;
-  issuedAt: string;
-}
-
-export interface Order {
-  no: string;
-  customerId?: string | undefined;
-  customerName: string;
-  customerPhone: string;
-  city: string;
-  address: string;
-  note: string;
-  lines: OrderLine[];
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  paymentCurrency: Currency;
-  paidAt?: string | undefined;
-  invoice?: Invoice | undefined;
-  internalNotes: string;
-  createdAt: string;
-  /** The marketer discount code entered by the customer, when used. */
-  couponCode?: string | undefined;
-  /** The discount amount in USD, taken from the order total. */
-  couponDiscountUsd?: number | undefined;
-  marketerId?: string | undefined;
-  marketerName?: string | undefined;
-  commissionPct?: number | undefined;
-  commissionUsd?: number | undefined;
-  commissionStatus?: CommissionStatus | undefined;
-}
 
 export interface Banner {
   id: string;
@@ -146,29 +48,6 @@ export interface Banner {
   href: string;
   /** Uploaded slide image path from the media library. */
   image?: string | undefined;
-}
-
-export interface MediaItem {
-  id: string;
-  /** Original file name. */
-  name: string;
-  /** Path served by the API, for example `/media/abc.png`. */
-  url: string;
-  kind: "image" | "video";
-  mime: string;
-  /** Size in bytes. */
-  size: number;
-  createdAt: string;
-  usedIn: number;
-}
-
-export interface ActivityEntry {
-  id: string;
-  at: string;
-  actor: string;
-  action: Localized;
-  target: Localized;
-  kind: "price" | "order" | "invoice" | "settings" | "security" | "product";
 }
 
 /* ---------- price helpers ---------- */
