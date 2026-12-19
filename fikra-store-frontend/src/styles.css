@@ -609,10 +609,16 @@
   white-space: nowrap;
   word-break: normal;
 }
-.purchase-invoice-compact .purchase-invoice-name {
+.purchase-invoice-compact .purchase-invoice-table td.purchase-invoice-name {
   text-align: start;
   font-size: 15px;
   font-weight: 700;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.purchase-invoice-compact .purchase-invoice-table th:nth-child(2) {
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 .purchase-invoice-compact .purchase-invoice-product {
   width: 36px;
@@ -627,6 +633,54 @@
   gap: 4px;
   margin-top: 12px;
   font-size: 14px;
+}
+
+/* Narrow phones: give اسم المنتج room so each word stays on one line. */
+@media (max-width: 429px) {
+  .purchase-invoice-compact {
+    padding-inline: 4px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table th,
+  .purchase-invoice-compact .purchase-invoice-table td {
+    padding: 4px 1px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(1),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(1) {
+    width: 30px;
+  }
+  .purchase-invoice-compact .purchase-invoice-product {
+    width: 28px;
+    height: 28px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(3),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(3) {
+    width: 40px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(5),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
+    width: 68px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
+    font-size: 11px;
+  }
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(4) {
+    white-space: normal;
+    word-break: normal;
+    line-height: 1.25;
+  }
+}
+
+/* Smallest phones: keep Arabic name words intact without clipping prices. */
+@media (max-width: 339px) {
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
+  .purchase-invoice-compact .purchase-invoice-table th:nth-child(5),
+  .purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
+    width: 64px;
+  }
 }
 
 /* ---------- Print (customer + admin invoices) ---------- */

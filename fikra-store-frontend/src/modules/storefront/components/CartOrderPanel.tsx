@@ -271,12 +271,12 @@ export function CartOrderPanel({
           {invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
         </Button>
         {invoiceOpen ? (
-          <div id="cart-order-invoice" className="-mx-5 grid gap-2 sm:-mx-6">
+          <div id="cart-order-invoice" className="grid gap-3">
             <FittedPurchaseInvoice model={invoiceModel(draft)} />
             <Button
               type="button"
               variant="outline"
-              className="h-10 w-full rounded-2xl text-sm font-bold"
+              className="h-11 w-full rounded-2xl text-sm font-bold"
               disabled={pdfBusy}
               onClick={() => {
                 setPdfBusy(true);

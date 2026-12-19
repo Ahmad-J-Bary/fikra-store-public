@@ -52,7 +52,17 @@ export function PurchaseInvoice({
             <th>#</th>
             <th>اسم المنتج</th>
             <th>الكمية</th>
-            <th>سعر الوحدة</th>
+            <th>
+              {compact ? (
+                <>
+                  سعر
+                  <br />
+                  الوحدة
+                </>
+              ) : (
+                "سعر الوحدة"
+              )}
+            </th>
             <th>الإجمالي</th>
           </tr>
         </thead>
