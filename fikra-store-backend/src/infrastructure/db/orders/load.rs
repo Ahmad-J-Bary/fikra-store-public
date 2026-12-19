@@ -101,6 +101,61 @@ pub async fn load_orders(
 }
 
 pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sqlx::Error> {
-    Ok(load_orders(pool, None).await?.into_iter().find(|o| o.no == no))
+    let row = sqlx::query_as::<_, OrderRow>(
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.commission_pct, o.commission_usd, o.commission_status
+         FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
+         WHERE o.order_no = $1",
+    )
+    .bind(no)
+    .fetch_optional(pool)
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let items = sqlx::query_as::<_, ItemRow>(
+        "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+    )
+    .bind(row.id)
+    .fetch_all(pool)
+    .await?;
+    Ok(Some(order_from_row(row, items)))
+}
+
+fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
+    let lines = items
+        .into_iter()
+        .map(|item| OrderLineDto {
+            product_id: item.product_id.map(|id| id.to_string()).unwrap_or_default(),
+            name: Localized { ar: item.name_ar, en: item.name_en },
+            unit_usd: item.unit_usd,
+            qty: item.qty,
+            discount_pct: 0,
+        })
+        .collect();
+    OrderDto {
+        no: row.order_no,
+        customer_id: row.user_id.map(|id| id.to_string()),
+        customer_name: row.customer_name,
+        customer_phone: row.customer_phone,
+        city: row.city,
+        address: row.address,
+        note: row.note,
+        lines,
+        status: row.status,
+        payment_status: row.payment_status,
+        payment_currency: "USD".to_string(),
+        payment_method: "cod".to_string(),
+        total_usd: row.total_usd,
+        coupon_code: row.coupon_code,
+        coupon_discount_usd: row.coupon_discount_usd,
+        marketer_id: row.marketer_id.map(|id| id.to_string()),
+        marketer_name: row.marketer_name,
+        commission_pct: row.commission_pct,
+        commission_usd: row.commission_usd,
+        commission_status: row.commission_status,
+        created_at: row.created_at.to_rfc3339(),
+    }
 }
 

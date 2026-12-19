@@ -33,23 +33,24 @@ pub async fn create_order(
     if body.address.trim().is_empty() {
         return Err(AppError::validation_error("Delivery address is required"));
     }
+    let Some(user) = user else {
+        return Err(AppError::Unauthorized("Not signed in".into()));
+    };
+    if digits_only(&body.phone) != digits_only(&user.phone) {
+        return Err(AppError::validation_error(
+            "Order phone must match the signed-in phone",
+        ));
+    }
 
     let pool = state.db()?;
     let mut tx = pool.begin().await?;
 
-    // Orders carry a customer session after OTP. Without one, read the type by phone digits.
-    let mut customer_id = user.as_ref().map(|u| u.id);
-    let tier = match user.as_ref() {
-        Some(u) if !u.price_tier.is_empty() => u.price_tier.clone(),
-        _ => db::customers::tier_for_phone(pool, &body.phone).await?,
+    let customer_id = Some(user.id);
+    let tier = if user.price_tier.is_empty() {
+        "retail".to_string()
+    } else {
+        user.price_tier.clone()
     };
-    if tier != "retail"
-        && customer_id.is_none()
-        && let Some(id) =
-            db::orders::find_customer_by_phone(&mut tx, &digits_only(&body.phone)).await?
-    {
-        customer_id = Some(id);
-    }
     let tier_enum = PriceTier::parse(&tier);
 
     let mut lines: Vec<OrderLineDto> = Vec::new();
@@ -58,6 +59,9 @@ pub async fn create_order(
     for item in &body.items {
         if item.qty < 1 {
             return Err(AppError::validation_error("Quantity must be at least 1"));
+        }
+        if item.qty > 99 {
+            return Err(AppError::validation_error("Quantity must be at most 99"));
         }
         let product = db::orders::find_product(&mut tx, &item.product_id)
             .await?
@@ -82,6 +86,12 @@ pub async fn create_order(
         if Availability::parse(&product.availability).is_some_and(|a| a.is_sold_out()) {
             return Err(AppError::validation_error(&format!(
                 "{} is sold out",
+                product.name_en
+            )));
+        }
+        if product.stock > 0 && item.qty > product.stock {
+            return Err(AppError::validation_error(&format!(
+                "{} does not have enough stock",
                 product.name_en
             )));
         }

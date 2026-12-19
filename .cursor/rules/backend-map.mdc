@@ -1,0 +1,24 @@
+---
+description: Backend layout and dependency direction for fikra-store-backend
+globs: fikra-store-backend/**/*.rs
+alwaysApply: false
+---
+
+# Backend map
+
+This API is Axum 0.7, SQLx, and PostgreSQL. Media stays on local disk. Do not rewrite it as Axum 0.8, Next.js, R2, or OpenAPI.
+
+Dependency direction: `adapters/http` and `infrastructure` may call `application`. `application` may call `domain`. `domain` must not import Axum, SQLx, or dotenvy.
+
+Where a change belongs:
+
+- Order create, status, and WhatsApp PDF: `src/application/orders/`
+- Customer storefront vs admin use cases: `src/application/customers/`
+- Marketer signup vs admin commands: `src/application/marketers/`
+- SQL: `src/infrastructure/db/<area>/`
+- HTTP shapes and handlers: `src/adapters/http/`
+- Config reads: `src/config.rs` only
+
+Keep the public module paths stable. `application::orders` and `infrastructure::db::catalog` are re-exported from their `mod.rs` files.
+
+TanStack routes are not part of this backend. Do not move SQL into handlers.

@@ -4,8 +4,8 @@ import { toOrder } from "@/modules/api-shared/transform";
 import { request } from "@/shared/lib/http";
 
 export const checkoutApi = {
-  requestOtp: (phone: string): Promise<{ success: boolean }> =>
-    request<{ success: boolean }>("/auth/otp/request", {
+  requestOtp: (phone: string): Promise<{ success: boolean; code?: string }> =>
+    request<{ success: boolean; code?: string }>("/auth/otp/request", {
       method: "POST",
       body: JSON.stringify({ phone }),
     }),

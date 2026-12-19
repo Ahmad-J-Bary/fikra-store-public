@@ -3,20 +3,18 @@
 use crate::adapters::http::auth::{
     clear_cookie, create_session, current_user, delete_session, session_cookie, session_token,
 };
-use crate::application::checkout_otp;
-use crate::domain::identity;
+use crate::application::{checkout_otp, identity as identity_use_cases};
 use crate::errors::AppError;
-use crate::infrastructure::db;
 use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::security;
 use crate::state::AppState;
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::http::{header, HeaderMap};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
+use std::net::SocketAddr;
+use std::time::Duration;
 
 #[derive(Deserialize)]
 pub struct RegisterRequest {
@@ -64,61 +62,53 @@ pub fn admin_router() -> Router<AppState> {
     Router::new().route("/users", get(list_users))
 }
 
+fn client_ip(addr: Option<ConnectInfo<SocketAddr>>) -> String {
+    addr.map(|ConnectInfo(socket)| socket.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+fn limit_auth(state: &AppState, ip: &str, bucket: &str) -> Result<(), AppError> {
+    if state
+        .limits
+        .allow(&format!("{bucket}:{ip}"), 20, Duration::from_secs(15 * 60))
+    {
+        Ok(())
+    } else {
+        Err(AppError::too_many_requests("Too many attempts, try later"))
+    }
+}
+
 async fn register(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<RegisterRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let email = identity::normalize_email(&body.email);
-    if !identity::valid_email(&email) {
-        return Err(AppError::validation_error("A valid email is required"));
-    }
-    if body.password.len() < 8 {
-        return Err(AppError::validation_error(
-            "Password must be at least 8 characters",
-        ));
-    }
-    if body.full_name.trim().is_empty() {
-        return Err(AppError::validation_error("Full name is required"));
-    }
-    let pool = state.db()?;
-    if db::identity::email_taken(pool, &email).await? {
-        return Err(AppError::validation_error("This email is already registered"));
-    }
-    let hash = security::hash_secret(&body.password).map_err(AppError::Internal)?;
-    let id = Uuid::new_v4();
-    db::identity::insert_user(
-        pool,
-        id,
-        &email,
-        &hash,
-        body.full_name.trim(),
+    limit_auth(&state, &client_ip(addr), "register")?;
+    let user = identity_use_cases::register(
+        &state,
+        &body.email,
+        &body.password,
+        &body.full_name,
         &body.phone.unwrap_or_default(),
     )
     .await?;
-    let user = db::identity::load_user(pool, id).await?;
-    let token = create_session(&state, id).await?;
+    let token = create_session(&state, user.id).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token))],
         Json(AuthResponse { success: true, user }),
     ))
 }
 
 async fn login(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let pool = state.db()?;
-    let email = identity::normalize_email(&body.email);
-    let (id, hash) = db::identity::find_credentials(pool, &email)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("Wrong email or password".into()))?;
-    if !security::verify_secret(&body.password, &hash) {
-        return Err(AppError::Unauthorized("Wrong email or password".into()));
-    }
-    let user = db::identity::load_user(pool, id).await?;
-    let token = create_session(&state, id).await?;
+    limit_auth(&state, &client_ip(addr), "login")?;
+    let user = identity_use_cases::login(&state, &body.email, &body.password).await?;
+    let token = create_session(&state, user.id).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token))],
         Json(AuthResponse { success: true, user }),
     ))
 }
@@ -131,7 +121,7 @@ async fn logout(
         delete_session(&state, &token).await?;
     }
     Ok((
-        [(header::SET_COOKIE, clear_cookie())],
+        [(header::SET_COOKIE, clear_cookie(&state))],
         Json(serde_json::json!({ "success": true })),
     ))
 }
@@ -143,20 +133,28 @@ async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<Au
 
 async fn request_otp(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<OtpRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    checkout_otp::request_otp(&state, &body.phone).await?;
-    Ok(Json(serde_json::json!({ "success": true })))
+    limit_auth(&state, &client_ip(addr), "otp")?;
+    let code = checkout_otp::request_otp(&state, &body.phone).await?;
+    let mut body = serde_json::json!({ "success": true });
+    if let Some(code) = code {
+        body["code"] = serde_json::Value::String(code);
+    }
+    Ok(Json(body))
 }
 
 /// Check the code and open a customer session. The cookie carries the session.
 async fn verify_otp(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<OtpVerifyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    limit_auth(&state, &client_ip(addr), "otp-verify")?;
     let (user, token) = checkout_otp::verify_otp(&state, &body.phone, &body.code).await?;
     Ok((
-        [(header::SET_COOKIE, session_cookie(&token))],
+        [(header::SET_COOKIE, session_cookie(&state, &token))],
         Json(AuthResponse { success: true, user }),
     ))
 }
@@ -164,8 +162,7 @@ async fn verify_otp(
 async fn list_users(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Result<Json<Vec<db::identity::AdminUserResponse>>, AppError> {
+) -> Result<Json<Vec<crate::infrastructure::db::identity::AdminUserResponse>>, AppError> {
     crate::adapters::http::auth::current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::identity::list_users(pool).await?))
+    Ok(Json(identity_use_cases::list_users(&state).await?))
 }

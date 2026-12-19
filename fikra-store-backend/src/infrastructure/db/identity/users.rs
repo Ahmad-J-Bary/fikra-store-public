@@ -5,7 +5,7 @@ use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
 pub async fn find_credentials(pool: &DbPool, email: &str) -> Result<Option<(Uuid, String)>, sqlx::Error> {
-    sqlx::query_as("SELECT id, password_hash FROM users WHERE email = $1")
+    sqlx::query_as("SELECT id, password_hash FROM users WHERE email = $1 AND is_active = TRUE")
         .bind(email)
         .fetch_optional(pool)
         .await

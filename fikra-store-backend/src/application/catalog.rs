@@ -24,8 +24,9 @@ pub async fn get_product(
     pool: &db::DbPool,
     id_or_slug: &str,
     tier: Option<&str>,
+    all_rows: bool,
 ) -> Result<Option<ProductRow>, AppError> {
-    Ok(db::catalog::get_product(pool, id_or_slug, tier).await?)
+    Ok(db::catalog::get_product(pool, id_or_slug, tier, all_rows).await?)
 }
 
 pub async fn list_categories(
@@ -73,25 +74,26 @@ pub async fn delete_category(
 }
 
 /// The customer type this request is filtered by. `None` means no filter (admin).
+/// Guests always see the retail catalog. Query `tier` and `phone` are ignored.
 pub async fn requested_tier(
-    state: &AppState,
+    _state: &AppState,
     user: Option<&UserRow>,
-    phone: Option<&str>,
-    tier: Option<&str>,
+    _phone: Option<&str>,
+    _tier: Option<&str>,
 ) -> Result<Option<String>, AppError> {
     match user {
         Some(row) if row.role == "admin" => Ok(None),
-        Some(row) => Ok(Some(row.price_tier.clone())),
-        None => match phone.map(str::trim).filter(|value| !value.is_empty()) {
-            Some(phone) => {
-                let pool = state.db()?;
-                Ok(Some(db::customers::tier_for_phone(pool, phone).await?))
-            }
-            None => Ok(Some(match tier.unwrap_or("retail") {
-                "half" => "half".to_string(),
-                "wholesale" => "wholesale".to_string(),
-                _ => "retail".to_string(),
-            })),
-        },
+        Some(row) if !row.price_tier.is_empty() => Ok(Some(row.price_tier.clone())),
+        Some(_) => Ok(Some("retail".to_string())),
+        None => Ok(Some("retail".to_string())),
+    }
+}
+
+/// Wholesale prices are for the admin and for customers whose tier uses them.
+pub fn reveal_wholesale_prices(user: Option<&UserRow>) -> bool {
+    match user {
+        Some(row) if row.role == "admin" => true,
+        Some(row) => row.price_tier == "half" || row.price_tier == "wholesale",
+        None => false,
     }
 }

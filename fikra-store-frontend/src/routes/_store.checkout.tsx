@@ -42,6 +42,7 @@ function CheckoutPage() {
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
 
@@ -94,8 +95,9 @@ function CheckoutPage() {
     setErrors((prev) => ({ ...prev, phone: undefined, otp: undefined }));
     setSending(true);
     try {
-      await api.requestOtp(phone);
+      const sent = await api.requestOtp(phone);
       setCodeSent(true);
+      setDevCode(sent.code ?? null);
       setCode("");
       toast.success(`${t("auth.otpSent")} ${phone}`);
     } catch (error) {
@@ -224,7 +226,13 @@ function CheckoutPage() {
                       ))}
                     </InputOTPGroup>
                   </InputOTP>
-                  <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
+                  {devCode ? (
+                    <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold">
+                      {t("auth.otpDevCode")} <span className="ltr-iso">{devCode}</span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
+                  )}
                   {errors.otp && (
                     <p role="alert" className="text-xs font-bold text-danger">
                       {errors.otp}

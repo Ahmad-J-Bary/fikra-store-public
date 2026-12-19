@@ -48,7 +48,9 @@ pub(super) async fn upload_media(
         .map_err(|err| AppError::Internal(format!("Cannot create the media folder: {err}")))?;
 
     let mut saved: Vec<MediaRow> = Vec::new();
-    let mut used = db::media::used_bytes(pool).await?;
+    // Serialize quota checks so two uploads cannot both pass the same remaining space.
+    let mut quota_tx = db::media::begin_quota_lock(pool).await?;
+    let mut used = db::media::used_bytes_in(&mut quota_tx).await?;
 
     while let Some(mut field) = multipart
         .next_field()
@@ -80,6 +82,11 @@ pub(super) async fn upload_media(
                         let limit = if kind == "video" { MAX_VIDEO_BYTES } else { MAX_IMAGE_BYTES };
                         if total > limit {
                             return Err(too_large(&original_name, limit));
+                        }
+                        if used + total as i64 > state.storage.quota_bytes() {
+                            return Err(AppError::Validation(
+                                "Store storage is full. Delete some files and try again.".to_string(),
+                            ));
                         }
                         let file_name = format!("{id}.{ext}");
                         let path = dir.join(&file_name);
@@ -159,6 +166,7 @@ pub(super) async fn upload_media(
         used += total as i64;
         saved.push(row);
     }
+    quota_tx.commit().await?;
 
     if saved.is_empty() {
         return Err(AppError::Validation(

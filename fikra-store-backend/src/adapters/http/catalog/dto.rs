@@ -43,7 +43,9 @@ pub struct ProductDto {
     pub details: Localized,
     pub category: String,
     pub price_usd: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub wholesale_price_usd: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub half_wholesale_price_usd: Option<f64>,
     pub visible_to_retail: bool,
     pub visible_to_half: bool,
@@ -63,6 +65,17 @@ pub struct ProductDto {
     pub barcode: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+}
+
+impl ProductDto {
+    pub fn from_row(row: ProductRow, reveal_wholesale: bool) -> Self {
+        let mut dto = Self::from(row);
+        if !reveal_wholesale {
+            dto.wholesale_price_usd = None;
+            dto.half_wholesale_price_usd = None;
+        }
+        dto
+    }
 }
 
 impl From<ProductRow> for ProductDto {

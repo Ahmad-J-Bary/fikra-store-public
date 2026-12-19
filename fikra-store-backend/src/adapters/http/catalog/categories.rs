@@ -18,8 +18,8 @@ pub(super) async fn list_categories(
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
     // Admin screens show every category, including the hidden ones.
-    let show_all = query.include_hidden.unwrap_or(false)
-        || user.as_ref().is_some_and(|row| row.role == "admin");
+    let show_all = user.as_ref().is_some_and(|row| row.role == "admin");
+    let _ = query.include_hidden;
     let tier = if show_all {
         None
     } else {

@@ -55,6 +55,7 @@ pub struct ProductPick {
     pub visible_to_half: bool,
     pub visible_to_wholesale: bool,
     pub category_slug: String,
+    pub stock: i32,
 }
 
 /// A marketer found by discount code.

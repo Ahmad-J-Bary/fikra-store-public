@@ -1,12 +1,12 @@
 //! Customer profile, price tiers, and merchant applications.
 
-use crate::adapters::http::auth::{current_admin, current_user};
+use crate::adapters::http::auth::{current_admin, current_user, CustomerSession};
 use crate::application::customers as customer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::customers::{CustomerDto, MerchantApplicationState, PhoneTier};
 use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -65,11 +65,6 @@ pub struct TierRequest {
     pub tier: String,
 }
 
-#[derive(Deserialize)]
-pub struct PhoneQuery {
-    pub phone: String,
-}
-
 #[derive(Serialize)]
 pub struct TierResponse {
     pub tier: String,
@@ -97,22 +92,29 @@ async fn set_phone_tier(
 
 async fn my_merchant_application(
     State(state): State<AppState>,
-    Query(query): Query<PhoneQuery>,
+    CustomerSession(user): CustomerSession,
 ) -> Result<Json<MerchantApplicationState>, AppError> {
     let pool = state.db()?;
-    Ok(Json(customer_use_cases::my_merchant_application(pool, &query.phone).await?))
+    Ok(Json(
+        customer_use_cases::my_merchant_application(pool, &user.phone).await?,
+    ))
 }
 
 async fn apply_merchant(
     State(state): State<AppState>,
+    CustomerSession(user): CustomerSession,
     Json(body): Json<MerchantApplicationRequest>,
 ) -> Result<Json<MerchantApplicationState>, AppError> {
     let pool = state.db()?;
-    let state = customer_use_cases::apply_merchant(
+    let saved = customer_use_cases::apply_merchant(
         pool,
         customer_use_cases::MerchantApplicationInput {
-            phone: body.phone,
-            full_name: body.full_name,
+            phone: user.phone,
+            full_name: if body.full_name.trim().is_empty() {
+                user.full_name
+            } else {
+                body.full_name
+            },
             store_name: body.store_name,
             business_type: body.business_type,
             city: body.city,
@@ -122,7 +124,7 @@ async fn apply_merchant(
         },
     )
     .await?;
-    Ok(Json(state))
+    Ok(Json(saved))
 }
 
 async fn list_applications(
@@ -148,11 +150,13 @@ async fn reject_application(
 }
 
 async fn tier_by_phone(
-    State(state): State<AppState>,
-    Query(query): Query<PhoneQuery>,
+    CustomerSession(user): CustomerSession,
 ) -> Result<Json<TierResponse>, AppError> {
-    let pool = state.db()?;
-    let tier = customer_use_cases::tier_for_phone(pool, &query.phone).await?;
+    let tier = if user.price_tier.is_empty() {
+        "retail".to_string()
+    } else {
+        user.price_tier
+    };
     Ok(Json(TierResponse { tier }))
 }
 

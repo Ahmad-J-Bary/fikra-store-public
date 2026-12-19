@@ -44,11 +44,13 @@ pub async fn get_product(
     pool: &DbPool,
     key: &str,
     tier: Option<&str>,
+    all_rows: bool,
 ) -> Result<Option<ProductRow>, sqlx::Error> {
     let mut sql = format!(
         "SELECT {COLUMNS_P} FROM products p
          LEFT JOIN categories c ON c.slug = p.category_slug
-         WHERE (p.slug = $1 OR p.id::text = $1)"
+         WHERE (p.slug = $1 OR p.id::text = $1)
+           AND ($2::bool OR p.status = 'active')"
     );
     if let Some(tier) = tier {
         sql.push_str(&format!(
@@ -60,6 +62,7 @@ pub async fn get_product(
     sql.push_str(" LIMIT 1");
     sqlx::query_as::<_, ProductRow>(&sql)
         .bind(key)
+        .bind(all_rows)
         .fetch_optional(pool)
         .await
 }

@@ -31,7 +31,11 @@ pub async fn update_order_status(
         ))
     })?;
     let new_status = order_rules::next(from, action, order_rules::Role::Admin)?;
-    db::orders::set_order_status(pool, no, new_status.as_str()).await?;
+    if db::orders::set_order_status(pool, no, from.as_str(), new_status.as_str()).await? == 0 {
+        return Err(AppError::conflict(
+            "Order status changed, refresh and try again",
+        ));
+    }
 
     let mut conn = pool.acquire().await?;
     db::notifications::log(
@@ -58,11 +62,12 @@ pub async fn cancel_order(
     no: &str,
 ) -> Result<OrderDto, AppError> {
     let pool = state.db()?;
-    let orders = db::orders::load_orders(pool, Some(user.id)).await?;
-    let order = orders
-        .into_iter()
-        .find(|o| o.no == no)
+    let order = db::orders::load_order(pool, no)
+        .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
+    if order.customer_id.as_deref() != Some(&user.id.to_string()) {
+        return Err(AppError::not_found("Order not found"));
+    }
     let from = OrderStatus::parse(&order.status)
         .ok_or_else(|| AppError::validation_error("Unknown order status"))?;
     let new_status = order_rules::next(
@@ -70,7 +75,11 @@ pub async fn cancel_order(
         order_rules::OrderAction::Cancel,
         order_rules::Role::Customer,
     )?;
-    db::orders::set_order_status(pool, no, new_status.as_str()).await?;
+    if db::orders::set_order_status(pool, no, from.as_str(), new_status.as_str()).await? == 0 {
+        return Err(AppError::conflict(
+            "Order status changed, refresh and try again",
+        ));
+    }
     let mut conn = pool.acquire().await?;
     db::notifications::log(
         &mut conn,

@@ -10,14 +10,32 @@ use crate::infrastructure::db::marketers::{
     DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe,
 };
 use crate::state::AppState;
-use axum::extract::{Path, State};
+use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{header, HeaderMap};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::net::SocketAddr;
+use std::time::Duration;
 use uuid::Uuid;
+
+fn client_ip(addr: Option<ConnectInfo<SocketAddr>>) -> String {
+    addr.map(|ConnectInfo(socket)| socket.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+fn limit_auth(state: &AppState, ip: &str, bucket: &str) -> Result<(), AppError> {
+    if state
+        .limits
+        .allow(&format!("{bucket}:{ip}"), 20, Duration::from_secs(15 * 60))
+    {
+        Ok(())
+    } else {
+        Err(AppError::too_many_requests("Too many attempts, try later"))
+    }
+}
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -86,8 +104,10 @@ fn parse_id(raw: &str) -> Result<Uuid, AppError> {
 
 async fn apply(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<ApplyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    limit_auth(&state, &client_ip(addr), "marketer-apply")?;
     let pool = state.db()?;
     let (id, me) = marketer_use_cases::apply_marketer(
         pool,
@@ -100,17 +120,19 @@ async fn apply(
     )
     .await?;
     let token = create_session(&state, id).await?;
-    Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
+    Ok(([(header::SET_COOKIE, session_cookie(&state, &token))], Json(me)))
 }
 
 async fn login(
     State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
     Json(body): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    limit_auth(&state, &client_ip(addr), "marketer-login")?;
     let pool = state.db()?;
     let (id, me) = marketer_use_cases::login_marketer(pool, &body.phone, &body.password).await?;
     let token = create_session(&state, id).await?;
-    Ok(([(header::SET_COOKIE, session_cookie(&token))], Json(me)))
+    Ok(([(header::SET_COOKIE, session_cookie(&state, &token))], Json(me)))
 }
 
 async fn me(
@@ -122,10 +144,7 @@ async fn me(
         return Err(AppError::Forbidden("Marketer account required".into()));
     }
     let pool = state.db()?;
-    let me = db::marketers::load_me(pool, user.id)
-        .await?
-        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))?;
-    Ok(Json(me))
+    Ok(Json(marketer_use_cases::load_me(pool, user.id).await?))
 }
 
 async fn code_info(

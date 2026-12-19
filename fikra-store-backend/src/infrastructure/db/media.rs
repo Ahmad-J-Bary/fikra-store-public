@@ -71,6 +71,25 @@ pub async fn used_bytes(pool: &DbPool) -> Result<i64, sqlx::Error> {
         .await
 }
 
+/// Hold the store-wide upload lock until the returned transaction ends.
+pub async fn begin_quota_lock(
+    pool: &DbPool,
+) -> Result<sqlx::Transaction<'_, sqlx::Postgres>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(872341)")
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}
+
+pub async fn used_bytes_in(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar("SELECT COALESCE(sum(size_bytes), 0)::bigint FROM media_files")
+        .fetch_one(&mut **tx)
+        .await
+}
+
 pub async fn fetch_media(pool: &DbPool, id: Uuid) -> Result<Option<MediaRow>, sqlx::Error> {
     sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} WHERE m.id = $1"))
         .bind(id)

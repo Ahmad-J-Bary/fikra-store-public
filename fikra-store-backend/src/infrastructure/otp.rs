@@ -2,14 +2,13 @@ use crate::application::ports::{OtpProvider, WhatsAppSender};
 use async_trait::async_trait;
 use std::sync::Arc;
 
-/// Development OTP provider: writes the code to the log. Used when the
-/// WhatsApp Cloud API is not configured.
+/// Used when the WhatsApp Cloud API is not configured. The login form shows
+/// the code, so this provider does not write it to the log.
 pub struct LogOtpProvider;
 
 #[async_trait]
 impl OtpProvider for LogOtpProvider {
-    async fn send(&self, phone: &str, code: &str) -> Result<(), String> {
-        tracing::info!("OTP code for {phone}: {code}");
+    async fn send(&self, _phone: &str, _code: &str) -> Result<(), String> {
         Ok(())
     }
 }

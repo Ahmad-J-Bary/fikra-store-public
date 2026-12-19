@@ -26,7 +26,13 @@ pub(super) fn detect(data: &[u8]) -> Option<(&'static str, &'static str, &'stati
         if brand == b"qt  " {
             return Some(("video", "video/quicktime", "mov"));
         }
-        return Some(("video", "video/mp4", "mp4"));
+        const MP4_BRANDS: [&[u8; 4]; 8] = [
+            b"isom", b"iso2", b"mp41", b"mp42", b"avc1", b"M4V ", b"MSNV", b"dash",
+        ];
+        if MP4_BRANDS.iter().any(|known| brand == *known) {
+            return Some(("video", "video/mp4", "mp4"));
+        }
+        return None;
     }
     if data.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         return Some(("video", "video/webm", "webm"));

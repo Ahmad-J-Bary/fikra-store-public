@@ -5,7 +5,6 @@ use crate::domain::marketers::normalize_code;
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::marketers::{MarketerMe, NewMarketer};
-use crate::infrastructure::security::{hash_secret, verify_secret};
 use uuid::Uuid;
 
 pub async fn default_rates(pool: &db::DbPool) -> Result<(f64, f64), AppError> {
@@ -33,8 +32,10 @@ pub async fn apply_marketer(
     if !(8..=15).contains(&digits.len()) {
         return Err(AppError::validation_error("Phone number is not valid"));
     }
-    if password.len() < 8 {
-        return Err(AppError::validation_error("Password must be at least 8 characters"));
+    if !crate::infrastructure::security::password_length_ok(password) {
+        return Err(AppError::validation_error(
+            "Password must be between 8 and 128 characters",
+        ));
     }
     let email = format!("{digits}@marketer.fikra.local");
     if db::marketers::account_taken(pool, &email, &digits).await? {
@@ -43,7 +44,9 @@ pub async fn apply_marketer(
         ));
     }
     let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;
-    let password_hash = hash_secret(password).map_err(AppError::Internal)?;
+    let password_hash = crate::infrastructure::security::hash_secret_async(password.to_string())
+        .await
+        .map_err(AppError::Internal)?;
     let id = Uuid::new_v4();
     db::marketers::insert_marketer(
         pool,
@@ -79,13 +82,21 @@ pub async fn login_marketer(
     let (id, hash) = db::marketers::find_marketer_login(pool, &digits)
         .await?
         .ok_or_else(|| AppError::Unauthorized("Wrong phone or password".into()))?;
-    if !verify_secret(password, &hash) {
+    if password.len() > crate::infrastructure::security::PASSWORD_MAX_LEN
+        || !crate::infrastructure::security::verify_secret_async(password.to_string(), hash).await
+    {
         return Err(AppError::Unauthorized("Wrong phone or password".into()));
     }
     let me = db::marketers::load_me(pool, id)
         .await?
         .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))?;
     Ok((id, me))
+}
+
+pub async fn load_me(pool: &db::DbPool, id: Uuid) -> Result<MarketerMe, AppError> {
+    db::marketers::load_me(pool, id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))
 }
 
 pub async fn code_info(

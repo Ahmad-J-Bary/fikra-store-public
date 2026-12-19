@@ -4,6 +4,7 @@ use crate::domain::identity::{SESSION_COOKIE, SESSION_DAYS};
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::identity::UserRow;
+use crate::infrastructure::security::hash_token;
 use crate::state::AppState;
 use async_trait::async_trait;
 use axum::extract::FromRequestParts;
@@ -22,13 +23,17 @@ pub fn session_token(headers: &HeaderMap) -> Option<String> {
     })
 }
 
-/// Create a session row and return its token.
+pub fn issue_session_token() -> String {
+    Uuid::new_v4().to_string()
+}
+
+/// Create a session row and return the raw token for the cookie.
 pub async fn create_session(state: &AppState, user_id: Uuid) -> Result<String, AppError> {
     let pool = state.db()?;
-    let token = Uuid::new_v4().to_string();
+    let token = issue_session_token();
     db::identity::insert_session(
         pool,
-        &token,
+        &hash_token(&token),
         user_id,
         Utc::now() + Duration::days(SESSION_DAYS),
     )
@@ -39,7 +44,7 @@ pub async fn create_session(state: &AppState, user_id: Uuid) -> Result<String, A
 /// Drop a session row.
 pub async fn delete_session(state: &AppState, token: &str) -> Result<(), AppError> {
     let pool = state.db()?;
-    db::identity::remove_session(pool, token).await?;
+    db::identity::remove_session(pool, &hash_token(token)).await?;
     Ok(())
 }
 
@@ -48,7 +53,7 @@ pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Result<UserR
     let token = session_token(headers)
         .ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
     let pool = state.db()?;
-    db::identity::session_user(pool, &token)
+    db::identity::session_user(pool, &hash_token(&token))
         .await?
         .ok_or_else(|| AppError::Unauthorized("Session expired".into()))
 }
@@ -59,7 +64,7 @@ pub async fn optional_user(state: &AppState, headers: &HeaderMap) -> Result<Opti
         return Ok(None);
     };
     let pool = state.db()?;
-    Ok(db::identity::session_user(pool, &token).await?)
+    Ok(db::identity::session_user(pool, &hash_token(&token)).await?)
 }
 
 /// Resolve the signed-in admin, or return 401/403.
@@ -71,15 +76,27 @@ pub async fn current_admin(state: &AppState, headers: &HeaderMap) -> Result<User
     Ok(user)
 }
 
-pub fn session_cookie(token: &str) -> String {
+fn cookie_suffix(state: &AppState) -> &'static str {
+    if state.config.cookie_secure {
+        "; Secure"
+    } else {
+        ""
+    }
+}
+
+pub fn session_cookie(state: &AppState, token: &str) -> String {
     format!(
-        "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}",
-        SESSION_DAYS * 24 * 60 * 60
+        "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+        SESSION_DAYS * 24 * 60 * 60,
+        cookie_suffix(state)
     )
 }
 
-pub fn clear_cookie() -> String {
-    format!("{SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0")
+pub fn clear_cookie(state: &AppState) -> String {
+    format!(
+        "{SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{}",
+        cookie_suffix(state)
+    )
 }
 
 /// Extractor: requires a signed-in admin.

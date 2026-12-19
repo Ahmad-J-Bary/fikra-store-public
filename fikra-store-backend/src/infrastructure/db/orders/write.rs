@@ -59,11 +59,13 @@ pub async fn insert_order_item(
 pub async fn set_order_status(
     pool: &DbPool,
     no: &str,
+    from: &str,
     status: &str,
 ) -> Result<u64, sqlx::Error> {
-    let affected = sqlx::query("UPDATE orders SET status = $1 WHERE order_no = $2")
+    let affected = sqlx::query("UPDATE orders SET status = $1 WHERE order_no = $2 AND status = $3")
         .bind(status)
         .bind(no)
+        .bind(from)
         .execute(pool)
         .await?
         .rows_affected();

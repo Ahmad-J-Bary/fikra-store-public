@@ -40,7 +40,7 @@ const PRODUCTS: [SeedProduct; 12] = [
 ];
 
 /// Insert demo catalog rows and the admin account. Safe to run on every start.
-pub async fn seed(pool: &PgPool) -> Result<(), sqlx::Error> {
+pub async fn seed(pool: &PgPool, admin_email: &str, admin_password: &str) -> Result<(), String> {
     for (slug, ar, en, order) in CATEGORIES {
         sqlx::query(
             "INSERT INTO categories (slug, name_ar, name_en, sort_order) VALUES ($1, $2, $3, $4) ON CONFLICT (slug) DO NOTHING",
@@ -50,12 +50,14 @@ pub async fn seed(pool: &PgPool) -> Result<(), sqlx::Error> {
         .bind(en)
         .bind(order)
         .execute(pool)
-        .await?;
+        .await
+        .map_err(|err| err.to_string())?;
     }
 
     let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products")
         .fetch_one(pool)
-        .await?;
+        .await
+        .map_err(|err| err.to_string())?;
 
     if existing == 0 {
         for p in PRODUCTS {
@@ -85,33 +87,42 @@ pub async fn seed(pool: &PgPool) -> Result<(), sqlx::Error> {
             .bind(p.hues.to_vec())
             .bind(20)
             .execute(pool)
-            .await?;
+            .await
+            .map_err(|err| err.to_string())?;
         }
     }
 
-    seed_admin(pool).await?;
+    seed_admin(pool, admin_email, admin_password).await?;
     Ok(())
 }
 
-async fn seed_admin(pool: &PgPool) -> Result<(), sqlx::Error> {
-    let email = "admin@fikra.store";
+async fn seed_admin(pool: &PgPool, email: &str, password: &str) -> Result<(), String> {
     let exists: Option<Uuid> = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
         .bind(email)
         .fetch_optional(pool)
-        .await?;
+        .await
+        .map_err(|err| err.to_string())?;
 
-    if exists.is_none() {
-        let hash = hash_secret("admin12345").unwrap_or_default();
-        sqlx::query(
-            "INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,$4,$5,'admin')",
-        )
-        .bind(Uuid::new_v4())
-        .bind(email)
-        .bind(hash)
-        .bind("Store Admin")
-        .bind("+963947986971")
-        .execute(pool)
-        .await?;
+    if exists.is_some() {
+        return Ok(());
     }
+    if !crate::infrastructure::security::password_length_ok(password) {
+        return Err(
+            "ADMIN_PASSWORD must be 8 to 128 characters before the admin account can be created"
+                .to_string(),
+        );
+    }
+    let hash = hash_secret(password)?;
+    sqlx::query(
+        "INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,$4,$5,'admin')",
+    )
+    .bind(Uuid::new_v4())
+    .bind(email)
+    .bind(hash)
+    .bind("Store Admin")
+    .bind("+963947986971")
+    .execute(pool)
+    .await
+    .map_err(|err| err.to_string())?;
     Ok(())
 }

@@ -1,12 +1,11 @@
 //! Order routes. Every handler is thin: it checks the session and calls a use case.
 
-use crate::adapters::http::auth::{current_user, CustomerSession};
+use crate::adapters::http::auth::{current_admin, current_user, CustomerSession};
 use crate::application::orders as order_use_cases;
 use crate::application::orders::{
     CreateOrderRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
 };
 use crate::errors::AppError;
-use crate::infrastructure::db;
 use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 use axum::extract::{DefaultBodyLimit, Path, State};
@@ -32,26 +31,19 @@ pub fn admin_router() -> Router<AppState> {
 
 async fn list_my_orders(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    CustomerSession(user): CustomerSession,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
-    let user = current_user(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::orders::load_orders(pool, Some(user.id)).await?))
+    Ok(Json(order_use_cases::list_orders(&state, Some(user.id)).await?))
 }
 
 async fn get_my_order(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    CustomerSession(user): CustomerSession,
     Path(no): Path<String>,
 ) -> Result<Json<OrderDto>, AppError> {
-    let user = current_user(&state, &headers).await?;
-    let pool = state.db()?;
-    let orders = db::orders::load_orders(pool, Some(user.id)).await?;
-    orders
-        .into_iter()
-        .find(|o| o.no == no)
-        .map(Json)
-        .ok_or_else(|| AppError::not_found("Order not found"))
+    Ok(Json(
+        order_use_cases::get_customer_order(&state, user.id, &no).await?,
+    ))
 }
 
 /// Checkout creates an order only after phone OTP opened a customer session.
@@ -76,9 +68,8 @@ async fn list_all_orders(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
-    crate::adapters::http::auth::current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::orders::load_orders(pool, None).await?))
+    current_admin(&state, &headers).await?;
+    Ok(Json(order_use_cases::list_orders(&state, None).await?))
 }
 
 async fn update_status(
@@ -87,15 +78,19 @@ async fn update_status(
     Path(no): Path<String>,
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
-    let admin = crate::adapters::http::auth::current_admin(&state, &headers).await?;
+    let admin = current_admin(&state, &headers).await?;
     let order = order_use_cases::update_order_status(&state, &admin.email, &no, &body.status).await?;
     Ok(Json(order))
 }
 
 async fn send_whatsapp_pdf(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(no): Path<String>,
     Json(body): Json<WhatsAppPdfRequest>,
 ) -> Result<Json<WhatsAppPdfResult>, AppError> {
-    Ok(Json(order_use_cases::send_order_pdf(&state, &no, body).await?))
+    let user = current_user(&state, &headers).await?;
+    Ok(Json(
+        order_use_cases::send_order_pdf(&state, &user, &no, body).await?,
+    ))
 }

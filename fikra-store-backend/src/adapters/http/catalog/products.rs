@@ -19,8 +19,9 @@ pub(super) async fn list_products(
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
     let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
-    // The admin panel needs the draft rows; the storefront sees active rows only.
-    let all_rows = query.include_drafts.unwrap_or(false) || user.as_ref().is_some_and(|u| u.role == "admin");
+    // Only an admin session may see drafts. A guest query flag is ignored.
+    let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
+    let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
     let rows = catalog_use_cases::list_products(
         pool,
         all_rows,
@@ -30,7 +31,11 @@ pub(super) async fn list_products(
         tier.as_deref(),
     )
     .await?;
-    Ok(Json(rows.into_iter().map(ProductDto::from).collect()))
+    Ok(Json(
+        rows.into_iter()
+            .map(|row| ProductDto::from_row(row, reveal))
+            .collect(),
+    ))
 }
 
 pub(super) async fn get_product(
@@ -42,10 +47,12 @@ pub(super) async fn get_product(
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
     let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
-    let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref())
+    let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
+    let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
+    let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref(), all_rows)
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
-    Ok(Json(ProductDto::from(row)))
+    Ok(Json(ProductDto::from_row(row, reveal)))
 }
 
 fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {

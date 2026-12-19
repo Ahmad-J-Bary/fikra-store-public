@@ -1,7 +1,9 @@
 //! WhatsApp delivery of the order notice and its PDF.
 
+use crate::domain::digits_only;
 use crate::errors::AppError;
 use crate::infrastructure::db;
+use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use base64::Engine as _;
 
@@ -25,13 +27,25 @@ pub(crate) async fn owner_number(
 /// Send the order PDF to the store owner on WhatsApp.
 pub async fn send_order_pdf(
     state: &AppState,
+    user: &UserRow,
     no: &str,
     body: WhatsAppPdfRequest,
 ) -> Result<WhatsAppPdfResult, AppError> {
     let pool = state.db()?;
-    let (customer_name, customer_phone, total_usd) = db::orders::order_summary(pool, no)
+    let order = db::orders::load_order(pool, no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
+    let owns_order = order
+        .customer_id
+        .as_deref()
+        .is_some_and(|id| id == user.id.to_string())
+        || digits_only(&order.customer_phone) == digits_only(&user.phone);
+    if user.role != "admin" && !owns_order {
+        return Err(AppError::not_found("Order not found"));
+    }
+    let customer_name = order.customer_name;
+    let customer_phone = order.customer_phone;
+    let total_usd = order.total_usd;
 
     let encoded = body.pdf_base64.trim();
     // Accept a full data URL as well as the bare base64 text.

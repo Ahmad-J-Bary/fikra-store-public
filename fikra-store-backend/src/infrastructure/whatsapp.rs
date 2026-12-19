@@ -7,11 +7,17 @@ use async_trait::async_trait;
 
 pub struct MetaWhatsApp {
     config: WhatsAppConfig,
+    client: reqwest::Client,
 }
 
 impl MetaWhatsApp {
     pub fn new(config: WhatsAppConfig) -> Self {
-        Self { config }
+        let client = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+        Self { config, client }
     }
 
     fn token(&self) -> Result<&str, String> {
@@ -24,7 +30,8 @@ impl MetaWhatsApp {
 
     async fn post_message(&self, payload: serde_json::Value) -> Result<(), String> {
         let token = self.token()?;
-        let response = reqwest::Client::new()
+        let response = self
+            .client
             .post(format!("{}/messages", self.config.api_root()))
             .bearer_auth(token)
             .json(&payload)
@@ -65,7 +72,6 @@ impl WhatsAppSender for MetaWhatsApp {
         caption: &str,
     ) -> Result<(), String> {
         let token = self.token()?;
-        let client = reqwest::Client::new();
         let part = reqwest::multipart::Part::bytes(bytes)
             .file_name(file_name.to_string())
             .mime_str("application/pdf")
@@ -74,7 +80,8 @@ impl WhatsAppSender for MetaWhatsApp {
             .text("messaging_product", "whatsapp")
             .text("type", "application/pdf")
             .part("file", part);
-        let response = client
+        let response = self
+            .client
             .post(format!("{}/media", self.config.api_root()))
             .bearer_auth(token)
             .multipart(form)

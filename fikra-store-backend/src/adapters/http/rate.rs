@@ -20,7 +20,14 @@ pub fn router() -> Router<AppState> {
 }
 
 async fn read_rate() -> Result<Json<RateDto>, AppError> {
-    let body = reqwest::get("https://sp-today.com/en/currencies")
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| AppError::service_unavailable(&e.to_string()))?;
+    let body = client
+        .get("https://sp-today.com/en/currencies")
+        .send()
         .await
         .map_err(|e| AppError::service_unavailable(&e.to_string()))?
         .text()

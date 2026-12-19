@@ -26,7 +26,13 @@ async fn main() {
                     Ok(()) => tracing::info!("Database schema is ready"),
                     Err(err) => tracing::error!("Migration failed: {err}"),
                 }
-                match infrastructure::seed::seed(&candidate).await {
+                match infrastructure::seed::seed(
+                    &candidate,
+                    &config.admin_email,
+                    &config.admin_password,
+                )
+                .await
+                {
                     Ok(()) => tracing::info!("Seed data is ready"),
                     Err(err) => tracing::error!("Seed failed: {err}"),
                 }
@@ -77,5 +83,10 @@ async fn main() {
     };
 
     tracing::info!("Listening on {}", listener.local_addr().unwrap());
-    axum::serve(listener, router).await.expect("Server failed to start");
+    axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .expect("Server failed to start");
 }

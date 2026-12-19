@@ -70,6 +70,14 @@ pub async fn apply_merchant(
         return Err(AppError::validation_error("Expected quantity is required"));
     }
 
+    if let Some(existing) = db::customers::find_application_by_phone(pool, &phone).await?
+        && existing.status == "approved"
+    {
+        return Err(AppError::conflict(
+            "This merchant application is already approved",
+        ));
+    }
+
     let id = db::customers::upsert_application(
         pool,
         &NewApplication {

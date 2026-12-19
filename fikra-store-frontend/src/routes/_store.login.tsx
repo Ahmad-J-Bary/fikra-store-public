@@ -30,6 +30,7 @@ function LoginPage() {
   const [name, setName] = useState(app.customer?.name ?? "");
   const [phone, setPhone] = useState(app.customer?.phone ?? "+963");
   const [code, setCode] = useState("");
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,8 +47,9 @@ function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      await api.requestOtp(phone);
+      const sent = await api.requestOtp(phone);
       setCode("");
+      setDevCode(sent.code ?? null);
       setStep(2);
       toast.success(`${t("auth.otpSent")} ${phone}`);
     } catch (err) {
@@ -176,7 +178,13 @@ function LoginPage() {
                   ))}
                 </InputOTPGroup>
               </InputOTP>
-              <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
+              {devCode ? (
+                <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold">
+                  {t("auth.otpDevCode")} <span className="ltr-iso">{devCode}</span>
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t("auth.otpDemo")}</p>
+              )}
               {error && (
                 <p role="alert" className="text-xs font-bold text-danger">
                   {error}

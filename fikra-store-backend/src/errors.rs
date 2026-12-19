@@ -29,6 +29,8 @@ pub enum AppError {
     #[error("{0}")]
     ServiceUnavailable(String),
     #[error("{0}")]
+    TooManyRequests(String),
+    #[error("{0}")]
     Internal(String),
 }
 
@@ -84,6 +86,7 @@ impl AppError {
             AppError::Conflict(_) => StatusCode::CONFLICT,
             AppError::TotalMismatch(_) => StatusCode::CONFLICT,
             AppError::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+            AppError::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
             AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -100,6 +103,7 @@ impl AppError {
             AppError::Conflict(_) => Some("invalid_transition"),
             AppError::TotalMismatch(_) => Some("total_mismatch"),
             AppError::ServiceUnavailable(_) => Some("service_unavailable"),
+            AppError::TooManyRequests(_) => Some("too_many_requests"),
             AppError::Internal(_) => Some("internal_error"),
         }
     }
@@ -122,6 +126,10 @@ impl AppError {
 
     pub fn service_unavailable(msg: &str) -> Self {
         AppError::ServiceUnavailable(msg.to_string())
+    }
+
+    pub fn too_many_requests(msg: &str) -> Self {
+        AppError::TooManyRequests(msg.to_string())
     }
 
     pub fn conflict(msg: &str) -> Self {

@@ -1,8 +1,8 @@
 //! Admin notifications and activity log.
 
 use crate::adapters::http::auth::current_admin;
+use crate::application::notifications as notification_use_cases;
 use crate::errors::AppError;
-use crate::infrastructure::db;
 use crate::infrastructure::db::notifications::{
     ActivityDto, ActivityQuery, CreateActivityRequest, NotificationListDto, NotificationSummaryDto,
     ReadRequest,
@@ -32,8 +32,7 @@ async fn list_notifications(
     headers: HeaderMap,
 ) -> Result<Json<NotificationListDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::notifications::list_notifications(pool).await?))
+    Ok(Json(notification_use_cases::list_notifications(&state).await?))
 }
 
 async fn summary(
@@ -41,8 +40,7 @@ async fn summary(
     headers: HeaderMap,
 ) -> Result<Json<NotificationSummaryDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::notifications::summary(pool).await?))
+    Ok(Json(notification_use_cases::summary(&state).await?))
 }
 
 async fn mark_read(
@@ -52,8 +50,7 @@ async fn mark_read(
 ) -> Result<Json<NotificationSummaryDto>, AppError> {
     current_admin(&state, &headers).await?;
     let ids: Vec<Uuid> = body.ids.iter().filter_map(|id| Uuid::parse_str(id).ok()).collect();
-    let pool = state.db()?;
-    Ok(Json(db::notifications::mark_read(pool, &ids).await?))
+    Ok(Json(notification_use_cases::mark_read(&state, &ids).await?))
 }
 
 async fn mark_all_read(
@@ -61,8 +58,7 @@ async fn mark_all_read(
     headers: HeaderMap,
 ) -> Result<Json<NotificationSummaryDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::notifications::mark_read(pool, &[]).await?))
+    Ok(Json(notification_use_cases::mark_read(&state, &[]).await?))
 }
 
 async fn delete_notification(
@@ -72,8 +68,7 @@ async fn delete_notification(
 ) -> Result<Json<serde_json::Value>, AppError> {
     current_admin(&state, &headers).await?;
     let uuid = Uuid::parse_str(&id).map_err(|_| AppError::validation_error("Unknown notification"))?;
-    let pool = state.db()?;
-    db::notifications::delete_notification(pool, uuid).await?;
+    notification_use_cases::delete_notification(&state, uuid).await?;
     Ok(Json(serde_json::json!({ "success": true })))
 }
 
@@ -83,10 +78,11 @@ async fn list_activity(
     Query(query): Query<ActivityQuery>,
 ) -> Result<Json<Vec<ActivityDto>>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     let limit = query.limit.unwrap_or(200).clamp(1, 500);
     let kind = query.kind.unwrap_or_default();
-    Ok(Json(db::notifications::list_activity(pool, &kind, limit).await?))
+    Ok(Json(
+        notification_use_cases::list_activity(&state, &kind, limit).await?,
+    ))
 }
 
 async fn create_activity(
@@ -95,6 +91,7 @@ async fn create_activity(
     Json(body): Json<CreateActivityRequest>,
 ) -> Result<Json<ActivityDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(db::notifications::create_activity(pool, &body).await?))
+    Ok(Json(
+        notification_use_cases::create_activity(&state, &body).await?,
+    ))
 }

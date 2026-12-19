@@ -3,8 +3,8 @@ import { ensureAdminSession } from "@/modules/api-shared/session";
 import { request } from "@/shared/lib/http";
 
 export const customersApi = {
-  customerTier: async (phone: string): Promise<string> =>
-    (await request<{ tier: string }>(`/customers/tier?phone=${encodeURIComponent(phone)}`)).tier,
+  customerTier: async (_phone?: string): Promise<string> =>
+    (await request<{ tier: string }>("/customers/tier")).tier,
 
   /** Send a phone verification code for checkout. */
   adminCustomers: (): Promise<ApiUser[]> => request<ApiUser[]>("/admin/customers"),
@@ -17,10 +17,8 @@ export const customersApi = {
     }),
 
   /** The signed-in customer's own merchant application and current type. */
-  merchantApplication: (phone: string): Promise<MerchantApplicationState> =>
-    request<MerchantApplicationState>(
-      `/customers/merchant-application?phone=${encodeURIComponent(phone)}`,
-    ),
+  merchantApplication: (_phone?: string): Promise<MerchantApplicationState> =>
+    request<MerchantApplicationState>("/customers/merchant-application"),
   applyMerchant: (input: MerchantApplicationInput): Promise<MerchantApplicationState> =>
     request<MerchantApplicationState>("/customers/merchant-application", {
       method: "POST",

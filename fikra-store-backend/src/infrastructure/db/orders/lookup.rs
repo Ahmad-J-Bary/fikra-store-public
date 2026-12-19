@@ -30,12 +30,12 @@ pub async fn find_product(
     tx: &mut Transaction<'_, Postgres>,
     key: &str,
 ) -> Result<Option<ProductPick>, sqlx::Error> {
-    type Pick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, bool, bool, bool, String);
+    type Pick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, bool, bool, bool, String, i32);
     let product: Option<Pick> = sqlx::query_as(
         "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
                 wholesale_price_usd, half_wholesale_price_usd,
                 visible_to_retail, visible_to_half, visible_to_wholesale,
-                category_slug
+                category_slug, stock
          FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
     )
     .bind(key)
@@ -56,6 +56,7 @@ pub async fn find_product(
             visible_to_half,
             visible_to_wholesale,
             category_slug,
+            stock,
         )| ProductPick {
             id,
             name_ar,
@@ -70,6 +71,7 @@ pub async fn find_product(
             visible_to_half,
             visible_to_wholesale,
             category_slug,
+            stock,
         },
     ))
 }

@@ -1,0 +1,28 @@
+---
+description: Session, admin, and phone OTP rules for the Fikra backend
+globs: fikra-store-backend/**/*.rs
+alwaysApply: false
+---
+
+# Auth, sessions, and OTP
+
+Customer login is phone OTP. Admin login is email and password. There is no public admin registration.
+
+OTP rules that already exist and must stay:
+
+- Store only an Argon2 hash of the code in `otp_challenges`.
+- Expire the code, enforce the resend cooldown, and consume a code once.
+- A wrong code increments attempts. After `max_attempts`, require a new code.
+
+When WhatsApp Cloud API credentials are missing and `APP_ENV` is not production, `POST /api/v1/auth/otp/request` may return the code so the login form can show it. Production never returns the code. Never return the code when WhatsApp is configured. Never write the code to logs.
+
+OTP writes must be atomic: cooldown and the hourly cap run under a phone lock, and verify increments attempts with one `UPDATE ... WHERE attempts < max`.
+
+Sessions:
+
+- The browser session is the HttpOnly `session` cookie. Store only a SHA-256 hash of the token.
+- Look up the session on every authenticated request and reject an expired session or an inactive user.
+- Admin routes must call the admin check. A customer session is not enough.
+- Set `Secure` on the cookie when `COOKIE_SECURE` is true or `APP_ENV=production`.
+
+Do not copy the newer mvp-store OTP design into this repo: this code uses Argon2 hashes, a 7-day `session` cookie, and UUIDv4 tokens.

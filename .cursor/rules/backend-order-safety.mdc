@@ -1,0 +1,25 @@
+---
+description: Order pricing, uploads, and async safety for the Fikra backend
+globs: fikra-store-backend/**/*.rs
+alwaysApply: false
+---
+
+# Orders, uploads, and async work
+
+Order prices are computed on the server from the product row and the customer's price tier. Do not trust a unit price sent by the browser. If the client sends an expected total, reject a mismatch.
+
+Order status moves only through the domain state machine: new to confirmed or cancelled, confirmed to completed or cancelled. A customer may cancel only while the order is new. There is no rejected status.
+
+Uploads:
+
+- Accept a file only after the magic-byte check in `adapters/http/media/sniff.rs`.
+- Keep the image and video size limits and the store quota.
+- Delete a written file if the database insert fails.
+
+Async:
+
+- Do not hold a database transaction open across a WhatsApp or other HTTP call.
+- Argon2 hashing is CPU work. New call sites should run it in `spawn_blocking` rather than on the Tokio worker.
+- Use bound SQLx parameters. Do not format user input into SQL.
+
+Money stays in the existing decimal helpers. Do not switch the store to integer minor units.
