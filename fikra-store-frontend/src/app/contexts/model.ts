@@ -1,6 +1,6 @@
 import type { ActivityEntry, Address, Banner, Category, Currency, Customer, Invoice, MediaItem, Order, PaymentStatus, Product, PriceTier } from "@/shared/lib/mock";
 import type { Lang } from "@/shared/lib/i18n";
-import { HERO_BANNERS, STORE, USD_TO_SYP } from "@/shared/lib/store-config";
+import { HERO_BANNERS, STORE } from "@/shared/lib/store-config";
 import type { MapProvider } from "@/shared/lib/store-config";
 import { defaultSocials, type SocialLink } from "@/shared/lib/socials";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
@@ -81,7 +81,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     "نجمع فقط بيانات التواصل اللازمة لتنفيذ الطلب (الاسم، الهاتف، العنوان)، ولا نشاركها مع أي طرف آخر.",
   floatingWhatsapp: true,
   rateMode: "live",
-  manualRate: USD_TO_SYP,
+  manualRate: 0,
 };
 
 export interface CartLine {

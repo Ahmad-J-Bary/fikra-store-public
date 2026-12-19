@@ -3,8 +3,28 @@ import { request } from "@fikra/lib";
 
 export const settingsApi = {
   branding: (): Promise<StoreBranding> => request<StoreBranding>("/settings"),
-  rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string }> =>
-    request<{ usdToSyp: number; source: string; updatedAt: string }>("/rate"),
+  rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }> =>
+    request<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }>("/rate"),
+  saveRate: (input: {
+    mode: "live" | "manual";
+    usdToSyp?: number;
+  }): Promise<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }> =>
+    request("/admin/rate", {
+      method: "PUT",
+      body: JSON.stringify({
+        mode: input.mode,
+        ...(input.usdToSyp === undefined ? {} : { usdToSyp: input.usdToSyp }),
+      }),
+    }),
+  refreshRate: (): Promise<{
+    usdToSyp: number;
+    source: string;
+    updatedAt: string;
+    mode: "live" | "manual";
+  }> =>
+    request("/admin/rate/refresh", {
+      method: "POST",
+    }),
   saveBranding: (input: {
     storeName: string;
     logoUrl: string | null;

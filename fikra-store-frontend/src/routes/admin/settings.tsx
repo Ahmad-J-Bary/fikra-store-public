@@ -8,8 +8,7 @@ import { api, mediaUrl } from "@/shared/lib/api";
 import {
   STORE,
   DEMO_RATE_SOURCE,
-  DEMO_RATE_UPDATED,
-  DEMO_USD_TO_SYP,
+  USD_TO_SYP,
   setUsdToSyp,
   setDemoUsdToSyp,
 } from "@/shared/lib/store-config";
@@ -67,34 +66,46 @@ function SettingsPage() {
   const [logoUploading, setLogoUploading] = useState(false);
   const [iconUploading, setIconUploading] = useState<string | null>(null);
   const [rateDialog, setRateDialog] = useState(false);
-  const [overrideRate, setOverrideRate] = useState(String(DEMO_USD_TO_SYP));
+  const [overrideRate, setOverrideRate] = useState(USD_TO_SYP > 0 ? String(USD_TO_SYP) : "");
   const [overrideReason, setOverrideReason] = useState("");
   const [liveRate, setLiveRate] = useState<{
     usdToSyp: number;
     source: string;
     updatedAt: string;
+    mode: "live" | "manual";
   } | null>(null);
   const [policyPreview, setPolicyPreview] = useState<"terms" | "privacy" | null>(null);
   // The shared branding arrives from the API after mount, so the form follows it.
   useEffect(() => {
     if (!dirtyTab) setDraft(app.settings);
   }, [app.settings, dirtyTab]);
-  // Exchange rate comes from sp-today.com through the backend.
+  // Admin currencies show the last stored sell rate, and keep reading it.
   useEffect(() => {
     let cancelled = false;
-    api
-      .rate()
-      .then((data) => {
-        if (!cancelled) {
+    const load = () => {
+      api
+        .rate()
+        .then((data) => {
+          if (cancelled) return;
           setLiveRate(data);
-          setOverrideRate(String(data.usdToSyp));
-        }
-      })
-      .catch(() => {
-        /* API offline: keep the built-in rate */
-      });
+          setUsdToSyp(data.usdToSyp);
+          setDemoUsdToSyp(data.usdToSyp);
+          setDraft((prev) => ({
+            ...prev,
+            rateMode: data.mode,
+            manualRate: data.mode === "manual" ? data.usdToSyp : prev.manualRate,
+          }));
+          if (data.mode !== "manual") setOverrideRate(String(data.usdToSyp));
+        })
+        .catch(() => {
+          /* Keep the last cached stored rate. */
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 60_000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, []);
   const patch = (next: Partial<StoreSettings>) => {
@@ -147,8 +158,33 @@ function SettingsPage() {
       >
         <div className="grid content-start gap-3">
           <ProfileSettings {...{ clearImage, draft, logoUploading, patch, t, tab, uploadImage }} />
-          <CurrencySettings {...{ app, draft, liveRate, overrideRate, patch, setDraft, setLiveRate, setOverrideRate, t, tab }} />
-          <ContactSettings {...{ addSocial, draft, iconUploading, patch, patchSocial, removeSocial, t, tab, uploadSocialIcon }} />
+          <CurrencySettings
+            {...{
+              app,
+              draft,
+              liveRate,
+              overrideRate,
+              patch,
+              setDraft,
+              setLiveRate,
+              setOverrideRate,
+              t,
+              tab,
+            }}
+          />
+          <ContactSettings
+            {...{
+              addSocial,
+              draft,
+              iconUploading,
+              patch,
+              patchSocial,
+              removeSocial,
+              t,
+              tab,
+              uploadSocialIcon,
+            }}
+          />
           <HoursInvoiceSettings {...{ app, draft, patch, setPolicyPreview, t, tab }} />
           <BannerSections {...{ app, t, tab }} />
         </div>
@@ -233,9 +269,6 @@ function SettingsPage() {
                 className="h-11"
               />
             </Field>
-            <p className="rounded-lg bg-surface-muted p-2 text-[11px] text-muted-foreground">
-              {t("settings.rounding")} — {t("settings.roundingHint")}
-            </p>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setRateDialog(false)}>

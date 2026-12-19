@@ -46,6 +46,7 @@ export const account = {
   "account.addresses": "العناوين",
   "account.orders": "طلباتي",
   "account.verifiedPhone": "رقم موثّق",
+  "account.displayCurrency": "عرض العملة",
   "account.defaultAddress": "العنوان الافتراضي",
   "account.setDefault": "اجعله افتراضياً",
   "account.addAddress": "إضافة عنوان",

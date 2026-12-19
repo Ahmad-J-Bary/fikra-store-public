@@ -90,6 +90,8 @@ export interface ApiUser {
   isActive: boolean;
   /** retail, half or wholesale. Set by the admin. */
   priceTier?: string;
+  /** USD or SYP. Chosen in the signed-in customer profile. */
+  displayCurrency?: string;
   createdAt?: string;
 }
 

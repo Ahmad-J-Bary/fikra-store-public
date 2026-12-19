@@ -22,7 +22,6 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from "@/shared/lib/mock";
-import { DEMO_USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
 import { InvoiceBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";

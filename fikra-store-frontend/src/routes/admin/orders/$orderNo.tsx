@@ -9,9 +9,10 @@ import {
   Printer,
   XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
+import { api } from "@/shared/lib/api";
 import { waLink } from "@/shared/lib/format";
 import { sendOrderPdfToWhatsApp } from "@/shared/lib/order-whatsapp";
 import {
@@ -21,7 +22,7 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from "@/shared/lib/mock";
-import { DEMO_USD_TO_SYP } from "@/shared/lib/store-config";
+import { USD_TO_SYP, setUsdToSyp } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
 import { AdminShell } from "@/modules/admin/AdminShell";
 import { InvoiceBadge, StatusBadge } from "@/shared/kit";
@@ -77,9 +78,26 @@ function AdminOrderDetail() {
   const [cancelReason, setCancelReason] = useState("");
   const [issueDialog, setIssueDialog] = useState(false);
   const [issueCurrency, setIssueCurrency] = useState<Currency>("SYP");
-  const [issueRate, setIssueRate] = useState(String(DEMO_USD_TO_SYP));
+  const [issueRate, setIssueRate] = useState(USD_TO_SYP > 0 ? String(USD_TO_SYP) : "");
   const [notes, setNotes] = useState(order?.internalNotes ?? "");
   const [sendingPdf, setSendingPdf] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .rate()
+      .then((data) => {
+        if (cancelled) return;
+        setUsdToSyp(data.usdToSyp);
+        setIssueRate(String(data.usdToSyp));
+      })
+      .catch(() => {
+        /* Keep the last stored rate already shown in the field. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!order) {
     return (
@@ -101,7 +119,7 @@ function AdminOrderDetail() {
   const next = nextStatus[order.status];
   const total = orderGrandUsd(order);
   const converted =
-    issueCurrency === "SYP" ? total * (Number(issueRate) || DEMO_USD_TO_SYP) : total;
+    issueCurrency === "SYP" ? total * (Number(issueRate) || USD_TO_SYP) : total;
   const paymentStatuses: PaymentStatus[] = ["unpaid", "paid", "refundedOutside"];
 
   return (

@@ -2,20 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
-import { convert } from "@/shared/lib/format";
+import { convert, currencySymbol } from "@/shared/lib/format";
 import { finalUsd, hasDiscount, type Availability } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Input } from "@/shared/ui/input";
 
 type Sort = "newest" | "oldest" | "priceAsc" | "priceDesc" | "nameAsc" | "nameDesc";
@@ -180,7 +174,8 @@ function ShopPage() {
     setPriceOpen(false);
   };
 
-  const priceText = min || max ? `${min || "0"} — ${max || "∞"} ${app.currency}` : "";
+  const priceText =
+    min || max ? `${min || "0"} — ${max || "∞"} ${currencySymbol(app.currency)}` : "";
 
   const title = search.offers
     ? t("shop.offersTitle")
@@ -327,7 +322,9 @@ function ShopPage() {
                 aria-label={t("shop.max")}
                 className="ltr-iso h-11 rounded-xl bg-surface text-center"
               />
-              <span className="text-xs font-bold text-muted-foreground">{app.currency}</span>
+              <span className="text-xs font-bold text-muted-foreground">
+                {currencySymbol(app.currency)}
+              </span>
             </div>
             <button
               type="button"

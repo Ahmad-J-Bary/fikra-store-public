@@ -21,7 +21,7 @@ import {
   WholesalePrices as WholesalePricesView,
 } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
-import { convert, currencySymbol, formatAmount } from "@/shared/lib/format";
+import { convert, currencySymbol, formatAmount, type Currency } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import {
   discountPct,
@@ -109,26 +109,22 @@ export function Money({
   usd,
   className,
   minus,
+  currency,
 }: {
   usd: number;
   className?: string;
   minus?: boolean;
+  currency?: Currency;
 }) {
   const app = useApp();
+  const shown = currency ?? app.currency;
   const price = (
-    <MoneyText
-      amount={formatAmount(convert(usd, app.currency), app.currency)}
-      symbol={currencySymbol(app.currency)}
-    />
+    <MoneyText amount={formatAmount(convert(usd, shown), shown)} symbol={currencySymbol(shown)} />
   );
   if (!minus) {
     return className ? <span className={className}>{price}</span> : price;
   }
-  return (
-    <span className={cn("inline-flex items-baseline gap-0.5", className)}>
-      −{price}
-    </span>
-  );
+  return <span className={cn("inline-flex items-baseline gap-0.5", className)}>−{price}</span>;
 }
 
 export function PriceBlock({
@@ -136,11 +132,13 @@ export function PriceBlock({
   large,
   stacked,
   qty = 1,
+  currency,
 }: {
   product: Product;
   large?: boolean;
   stacked?: boolean;
   qty?: number;
+  currency?: Currency;
 }) {
   const { t, customerTier } = useApp();
   const pct = discountPct(product);
@@ -153,8 +151,8 @@ export function PriceBlock({
   if (tierPrice != null) {
     return (
       <PriceBlockView
-        price={<Money usd={tierPrice} />}
-        compareAt={<Money usd={finalUsd(product)} />}
+        price={<Money usd={tierPrice} {...(currency ? { currency } : {})} />}
+        compareAt={<Money usd={finalUsd(product)} {...(currency ? { currency } : {})} />}
         compareAtClassName="text-xs"
         badge={t(wholesale ? "price.wholesale" : "price.halfWholesale")}
         badgeClassName="bg-secondary text-secondary-foreground"
@@ -166,10 +164,10 @@ export function PriceBlock({
 
   return (
     <PriceBlockView
-      price={<Money usd={finalUsd(product)} />}
+      price={<Money usd={finalUsd(product)} {...(currency ? { currency } : {})} />}
       {...(hasDiscount(product)
         ? {
-            compareAt: <Money usd={product.priceUsd} />,
+            compareAt: <Money usd={product.priceUsd} {...(currency ? { currency } : {})} />,
             compareAtClassName: "text-sm",
             badge: <span className="ltr-iso">{pct}%</span>,
           }
@@ -180,14 +178,28 @@ export function PriceBlock({
   );
 }
 
-export function WholesalePrices({ product }: { product: Product }) {
+export function WholesalePrices({ product, currency }: { product: Product; currency?: Currency }) {
   const { t, customerTier } = useApp();
   const half = product.halfWholesalePrice;
   const whole = product.wholesalePrice;
   if (customerTier === "retail" || (half == null && whole == null)) return null;
   const rows = [
-    ...(half != null ? [{ label: t("price.halfWholesale"), value: <Money usd={half} /> }] : []),
-    ...(whole != null ? [{ label: t("price.wholesale"), value: <Money usd={whole} /> }] : []),
+    ...(half != null
+      ? [
+          {
+            label: t("price.halfWholesale"),
+            value: <Money usd={half} {...(currency ? { currency } : {})} />,
+          },
+        ]
+      : []),
+    ...(whole != null
+      ? [
+          {
+            label: t("price.wholesale"),
+            value: <Money usd={whole} {...(currency ? { currency } : {})} />,
+          },
+        ]
+      : []),
   ];
   return <WholesalePricesView title={t("price.wholesaleTitle")} rows={rows} />;
 }

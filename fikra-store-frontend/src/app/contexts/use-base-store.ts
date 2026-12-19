@@ -91,6 +91,7 @@ export function useBaseStore() {
   const [state, setState] = useState<PersistedState>(initialState);
   const [device, setDevice] = useState<DeviceWidth>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [rateStamp, setRateStamp] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsUnread, setNotificationsUnread] = useState(0);
   const [merchantApplications, setMerchantApplications] = useState<MerchantApplication[]>([]);
@@ -144,6 +145,11 @@ export function useBaseStore() {
     setState((prev) => ({
       ...prev,
       ...stored,
+      // Guests always see dollars. A signed-in customer keeps the last saved choice until the profile loads.
+      currency:
+        stored.role === "customer" && (stored.currency === "USD" || stored.currency === "SYP")
+          ? stored.currency
+          : "USD",
       // The store speaks Arabic only.
       lang: "ar" as const,
       theme,
@@ -285,28 +291,60 @@ export function useBaseStore() {
     };
   }, []);
 
-  // Exchange rate comes from sp-today.com, unless the admin chose a manual rate.
+  // Storefront prices use the last stored sell rate from the API.
   useEffect(() => {
-    if (state.settings.rateMode === "manual") {
-      setUsdToSyp(state.settings.manualRate);
-      setDemoUsdToSyp(state.settings.manualRate);
+    let cancelled = false;
+    const load = () => {
+      api
+        .rate()
+        .then((data) => {
+          if (cancelled) return;
+          setUsdToSyp(data.usdToSyp);
+          setDemoUsdToSyp(data.usdToSyp);
+          setRateStamp((value) => value + 1);
+          setState((prev) => ({
+            ...prev,
+            settings: {
+              ...prev.settings,
+              rateMode: data.mode,
+              manualRate: data.mode === "manual" ? data.usdToSyp : prev.settings.manualRate,
+            },
+          }));
+        })
+        .catch(() => {
+          /* Keep the last cached stored rate. There is no built-in fallback. */
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  // A signed-in customer sees the display currency saved on the account.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (state.role !== "customer" || !state.customer) {
+      setState((prev) => (prev.currency === "USD" ? prev : { ...prev, currency: "USD" }));
       return;
     }
     let cancelled = false;
     api
-      .rate()
-      .then((data) => {
+      .customerProfile()
+      .then((profile) => {
         if (cancelled) return;
-        setUsdToSyp(data.usdToSyp);
-        setDemoUsdToSyp(data.usdToSyp);
+        const next = profile.displayCurrency === "SYP" ? "SYP" : "USD";
+        setState((prev) => (prev.currency === next ? prev : { ...prev, currency: next }));
       })
       .catch(() => {
-        /* API offline: keep the built-in rate */
+        /* Keep the last local choice if the profile cannot be read. */
       });
     return () => {
       cancelled = true;
     };
-  }, [state.settings.rateMode, state.settings.manualRate]);
+  }, [hydrated, state.role, state.customer]);
 
   // The tab icon is the store logo, so both change together.
   useEffect(() => {
@@ -334,7 +372,7 @@ export function useBaseStore() {
 
   const money = useCallback(
     (usd: number, currency?: Currency) => formatMoney(usd, currency ?? state.currency, state.lang),
-    [state.currency, state.lang],
+    [state.currency, state.lang, rateStamp],
   );
 
   const date = useCallback(

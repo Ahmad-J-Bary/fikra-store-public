@@ -8,6 +8,8 @@ import { phoneDigits } from "@/shared/lib/phone";
 import { orderGrandUsd } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { ConfirmDialog, EmptyState, Field, Money, StatusBadge } from "@/shared/kit";
+import { api } from "@/shared/lib/api";
+import { currencySymbol, type Currency } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
@@ -145,6 +147,36 @@ function AccountPage() {
                   disabled
                   className="ltr-iso h-11"
                 />
+              </Field>
+              <Field label={t("account.displayCurrency")} htmlFor="profile-currency">
+                <div id="profile-currency" className="flex gap-1.5">
+                  {(["USD", "SYP"] as const).map((currency) => (
+                    <button
+                      key={currency}
+                      type="button"
+                      onClick={() => {
+                        if (app.currency === currency) return;
+                        void api
+                          .saveCustomerProfile({ displayCurrency: currency })
+                          .then(() => {
+                            app.setCurrency(currency as Currency);
+                            toast.success(t("common.done"));
+                          })
+                          .catch(() => {
+                            toast.error(t("editor.uploadFailed"));
+                          });
+                      }}
+                      className={cn(
+                        "min-h-11 flex-1 rounded-xl border text-sm font-bold",
+                        app.currency === currency
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {currencySymbol(currency)}
+                    </button>
+                  ))}
+                </div>
               </Field>
             </section>
           )}

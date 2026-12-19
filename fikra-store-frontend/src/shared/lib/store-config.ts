@@ -34,21 +34,41 @@ export const STORE = {
   },
 } as const;
 
-/** 1 USD = N new Syrian pounds. Customers can switch currency in the storefront. */
-export let USD_TO_SYP = 154.75;
+const RATE_CACHE_KEY = "fikra-usd-syp-rate";
+
+function readCachedRate(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const value = Number(window.localStorage.getItem(RATE_CACHE_KEY));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** 1 USD = N new Syrian pounds. 0 means no stored rate is available yet. */
+export let USD_TO_SYP = readCachedRate();
 export function setUsdToSyp(value: number) {
-  if (Number.isFinite(value) && value > 0) USD_TO_SYP = value;
+  if (!(Number.isFinite(value) && value > 0)) return;
+  USD_TO_SYP = value;
+  DEMO_USD_TO_SYP = value;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(RATE_CACHE_KEY, String(value));
+  } catch {
+    /* Private mode can refuse storage. The in-memory rate still applies. */
+  }
 }
 
 export const RATE_SOURCE = {
-  ar: "سعر السوق الموحّد",
+  ar: "سعر المبيع من sp-today.com",
 };
-export const RATE_UPDATED = "2026-12-01T09:00:00.000Z";
+export const RATE_UPDATED = "";
 
 /* Compat aliases kept so older screens keep compiling. */
 export let DEMO_USD_TO_SYP = USD_TO_SYP;
 export function setDemoUsdToSyp(value: number) {
-  if (Number.isFinite(value) && value > 0) DEMO_USD_TO_SYP = value;
+  setUsdToSyp(value);
 }
 export const DEMO_RATE_SOURCE = RATE_SOURCE;
 export const DEMO_RATE_UPDATED = RATE_UPDATED;

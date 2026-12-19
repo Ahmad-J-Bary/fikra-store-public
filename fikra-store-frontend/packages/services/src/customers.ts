@@ -11,6 +11,13 @@ export const customersApi = {
   customerTier: async (_phone?: string): Promise<string> =>
     (await request<{ tier: string }>("/customers/tier")).tier,
 
+  customerProfile: (): Promise<ApiUser> => request<ApiUser>("/customers/profile"),
+  saveCustomerProfile: (input: { displayCurrency: "USD" | "SYP" }): Promise<ApiUser> =>
+    request<ApiUser>("/customers/profile", {
+      method: "POST",
+      body: JSON.stringify({ display_currency: input.displayCurrency }),
+    }),
+
   /** Send a phone verification code for checkout. */
   adminCustomers: (): Promise<ApiUser[]> => request<ApiUser[]>("/admin/customers"),
   customerTiers: (): Promise<{ phone: string; tier: string }[]> =>

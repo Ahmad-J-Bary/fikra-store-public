@@ -37,6 +37,8 @@ pub fn admin_router() -> Router<AppState> {
 pub struct UpdateProfileRequest {
     pub full_name: Option<String>,
     pub phone: Option<String>,
+    #[serde(default, alias = "displayCurrency")]
+    pub display_currency: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -201,6 +203,7 @@ async fn update_profile(
         user.id,
         body.full_name.as_deref(),
         body.phone.as_deref(),
+        body.display_currency.as_deref(),
     )
     .await?;
     Ok(Json(updated))

@@ -107,7 +107,17 @@ pub async fn update_profile(
     id: Uuid,
     full_name: Option<&str>,
     phone: Option<&str>,
+    display_currency: Option<&str>,
 ) -> Result<UserRow, AppError> {
-    db::customers::update_profile(pool, id, full_name, phone).await?;
+    let display_currency = match display_currency.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(value) if value == "USD" || value == "SYP" => Some(value),
+        Some(_) => {
+            return Err(AppError::validation_error(
+                "Display currency must be USD or SYP",
+            ));
+        }
+        None => None,
+    };
+    db::customers::update_profile(pool, id, full_name, phone, display_currency).await?;
     Ok(db::identity::load_user(pool, id).await?)
 }

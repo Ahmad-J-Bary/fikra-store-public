@@ -49,6 +49,23 @@ async fn main() {
         }
     }
 
+    if let Some(pool) = pool.clone() {
+        tokio::spawn(async move {
+            loop {
+                match mvp_store_rust::application::rate::refresh_live_rate(&pool).await {
+                    Ok(Some(rate)) => {
+                        tracing::info!("Stored USD sell rate {}", rate.usd_to_syp);
+                    }
+                    Ok(None) => {
+                        tracing::info!("No stored exchange rate yet");
+                    }
+                    Err(err) => tracing::warn!("Exchange rate refresh failed: {err}"),
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(5 * 60)).await;
+            }
+        });
+    }
+
     let origins: Vec<axum::http::HeaderValue> = config
         .cors_origins
         .iter()

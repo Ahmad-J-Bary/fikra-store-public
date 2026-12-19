@@ -16,6 +16,8 @@ pub struct UserRow {
     pub is_active: bool,
     /// retail, half or wholesale. The admin grants wholesale access.
     pub price_tier: String,
+    /// USD or SYP. The signed-in customer chooses this in the profile.
+    pub display_currency: String,
 }
 
 #[derive(FromRow)]
@@ -59,4 +61,4 @@ impl From<AdminUserRow> for AdminUserResponse {
 }
 
 pub(super) const USER_COLUMNS: &str =
-    "u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier";
+    "u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier, u.display_currency";

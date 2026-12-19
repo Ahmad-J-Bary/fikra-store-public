@@ -11,4 +11,5 @@ pub mod media;
 pub mod notifications;
 pub mod orders;
 pub mod ports;
+pub mod rate;
 pub mod settings;

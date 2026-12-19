@@ -45,7 +45,7 @@ pub async fn insert_user(
 
 pub async fn load_user(pool: &DbPool, id: Uuid) -> Result<UserRow, sqlx::Error> {
     sqlx::query_as::<_, UserRow>(
-        "SELECT id, email, full_name, phone, role, is_active, price_tier FROM users WHERE id = $1",
+        "SELECT id, email, full_name, phone, role, is_active, price_tier, display_currency FROM users WHERE id = $1",
     )
     .bind(id)
     .fetch_one(pool)

@@ -9,6 +9,7 @@ pub mod media;
 pub mod notifications;
 pub mod orders;
 pub mod otp;
+pub mod rate;
 pub mod settings;
 
 use sqlx::postgres::{PgPool, PgPoolOptions};

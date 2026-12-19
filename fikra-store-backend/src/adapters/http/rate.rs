@@ -1,81 +1,63 @@
-//! Live exchange rate scraped from sp-today.com.
-//! Returns the USD to new Syrian pound rate.
+//! Stored USD sell rate. The shop reads the last saved value.
 
+use crate::adapters::http::auth::current_admin;
+use crate::application::rate as rate_use_cases;
 use crate::errors::AppError;
+use crate::infrastructure::db::rate::RateDto;
 use crate::state::AppState;
-use axum::routing::get;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use serde::Serialize;
+use serde::Deserialize;
 
-#[derive(Serialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RateDto {
-    pub usd_to_syp: f64,
-    pub source: String,
-    pub updated_at: String,
+pub struct RateWrite {
+    pub mode: String,
+    #[serde(default)]
+    pub usd_to_syp: Option<f64>,
 }
 
 pub fn router() -> Router<AppState> {
     Router::new().route("/", get(read_rate))
 }
 
-async fn read_rate() -> Result<Json<RateDto>, AppError> {
-    let client = reqwest::Client::builder()
-        .connect_timeout(std::time::Duration::from_secs(10))
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| AppError::service_unavailable(&e.to_string()))?;
-    let body = client
-        .get("https://sp-today.com/en/currencies")
-        .send()
-        .await
-        .map_err(|e| AppError::service_unavailable(&e.to_string()))?
-        .text()
-        .await
-        .map_err(|e| AppError::service_unavailable(&e.to_string()))?;
-    let rate = parse_usd(&body).ok_or_else(|| {
-        AppError::service_unavailable("Could not parse USD rate from sp-today.com")
-    })?;
-    Ok(Json(RateDto {
-        usd_to_syp: rate,
-        source: "sp-today.com".to_string(),
-        updated_at: chrono::Utc::now().to_rfc3339(),
-    }))
+pub fn admin_router() -> Router<AppState> {
+    Router::new()
+        .route("/", put(write_rate))
+        .route("/refresh", post(refresh_rate))
 }
 
-fn parse_usd(html: &str) -> Option<f64> {
-    let idx = html.find("US Dollar")?;
-    let chunk = &html[idx..];
-    let end = chunk.len().min(260);
-    let slice = &chunk[..end];
-    // Find the first number with two decimals after "US Dollar".
-    let mut i = 0;
-    while i < slice.len() {
-        if slice.as_bytes()[i].is_ascii_digit() {
-            let rest = &slice[i..];
-            let mut j = 0;
-            let bytes = rest.as_bytes();
-            while j < bytes.len() && (bytes[j].is_ascii_digit() || bytes[j] == b'.') {
-                j += 1;
-            }
-            if j >= 4
-                && let Ok(v) = rest[..j].parse::<f64>()
-                && v >= 10.0
-            {
-                return Some(v);
-            }
+async fn read_rate(State(state): State<AppState>) -> Result<Json<RateDto>, AppError> {
+    let pool = state.db()?;
+    Ok(Json(rate_use_cases::read_rate(pool).await?))
+}
+
+async fn write_rate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<RateWrite>,
+) -> Result<Json<RateDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    match body.mode.as_str() {
+        "manual" => {
+            let rate = body.usd_to_syp.ok_or_else(|| {
+                AppError::validation_error("Manual exchange rate is required")
+            })?;
+            Ok(Json(rate_use_cases::save_manual_rate(pool, rate).await?))
         }
-        i += 1;
+        "live" => Ok(Json(rate_use_cases::refresh_from_source(pool).await?)),
+        _ => Err(AppError::validation_error("Rate mode must be live or manual")),
     }
-    None
 }
 
-#[cfg(test)]
-mod tests {
-    use super::parse_usd;
-    #[test]
-    fn extracts_usd() {
-        let html = r#"US Dollar</span></div></a></td><td class="px-4 py-4 text-end"><span class=" transition-colors inline-block font-mono font-bold text-lg">154.75<span class="block text-xs font-normal text-[var(--muted)]""#;
-        assert_eq!(parse_usd(html), Some(154.75));
-    }
+async fn refresh_rate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<RateDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    Ok(Json(rate_use_cases::refresh_from_source(pool).await?))
 }

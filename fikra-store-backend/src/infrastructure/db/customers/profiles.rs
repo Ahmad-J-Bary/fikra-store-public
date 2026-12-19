@@ -19,12 +19,20 @@ pub async fn update_profile(
     id: Uuid,
     full_name: Option<&str>,
     phone: Option<&str>,
+    display_currency: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("UPDATE users SET full_name = COALESCE($1, full_name), phone = COALESCE($2, phone) WHERE id = $3")
-        .bind(full_name)
-        .bind(phone)
-        .bind(id)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "UPDATE users
+         SET full_name = COALESCE($1, full_name),
+             phone = COALESCE($2, phone),
+             display_currency = COALESCE($3, display_currency)
+         WHERE id = $4",
+    )
+    .bind(full_name)
+    .bind(phone)
+    .bind(display_currency)
+    .bind(id)
+    .execute(pool)
+    .await?;
     Ok(())
 }

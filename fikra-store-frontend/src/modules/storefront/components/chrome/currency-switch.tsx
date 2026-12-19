@@ -1,22 +1,21 @@
 import { useApp } from "@/shared/lib/app-state";
-import { currencySymbol } from "@/shared/lib/format";
+import { currencySymbol, type Currency } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
-export function CurrencySwitch({ className }: { className?: string }) {
+export function CurrencySwitch({
+  className,
+  value,
+  onChange,
+}: {
+  className?: string;
+  value: Currency;
+  onChange: (currency: Currency) => void;
+}) {
   const app = useApp();
   if (app.settings.enabledCurrencies.length < 2) return null;
   return (
-    <Select
-      value={app.currency}
-      onValueChange={(value) => app.setCurrency(value as typeof app.currency)}
-    >
+    <Select value={value} onValueChange={(next) => onChange(next as Currency)}>
       <SelectTrigger
         aria-label={app.t("product.chooseCurrency")}
         className={cn(

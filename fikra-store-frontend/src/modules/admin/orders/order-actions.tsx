@@ -22,7 +22,7 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from "@/shared/lib/mock";
-import { DEMO_USD_TO_SYP } from "@/shared/lib/store-config";
+import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
 import { InvoiceBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
@@ -216,7 +216,12 @@ export function OrderActions(props: Record<string, any>) {
             </Button>
             <Button
               onClick={() => {
-                app.issueInvoice(order.no, issueCurrency, Number(issueRate) || DEMO_USD_TO_SYP);
+                const rate = Number(issueRate) || USD_TO_SYP;
+                if (issueCurrency === "SYP" && !(rate > 0)) {
+                  toast.error(t("settings.rateMissing"));
+                  return;
+                }
+                app.issueInvoice(order.no, issueCurrency, rate);
                 setIssueDialog(false);
                 toast.success(t("adminOrders.issued"));
                 void navigate({ to: "/admin/invoices/$orderNo", params: { orderNo: order.no } });

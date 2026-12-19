@@ -16,6 +16,7 @@ import { formatDuration, useVideoMeta } from "@/modules/storefront/product/use-v
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
+import type { Currency } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
@@ -47,6 +48,7 @@ function ProductPage() {
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const [colorOpen, setColorOpen] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
+  const [viewCurrency, setViewCurrency] = useState<Currency>(app.currency);
   const touchX = useRef<number | null>(null);
   const videoSrc = mediaUrl(product?.videoUrl);
   const videoMeta = useVideoMeta(videoSrc);
@@ -61,9 +63,14 @@ function ProductPage() {
     const firstImage = product?.images?.[0];
     const match = list.find((color) => color.image && color.image === firstImage);
     setSelectedColorId(match?.id ?? list[0]?.id ?? null);
+    setViewCurrency(app.currency);
     // Only reset when another product opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
+
+  useEffect(() => {
+    setViewCurrency(app.currency);
+  }, [app.currency]);
 
   if (!product) {
     return (
@@ -308,10 +315,10 @@ function ProductPage() {
             {product.name.ar}
           </h1>
           <div className="flex items-start justify-between gap-3">
-            <PriceBlock product={product} large stacked qty={qty} />
-            <CurrencySwitch />
+            <PriceBlock product={product} large stacked qty={qty} currency={viewCurrency} />
+            <CurrencySwitch value={viewCurrency} onChange={setViewCurrency} />
           </div>
-          <WholesalePrices product={product} />
+          <WholesalePrices product={product} currency={viewCurrency} />
 
           {description && (
             <div className="rounded-2xl border bg-surface-muted/50 px-3 py-2">
@@ -401,7 +408,11 @@ function ProductPage() {
                             {color.name}
                           </span>
                           {active && (
-                            <Check className="size-4 shrink-0 text-primary" strokeWidth={3} aria-hidden />
+                            <Check
+                              className="size-4 shrink-0 text-primary"
+                              strokeWidth={3}
+                              aria-hidden
+                            />
                           )}
                         </button>
                       );
@@ -490,7 +501,7 @@ function ProductPage() {
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur md:bottom-0 lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-xs font-bold">{product.name.ar}</p>
-          <PriceBlock product={product} qty={qty} />
+          <PriceBlock product={product} qty={qty} currency={viewCurrency} />
         </div>
         <Link
           to="/cart"

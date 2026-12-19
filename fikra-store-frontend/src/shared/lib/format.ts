@@ -17,7 +17,7 @@ const SYP_LABEL: Record<Lang, string> = {
 
 /** Convert from the base USD price used by the demo catalog into a display currency. */
 export function convert(usd: number, currency: Currency): number {
-  return currency === "SYP" ? usd * USD_TO_SYP : usd;
+  return currency === "SYP" && USD_TO_SYP > 0 ? usd * USD_TO_SYP : usd;
 }
 
 /** Full price label: "45,000.00 ل.س" / "45.00 $". Callers that paint this must keep the mark after the amount. */
