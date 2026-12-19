@@ -43,9 +43,7 @@ pub async fn request_otp(state: &AppState, raw_phone: &str) -> Result<Option<Str
         8,
         std::time::Duration::from_secs(15 * 60),
     ) {
-        return Err(AppError::too_many_requests(
-            "محاولات كثيرة، حاول لاحقاً",
-        ));
+        return Err(AppError::too_many_requests("محاولات كثيرة، حاول لاحقاً"));
     }
     let pool = state.db()?;
     let code = generate_code();
@@ -67,14 +65,10 @@ pub async fn request_otp(state: &AppState, raw_phone: &str) -> Result<Option<Str
     {
         Ok(()) => {}
         Err(IssueError::Cooldown) => {
-            return Err(AppError::validation_error(
-                "يرجى الانتظار قبل طلب رمز جديد",
-            ));
+            return Err(AppError::validation_error("يرجى الانتظار قبل طلب رمز جديد"));
         }
         Err(IssueError::HourlyCap) => {
-            return Err(AppError::too_many_requests(
-                "محاولات كثيرة، حاول لاحقاً",
-            ));
+            return Err(AppError::too_many_requests("محاولات كثيرة، حاول لاحقاً"));
         }
         Err(IssueError::Database(err)) => return Err(err.into()),
     }

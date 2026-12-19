@@ -18,7 +18,7 @@ export const BORDER = "#e4e8dc";
 export const HEAD_BG = "#f0f2e8";
 export const ZEBRA = "#fafbf5";
 
-export const FONT = '"IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif';
+export const FONT = '"Tajawal", "Montserrat", "Segoe UI", Tahoma, sans-serif';
 
 export const TONES = {
   success: { bg: "#e1f2e8", fg: "#267c5b" },
@@ -29,7 +29,6 @@ export const TONES = {
 
 export const esc = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 
 export const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
@@ -83,4 +82,3 @@ export function footerCanvas(input: {
   ctx.fillText(input.end, rtl ? 0 : width, y);
   return canvas;
 }
-

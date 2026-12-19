@@ -128,4 +128,3 @@ pub struct NewApplication<'a> {
     pub whatsapp: &'a str,
     pub note: &'a str,
 }
-

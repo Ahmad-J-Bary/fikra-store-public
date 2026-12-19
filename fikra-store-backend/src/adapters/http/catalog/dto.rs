@@ -83,9 +83,18 @@ impl From<ProductRow> for ProductDto {
         Self {
             id: row.id.to_string(),
             slug: row.slug,
-            name: Localized { ar: row.name_ar, en: row.name_en },
-            description: Localized { ar: row.description_ar, en: row.description_en },
-            details: Localized { ar: row.details_ar, en: row.details_en },
+            name: Localized {
+                ar: row.name_ar,
+                en: row.name_en,
+            },
+            description: Localized {
+                ar: row.description_ar,
+                en: row.description_en,
+            },
+            details: Localized {
+                ar: row.details_ar,
+                en: row.details_en,
+            },
             category: row.category_slug,
             price_usd: row.price_usd,
             wholesale_price_usd: row.wholesale_price_usd,
@@ -136,7 +145,10 @@ impl From<CategoryRow> for CategoryDto {
     fn from(row: CategoryRow) -> Self {
         Self {
             slug: row.slug,
-            name: Localized { ar: row.name_ar, en: row.name_en },
+            name: Localized {
+                ar: row.name_ar,
+                en: row.name_en,
+            },
             active: row.active,
             order: row.sort_order,
             image: row.image_url,

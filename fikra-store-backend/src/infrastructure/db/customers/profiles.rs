@@ -28,5 +28,3 @@ pub async fn update_profile(
         .await?;
     Ok(())
 }
-
-

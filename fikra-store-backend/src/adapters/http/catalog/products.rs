@@ -1,14 +1,14 @@
 //! Read products for the storefront and write them for the admin.
 
-use super::dto::{valid_hex_color, ProductDto, ProductQuery, SaveProductRequest};
+use super::dto::{ProductDto, ProductQuery, SaveProductRequest, valid_hex_color};
 use crate::adapters::http::auth::{current_admin, optional_user};
 use crate::application::catalog as catalog_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::catalog::ProductInput;
 use crate::state::AppState;
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use uuid::Uuid;
 
 pub(super) async fn list_products(
@@ -18,7 +18,13 @@ pub(super) async fn list_products(
 ) -> Result<Json<Vec<ProductDto>>, AppError> {
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
-    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    let tier = catalog_use_cases::requested_tier(
+        &state,
+        user.as_ref(),
+        query.phone.as_deref(),
+        query.tier.as_deref(),
+    )
+    .await?;
     // Only an admin session may see drafts. A guest query flag is ignored.
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
     let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
@@ -46,7 +52,13 @@ pub(super) async fn get_product(
 ) -> Result<Json<ProductDto>, AppError> {
     let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
-    let tier = catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?;
+    let tier = catalog_use_cases::requested_tier(
+        &state,
+        user.as_ref(),
+        query.phone.as_deref(),
+        query.tier.as_deref(),
+    )
+    .await?;
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
     let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
     let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref(), all_rows)
@@ -63,17 +75,23 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
         return Err(AppError::validation_error("Category is required"));
     }
     if body.price_usd <= 0.0 {
-        return Err(AppError::validation_error("Price must be greater than zero"));
+        return Err(AppError::validation_error(
+            "Price must be greater than zero",
+        ));
     }
     if let Some(value) = body.wholesale_price_usd
         && value < 0.0
     {
-        return Err(AppError::validation_error("Wholesale price must not be negative"));
+        return Err(AppError::validation_error(
+            "Wholesale price must not be negative",
+        ));
     }
     if let Some(value) = body.half_wholesale_price_usd
         && value < 0.0
     {
-        return Err(AppError::validation_error("Half-wholesale price must not be negative"));
+        return Err(AppError::validation_error(
+            "Half-wholesale price must not be negative",
+        ));
     }
     if let (Some(whole), Some(half)) = (body.wholesale_price_usd, body.half_wholesale_price_usd)
         && whole > half
@@ -84,7 +102,9 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
     }
     if let Some(discount) = &body.discount {
         if discount.kind != "percent" && discount.kind != "amount" {
-            return Err(AppError::validation_error("Discount type must be percent or amount"));
+            return Err(AppError::validation_error(
+                "Discount type must be percent or amount",
+            ));
         }
         if discount.value < 0.0 {
             return Err(AppError::validation_error("Discount must not be negative"));
@@ -92,7 +112,9 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
     }
     for image in &body.images {
         if !crate::domain::settings::valid_media_url(image) {
-            return Err(AppError::validation_error("Image URLs must come from the media library"));
+            return Err(AppError::validation_error(
+                "Image URLs must come from the media library",
+            ));
         }
     }
     for color in &body.colors {
@@ -115,6 +137,14 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
                 "Color image URLs must come from the media library",
             ));
         }
+    }
+    if let Some(video) = body.video_url.as_deref()
+        && !video.trim().is_empty()
+        && !crate::domain::settings::valid_media_url(video)
+    {
+        return Err(AppError::validation_error(
+            "Product video must come from the media library",
+        ));
     }
     Ok(())
 }
@@ -191,4 +221,3 @@ fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
         barcode: body.barcode.as_deref(),
     }
 }
-

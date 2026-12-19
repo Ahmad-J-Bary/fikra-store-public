@@ -5,9 +5,9 @@ mod sniff;
 mod upload;
 
 use crate::state::AppState;
+use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post};
-use axum::Router;
 
 pub use sniff::{MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, MAX_VIDEO_BYTES};
 

@@ -78,11 +78,25 @@ async fn customer_is_blocked_from_admin_routes() {
     let phone = test_phone();
     let cookie = customer_cookie(&app, &phone).await;
 
-    let (status, body, _) = send(&app, Method::GET, "/api/v1/admin/customers", None, Some(&cookie)).await;
+    let (status, body, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/admin/customers",
+        None,
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(body["code"], "forbidden");
 
-    let (status, _, _) = send(&app, Method::GET, "/api/v1/admin/orders", None, Some(&cookie)).await;
+    let (status, _, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/admin/orders",
+        None,
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     cleanup_phone(&app, &phone).await;
@@ -101,7 +115,14 @@ async fn guest_cannot_read_admin_routes() {
 async fn admin_can_list_users() {
     let app = setup().await;
     let cookie = admin_cookie(&app).await;
-    let (status, body, _) = send(&app, Method::GET, "/api/v1/admin/users", None, Some(&cookie)).await;
+    let (status, body, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/admin/users",
+        None,
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.is_array());
 }

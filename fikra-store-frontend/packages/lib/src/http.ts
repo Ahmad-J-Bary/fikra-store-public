@@ -41,7 +41,8 @@ export function apiOrigin(): string {
 /** Turn a media path from the API into a full URL the browser can load. */
 export function mediaUrl(path?: string | null): string | undefined {
   if (!path) return undefined;
-  if (/^(https?:|data:|blob:)/.test(path)) return path;
+  if (/^(data:|blob:)/.test(path)) return path;
+  if (/^(https?:)?\/\//.test(path)) return undefined;
   return `${apiOrigin()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 

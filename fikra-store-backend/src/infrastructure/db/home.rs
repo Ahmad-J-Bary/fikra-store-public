@@ -46,8 +46,14 @@ impl From<BannerRow> for BannerDto {
             id: row.id,
             title_key: row.title_key,
             body_key: row.body_key,
-            title: row.title_ar.filter(|value| !value.is_empty()).map(|ar| LocalizedDto { ar }),
-            body: row.body_ar.filter(|value| !value.is_empty()).map(|ar| LocalizedDto { ar }),
+            title: row
+                .title_ar
+                .filter(|value| !value.is_empty())
+                .map(|ar| LocalizedDto { ar }),
+            body: row
+                .body_ar
+                .filter(|value| !value.is_empty())
+                .map(|ar| LocalizedDto { ar }),
             hue: row.hue,
             active: row.active,
             href: row.href,
@@ -105,7 +111,9 @@ const BANNER_COLUMNS: &str =
 
 pub async fn list_banners(pool: &DbPool, active_only: bool) -> Result<Vec<BannerRow>, sqlx::Error> {
     let sql = if active_only {
-        format!("SELECT {BANNER_COLUMNS} FROM home_banners WHERE active = TRUE ORDER BY sort_order, id")
+        format!(
+            "SELECT {BANNER_COLUMNS} FROM home_banners WHERE active = TRUE ORDER BY sort_order, id"
+        )
     } else {
         format!("SELECT {BANNER_COLUMNS} FROM home_banners ORDER BY sort_order, id")
     };
@@ -178,13 +186,12 @@ pub async fn delete_banner(pool: &DbPool, id: &str) -> Result<u64, sqlx::Error> 
 }
 
 pub async fn set_banner_active(pool: &DbPool, id: &str, active: bool) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query(
-        "UPDATE home_banners SET active = $2, updated_at = now() WHERE id = $1",
-    )
-    .bind(id)
-    .bind(active)
-    .execute(pool)
-    .await?;
+    let result =
+        sqlx::query("UPDATE home_banners SET active = $2, updated_at = now() WHERE id = $1")
+            .bind(id)
+            .bind(active)
+            .execute(pool)
+            .await?;
     Ok(result.rows_affected())
 }
 

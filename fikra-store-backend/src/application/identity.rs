@@ -29,7 +29,9 @@ pub async fn register(
     }
     let pool = state.db()?;
     if db::identity::email_taken(pool, &email).await? {
-        return Err(AppError::validation_error("This email is already registered"));
+        return Err(AppError::validation_error(
+            "This email is already registered",
+        ));
     }
     let hash = security::hash_secret_async(password.to_string())
         .await
@@ -58,7 +60,9 @@ pub async fn login(state: &AppState, email: &str, password: &str) -> Result<User
     Ok(user)
 }
 
-pub async fn list_users(state: &AppState) -> Result<Vec<db::identity::AdminUserResponse>, AppError> {
+pub async fn list_users(
+    state: &AppState,
+) -> Result<Vec<db::identity::AdminUserResponse>, AppError> {
     let pool = state.db()?;
     Ok(db::identity::list_users(pool).await?)
 }

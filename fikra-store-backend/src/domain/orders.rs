@@ -64,7 +64,11 @@ impl OrderAction {
 pub struct OrderStateMachine;
 
 impl OrderStateMachine {
-    pub fn next(from: OrderStatus, action: OrderAction, by: Role) -> Result<OrderStatus, DomainError> {
+    pub fn next(
+        from: OrderStatus,
+        action: OrderAction,
+        by: Role,
+    ) -> Result<OrderStatus, DomainError> {
         next(from, action, by)
     }
 }
@@ -111,25 +115,47 @@ mod tests {
 
     #[test]
     fn admin_confirms_new_order() {
-        assert_eq!(next(OrderStatus::New, OrderAction::Confirm, Role::Admin), Ok(OrderStatus::Confirmed));
+        assert_eq!(
+            next(OrderStatus::New, OrderAction::Confirm, Role::Admin),
+            Ok(OrderStatus::Confirmed)
+        );
     }
 
     #[test]
     fn admin_completes_new_or_confirmed_order() {
-        assert_eq!(next(OrderStatus::New, OrderAction::Complete, Role::Admin), Ok(OrderStatus::Completed));
-        assert_eq!(next(OrderStatus::Confirmed, OrderAction::Complete, Role::Admin), Ok(OrderStatus::Completed));
+        assert_eq!(
+            next(OrderStatus::New, OrderAction::Complete, Role::Admin),
+            Ok(OrderStatus::Completed)
+        );
+        assert_eq!(
+            next(OrderStatus::Confirmed, OrderAction::Complete, Role::Admin),
+            Ok(OrderStatus::Completed)
+        );
     }
 
     #[test]
     fn admin_cancels_new_or_confirmed_order() {
-        assert_eq!(next(OrderStatus::New, OrderAction::Cancel, Role::Admin), Ok(OrderStatus::Cancelled));
-        assert_eq!(next(OrderStatus::Confirmed, OrderAction::Cancel, Role::Admin), Ok(OrderStatus::Cancelled));
+        assert_eq!(
+            next(OrderStatus::New, OrderAction::Cancel, Role::Admin),
+            Ok(OrderStatus::Cancelled)
+        );
+        assert_eq!(
+            next(OrderStatus::Confirmed, OrderAction::Cancel, Role::Admin),
+            Ok(OrderStatus::Cancelled)
+        );
     }
 
     #[test]
     fn customer_cancels_only_new_order() {
-        assert_eq!(next(OrderStatus::New, OrderAction::Cancel, Role::Customer), Ok(OrderStatus::Cancelled));
-        for status in [OrderStatus::Confirmed, OrderStatus::Completed, OrderStatus::Cancelled] {
+        assert_eq!(
+            next(OrderStatus::New, OrderAction::Cancel, Role::Customer),
+            Ok(OrderStatus::Cancelled)
+        );
+        for status in [
+            OrderStatus::Confirmed,
+            OrderStatus::Completed,
+            OrderStatus::Cancelled,
+        ] {
             let err = next(status, OrderAction::Cancel, Role::Customer).unwrap_err();
             assert_eq!(err.code(), "invalid_transition");
         }
@@ -139,14 +165,25 @@ mod tests {
     fn customer_cannot_confirm_or_complete() {
         assert!(next(OrderStatus::New, OrderAction::Confirm, Role::Customer).is_err());
         assert!(next(OrderStatus::New, OrderAction::Complete, Role::Customer).is_err());
-        assert!(next(OrderStatus::Confirmed, OrderAction::Complete, Role::Customer).is_err());
+        assert!(
+            next(
+                OrderStatus::Confirmed,
+                OrderAction::Complete,
+                Role::Customer
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn final_states_reject_admin_actions() {
         for status in [OrderStatus::Completed, OrderStatus::Cancelled] {
             assert!(status.is_final());
-            for action in [OrderAction::Confirm, OrderAction::Complete, OrderAction::Cancel] {
+            for action in [
+                OrderAction::Confirm,
+                OrderAction::Complete,
+                OrderAction::Cancel,
+            ] {
                 assert!(next(status, action, Role::Admin).is_err());
             }
         }
@@ -161,7 +198,10 @@ mod tests {
     #[test]
     fn parses_statuses() {
         assert_eq!(OrderStatus::parse("new"), Some(OrderStatus::New));
-        assert_eq!(OrderStatus::parse("CANCELLED"), Some(OrderStatus::Cancelled));
+        assert_eq!(
+            OrderStatus::parse("CANCELLED"),
+            Some(OrderStatus::Cancelled)
+        );
         assert_eq!(OrderStatus::parse("shipped"), None);
     }
 

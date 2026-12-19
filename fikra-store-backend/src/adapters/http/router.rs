@@ -2,9 +2,9 @@ use crate::adapters::http::{
     catalog, customers, home, identity, marketers, media, notifications, orders, rate, settings,
 };
 use crate::state::AppState;
-use axum::http::{header, HeaderValue};
-use axum::routing::get;
 use axum::Router;
+use axum::http::{HeaderValue, header};
+use axum::routing::get;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 

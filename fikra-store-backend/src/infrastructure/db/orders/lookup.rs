@@ -30,7 +30,22 @@ pub async fn find_product(
     tx: &mut Transaction<'_, Postgres>,
     key: &str,
 ) -> Result<Option<ProductPick>, sqlx::Error> {
-    type Pick = (Uuid, String, String, f64, Option<String>, Option<f64>, String, Option<f64>, Option<f64>, bool, bool, bool, String, i32);
+    type Pick = (
+        Uuid,
+        String,
+        String,
+        f64,
+        Option<String>,
+        Option<f64>,
+        String,
+        Option<f64>,
+        Option<f64>,
+        bool,
+        bool,
+        bool,
+        String,
+        i32,
+    );
     let product: Option<Pick> = sqlx::query_as(
         "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
                 wholesale_price_usd, half_wholesale_price_usd,
@@ -101,11 +116,12 @@ pub async fn find_marketer_by_code(
     .bind(code)
     .fetch_optional(&mut **tx)
     .await?;
-    Ok(found.map(|(user_id, phone, customer_discount_pct, commission_pct)| MarketerCode {
-        user_id,
-        phone,
-        customer_discount_pct,
-        commission_pct,
-    }))
+    Ok(found.map(
+        |(user_id, phone, customer_discount_pct, commission_pct)| MarketerCode {
+            user_id,
+            phone,
+            customer_discount_pct,
+            commission_pct,
+        },
+    ))
 }
-

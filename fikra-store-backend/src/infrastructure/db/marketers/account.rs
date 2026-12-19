@@ -52,7 +52,12 @@ pub async fn default_rates(pool: &DbPool) -> Result<(f64, f64), sqlx::Error> {
     Ok(defaults.unwrap_or((5.0, 5.0)))
 }
 
-pub async fn insert_marketer(pool: &DbPool, body: &NewMarketer<'_>, discount_pct: f64, commission_pct: f64) -> Result<(), sqlx::Error> {
+pub async fn insert_marketer(
+    pool: &DbPool,
+    body: &NewMarketer<'_>,
+    discount_pct: f64,
+    commission_pct: f64,
+) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query(
         "INSERT INTO users (id, email, password_hash, full_name, phone, role)
@@ -81,7 +86,10 @@ pub async fn insert_marketer(pool: &DbPool, body: &NewMarketer<'_>, discount_pct
     Ok(())
 }
 
-pub async fn find_marketer_login(pool: &DbPool, digits: &str) -> Result<Option<(Uuid, String)>, sqlx::Error> {
+pub async fn find_marketer_login(
+    pool: &DbPool,
+    digits: &str,
+) -> Result<Option<(Uuid, String)>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, password_hash FROM users
          WHERE role = 'marketer' AND is_active = TRUE
@@ -164,6 +172,8 @@ pub async fn code_info(pool: &DbPool, code: &str) -> Result<Option<CodeInfo>, sq
     .bind(code)
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(|(code, customer_discount_pct)| CodeInfo { code, customer_discount_pct }))
+    Ok(row.map(|(code, customer_discount_pct)| CodeInfo {
+        code,
+        customer_discount_pct,
+    }))
 }
-

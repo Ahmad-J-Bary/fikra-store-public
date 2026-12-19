@@ -30,12 +30,8 @@ async fn write_branding(
 ) -> Result<Json<BrandingDto>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    let row = settings_use_cases::save_branding(
-        pool,
-        &body.store_name,
-        body.logo_url,
-        body.whatsapp,
-    )
-    .await?;
+    let row =
+        settings_use_cases::save_branding(pool, &body.store_name, body.logo_url, body.whatsapp)
+            .await?;
     Ok(Json(row))
 }

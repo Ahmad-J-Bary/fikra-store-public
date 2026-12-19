@@ -1,11 +1,12 @@
 /*
  * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
- * - Keep every @import in this top block. Load web fonts with a <link> in src/routes/__root.tsx.
+ * - Keep every @import in this top block. Web fonts are self-hosted from /public/fonts.
  */
 @import "tailwindcss" source(none);
 @source "../src";
 @source "../packages/ui/src";
 @import "tw-animate-css";
+@import "./styles/fonts.css";
 @import "./styles/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -68,7 +69,7 @@
   --shadow-lift: var(--shadow-2);
   --shadow-pop: var(--shadow-3);
 
-  --font-sans: var(--font-store), "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-sans: var(--font-store), "Tajawal", Tahoma, sans-serif;
   --font-display: var(--font-display-store), var(--font-store), sans-serif;
 
   --animate-rise: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -136,8 +137,8 @@
   --shadow-1: 0 8px 24px rgba(20, 35, 27, 0.055);
   --shadow-2: 0 18px 48px rgba(20, 35, 27, 0.102);
   --shadow-3: 0 28px 70px rgba(24, 35, 30, 0.18);
-  --font-store: "IBM Plex Sans Arabic";
-  --font-display-store: "Noto Sans Arabic";
+  --font-store: "Montserrat", "Tajawal";
+  --font-display-store: "Tajawal", "Montserrat";
 }
 
 /* Readable accent text: the lime brand is a fill, never body text. */
@@ -164,7 +165,6 @@
 [data-shape="pill"] {
   --radius: 1.75rem;
 }
-
 
 /* ---------- Motion levels ---------- */
 [data-anim="none"] *,
@@ -257,6 +257,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 700;
     line-height: 1.7;
     overflow-x: clip;
   }
@@ -265,8 +266,15 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-display);
+    font-weight: 800;
     line-height: 1.3;
     text-wrap: balance;
+  }
+
+  .font-black,
+  .font-extrabold {
+    font-weight: 800;
   }
   p {
     text-wrap: pretty;
@@ -287,6 +295,9 @@
 @utility ltr-iso {
   direction: ltr;
   unicode-bidi: isolate;
+  font-family: "Montserrat", "Tajawal", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -453,8 +464,8 @@
 
 /* ---------- Fikra Yellow-Charcoal brand theme (isolated) ---------- */
 [data-theme="fikra-brand"] {
-  --font-store: "Cairo", "Tajawal", "Almarai", "IBM Plex Sans Arabic", sans-serif;
-  --font-display-store: "Montserrat", "Poppins", "Cairo", "Tajawal", sans-serif;
+  --font-store: "Montserrat", "Tajawal", sans-serif;
+  --font-display-store: "Tajawal", "Montserrat", sans-serif;
 }
 
 [data-theme="fikra-brand"] img[src*="logo-"] {

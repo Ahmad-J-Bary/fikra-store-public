@@ -52,9 +52,7 @@ pub async fn set_user_tier(
         .ok_or_else(|| AppError::not_found("Customer not found"))
 }
 
-pub async fn list_applications(
-    pool: &db::DbPool,
-) -> Result<Vec<MerchantApplicationDto>, AppError> {
+pub async fn list_applications(pool: &db::DbPool) -> Result<Vec<MerchantApplicationDto>, AppError> {
     let rows = db::customers::list_applications(pool).await?;
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
@@ -75,4 +73,3 @@ pub async fn reject_application(
     let price_tier = db::customers::tier_for_phone(pool, &row.phone).await?;
     Ok(row.into_dto(price_tier))
 }
-

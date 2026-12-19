@@ -39,10 +39,7 @@ struct ItemRow {
     qty: i32,
 }
 
-pub async fn load_orders(
-    pool: &DbPool,
-    user: Option<Uuid>,
-) -> Result<Vec<OrderDto>, sqlx::Error> {
+pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
@@ -67,7 +64,10 @@ pub async fn load_orders(
             .into_iter()
             .map(|item| OrderLineDto {
                 product_id: item.product_id.map(|id| id.to_string()).unwrap_or_default(),
-                name: Localized { ar: item.name_ar, en: item.name_en },
+                name: Localized {
+                    ar: item.name_ar,
+                    en: item.name_en,
+                },
                 unit_usd: item.unit_usd,
                 qty: item.qty,
                 discount_pct: 0,
@@ -128,7 +128,10 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         .into_iter()
         .map(|item| OrderLineDto {
             product_id: item.product_id.map(|id| id.to_string()).unwrap_or_default(),
-            name: Localized { ar: item.name_ar, en: item.name_en },
+            name: Localized {
+                ar: item.name_ar,
+                en: item.name_en,
+            },
             unit_usd: item.unit_usd,
             qty: item.qty,
             discount_pct: 0,
@@ -158,4 +161,3 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         created_at: row.created_at.to_rfc3339(),
     }
 }
-

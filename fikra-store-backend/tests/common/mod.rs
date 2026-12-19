@@ -1,16 +1,16 @@
 #![allow(dead_code)]
 
 use async_trait::async_trait;
+use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
-use axum::Router;
 use http_body_util::BodyExt;
 use mvp_store_rust::application::ports::OtpProvider;
 use mvp_store_rust::config::AppConfig;
 use mvp_store_rust::infrastructure;
 use mvp_store_rust::infrastructure::db::DbPool;
 use mvp_store_rust::state::AppState;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -73,7 +73,9 @@ pub async fn setup() -> TestApp {
         .connect(&config.database_url)
         .await
         .expect("PostgreSQL must be running for integration tests");
-    infrastructure::db::migrate(&pool).await.expect("migrations must apply");
+    infrastructure::db::migrate(&pool)
+        .await
+        .expect("migrations must apply");
     let mut state = AppState::new(Some(pool.clone()), config);
     let otp = Arc::new(CapturingOtp::default());
     state.otp = otp.clone();
@@ -147,7 +149,10 @@ pub async fn customer_cookie(app: &TestApp, phone: &str) -> String {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "OTP request must succeed");
-    let code = app.otp.code_for(phone).expect("OTP provider received a code");
+    let code = app
+        .otp
+        .code_for(phone)
+        .expect("OTP provider received a code");
     let (status, body, cookie) = send(
         app,
         Method::POST,
@@ -196,10 +201,12 @@ pub async fn cleanup_phone(app: &TestApp, phone: &str) {
         .execute(&app.pool)
         .await;
     let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
-    let _ = sqlx::query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE phone = $1)")
-        .bind(&digits)
-        .execute(&app.pool)
-        .await;
+    let _ = sqlx::query(
+        "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE phone = $1)",
+    )
+    .bind(&digits)
+    .execute(&app.pool)
+    .await;
     let _ = sqlx::query("DELETE FROM users WHERE phone = $1")
         .bind(&digits)
         .execute(&app.pool)

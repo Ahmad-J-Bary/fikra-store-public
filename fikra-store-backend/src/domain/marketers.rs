@@ -8,7 +8,9 @@ pub fn normalize_code(raw: &str) -> String {
 pub fn valid_code(raw: &str) -> Result<String, DomainError> {
     let code = normalize_code(raw);
     if !(3..=20).contains(&code.len()) {
-        return Err(DomainError::Validation("Code must be 3 to 20 characters".to_string()));
+        return Err(DomainError::Validation(
+            "Code must be 3 to 20 characters".to_string(),
+        ));
     }
     if !code
         .chars()
@@ -23,7 +25,9 @@ pub fn valid_code(raw: &str) -> Result<String, DomainError> {
 
 pub fn valid_pct(value: f64, name: &str) -> Result<f64, DomainError> {
     if !value.is_finite() || !(0.0..=100.0).contains(&value) {
-        return Err(DomainError::Validation(format!("{name} must be between 0 and 100")));
+        return Err(DomainError::Validation(format!(
+            "{name} must be between 0 and 100"
+        )));
     }
     Ok(value)
 }

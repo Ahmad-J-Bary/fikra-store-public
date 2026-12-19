@@ -39,11 +39,7 @@ fn validate_image(image: Option<String>) -> Result<Option<String>, AppError> {
 fn localized_text(value: Option<db::home::LocalizedDto>) -> Option<String> {
     value.and_then(|item| {
         let text = item.ar.trim().to_string();
-        if text.is_empty() {
-            None
-        } else {
-            Some(text)
-        }
+        if text.is_empty() { None } else { Some(text) }
     })
 }
 

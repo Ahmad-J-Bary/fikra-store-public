@@ -1,16 +1,14 @@
 //! Save an uploaded image or video, then record it in the library.
 
-use super::sniff::{
-    detect, human_name, too_large, unsupported, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
-};
+use super::sniff::{MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, detect, human_name, too_large, unsupported};
 use crate::adapters::http::auth::current_admin;
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::media::{MediaRow, NewMedia, UploadResponse};
 use crate::state::AppState;
+use axum::Json;
 use axum::extract::{Multipart, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use std::path::PathBuf;
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
@@ -52,11 +50,9 @@ pub(super) async fn upload_media(
     let mut quota_tx = db::media::begin_quota_lock(pool).await?;
     let mut used = db::media::used_bytes_in(&mut quota_tx).await?;
 
-    while let Some(mut field) = multipart
-        .next_field()
-        .await
-        .map_err(|err| AppError::Validation(format!("Upload failed while reading the file: {err}")))?
-    {
+    while let Some(mut field) = multipart.next_field().await.map_err(|err| {
+        AppError::Validation(format!("Upload failed while reading the file: {err}"))
+    })? {
         let original_name = human_name(field.file_name().unwrap_or("file"));
         let id = Uuid::new_v4();
 
@@ -79,23 +75,28 @@ pub(super) async fn upload_media(
                 head.extend_from_slice(&chunk);
                 match detect(&head) {
                     Some((kind, mime, ext)) => {
-                        let limit = if kind == "video" { MAX_VIDEO_BYTES } else { MAX_IMAGE_BYTES };
+                        let limit = if kind == "video" {
+                            MAX_VIDEO_BYTES
+                        } else {
+                            MAX_IMAGE_BYTES
+                        };
                         if total > limit {
                             return Err(too_large(&original_name, limit));
                         }
                         if used + total as i64 > state.storage.quota_bytes() {
                             return Err(AppError::Validation(
-                                "Store storage is full. Delete some files and try again.".to_string(),
+                                "Store storage is full. Delete some files and try again."
+                                    .to_string(),
                             ));
                         }
                         let file_name = format!("{id}.{ext}");
                         let path = dir.join(&file_name);
-                        let mut file = tokio::fs::File::create(&path)
-                            .await
-                            .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
-                        file.write_all(&head)
-                            .await
-                            .map_err(|err| AppError::Internal(format!("Cannot save the file: {err}")))?;
+                        let mut file = tokio::fs::File::create(&path).await.map_err(|err| {
+                            AppError::Internal(format!("Cannot save the file: {err}"))
+                        })?;
+                        file.write_all(&head).await.map_err(|err| {
+                            AppError::Internal(format!("Cannot save the file: {err}"))
+                        })?;
                         chosen = Some((kind, mime, file_name));
                         handle = Some(file);
                         guard = Some(TempFile { path, keep: false });
@@ -111,7 +112,11 @@ pub(super) async fn upload_media(
             let Some((kind, _, _)) = chosen else {
                 unreachable!()
             };
-            let limit = if kind == "video" { MAX_VIDEO_BYTES } else { MAX_IMAGE_BYTES };
+            let limit = if kind == "video" {
+                MAX_VIDEO_BYTES
+            } else {
+                MAX_IMAGE_BYTES
+            };
             if total > limit {
                 return Err(too_large(&original_name, limit));
             }
@@ -176,4 +181,3 @@ pub(super) async fn upload_media(
 
     Ok(Json(UploadResponse { items: saved }))
 }
-

@@ -1,6 +1,6 @@
 //! Customer profile, price tiers, and merchant applications.
 
-use crate::adapters::http::auth::{current_admin, current_user, CustomerSession};
+use crate::adapters::http::auth::{CustomerSession, current_admin, current_user};
 use crate::application::customers as customer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::customers::{CustomerDto, MerchantApplicationState, PhoneTier};

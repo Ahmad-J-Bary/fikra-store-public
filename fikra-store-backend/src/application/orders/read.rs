@@ -6,7 +6,10 @@ use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 use uuid::Uuid;
 
-pub async fn list_orders(state: &AppState, user_id: Option<Uuid>) -> Result<Vec<OrderDto>, AppError> {
+pub async fn list_orders(
+    state: &AppState,
+    user_id: Option<Uuid>,
+) -> Result<Vec<OrderDto>, AppError> {
     Ok(db::orders::load_orders(state.db()?, user_id).await?)
 }
 

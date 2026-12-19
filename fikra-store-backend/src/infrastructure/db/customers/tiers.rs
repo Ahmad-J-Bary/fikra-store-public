@@ -14,7 +14,11 @@ pub async fn list_tiers(pool: &DbPool) -> Result<Vec<PhoneTier>, sqlx::Error> {
 
 /// Set the customer type for one phone number, and keep accounts and
 /// pending merchant applications in step.
-pub async fn set_phone_tier(pool: &DbPool, phone: &str, tier: &str) -> Result<PhoneTier, sqlx::Error> {
+pub async fn set_phone_tier(
+    pool: &DbPool,
+    phone: &str,
+    tier: &str,
+) -> Result<PhoneTier, sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query(
         "INSERT INTO customer_tiers (phone, tier, updated_at) VALUES ($1, $2, now())
@@ -145,7 +149,8 @@ pub async fn tier_for_phone(pool: &DbPool, phone: &str) -> Result<String, sqlx::
         return Ok("retail".to_string());
     }
     // Spaces, dashes and the plus sign do not change the number, so compare the digits only.
-    const SAME_PHONE: &str = "regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace($1, '[^0-9]', '', 'g')";
+    const SAME_PHONE: &str =
+        "regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace($1, '[^0-9]', '', 'g')";
     let row: Option<(String,)> = sqlx::query_as(&format!(
         "SELECT tier FROM customer_tiers WHERE {SAME_PHONE} ORDER BY updated_at DESC LIMIT 1"
     ))
@@ -154,17 +159,15 @@ pub async fn tier_for_phone(pool: &DbPool, phone: &str) -> Result<String, sqlx::
     .await?;
     let tier = match row {
         Some((tier,)) => Some(tier),
-        None => {
-            sqlx::query_as::<_, (String,)>(&format!(
-                "SELECT price_tier FROM users
+        None => sqlx::query_as::<_, (String,)>(&format!(
+            "SELECT price_tier FROM users
                  WHERE {SAME_PHONE} AND role = 'customer' AND is_active = TRUE
                  ORDER BY created_at DESC LIMIT 1"
-            ))
-            .bind(phone)
-            .fetch_optional(pool)
-            .await?
-            .map(|(tier,)| tier)
-        }
+        ))
+        .bind(phone)
+        .fetch_optional(pool)
+        .await?
+        .map(|(tier,)| tier),
     };
     Ok(tier.unwrap_or_else(|| "retail".to_string()))
 }
@@ -204,4 +207,3 @@ pub async fn set_user_tier(
     tx.commit().await?;
     Ok(Some(CustomerDto::from(row)))
 }
-

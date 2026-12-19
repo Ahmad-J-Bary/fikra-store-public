@@ -48,7 +48,9 @@ pub struct PricingInput {
 }
 
 fn to_decimal(value: f64) -> Decimal {
-    Decimal::from_f64(value).unwrap_or(Decimal::ZERO).round_dp(2)
+    Decimal::from_f64(value)
+        .unwrap_or(Decimal::ZERO)
+        .round_dp(2)
 }
 
 fn opt_decimal(value: Option<f64>) -> Option<Decimal> {
@@ -64,7 +66,11 @@ impl PricingInput {
         wholesale_price: Option<f64>,
     ) -> Self {
         let discount = discount.map(|(kind, value)| Discount {
-            kind: if kind == "amount" { DiscountKind::Amount } else { DiscountKind::Percent },
+            kind: if kind == "amount" {
+                DiscountKind::Amount
+            } else {
+                DiscountKind::Percent
+            },
             value: to_decimal(value),
         });
         Self {
@@ -78,12 +84,14 @@ impl PricingInput {
     /// Price after the product discount, for retail customers.
     pub fn retail_unit(&self) -> Decimal {
         match self.discount {
-            Some(Discount { kind: DiscountKind::Percent, value }) => {
-                (self.price * (Decimal::ONE - value / Decimal::from(100))).max(Decimal::ZERO)
-            }
-            Some(Discount { kind: DiscountKind::Amount, value }) => {
-                (self.price - value).max(Decimal::ZERO)
-            }
+            Some(Discount {
+                kind: DiscountKind::Percent,
+                value,
+            }) => (self.price * (Decimal::ONE - value / Decimal::from(100))).max(Decimal::ZERO),
+            Some(Discount {
+                kind: DiscountKind::Amount,
+                value,
+            }) => (self.price - value).max(Decimal::ZERO),
             None => self.price,
         }
     }
@@ -140,7 +148,10 @@ mod tests {
     fn input() -> PricingInput {
         PricingInput {
             price: dec!(100),
-            discount: Some(Discount { kind: DiscountKind::Percent, value: dec!(10) }),
+            discount: Some(Discount {
+                kind: DiscountKind::Percent,
+                value: dec!(10),
+            }),
             half_wholesale_price: Some(dec!(85)),
             wholesale_price: Some(dec!(70)),
         }
@@ -168,7 +179,10 @@ mod tests {
     fn amount_discount_does_not_go_below_zero() {
         let p = PricingInput {
             price: dec!(10),
-            discount: Some(Discount { kind: DiscountKind::Amount, value: dec!(15) }),
+            discount: Some(Discount {
+                kind: DiscountKind::Amount,
+                value: dec!(15),
+            }),
             half_wholesale_price: None,
             wholesale_price: None,
         };
@@ -193,7 +207,11 @@ mod tests {
     fn total_with_wholesale_lines() {
         let p = input();
         let mut total = dec!(0);
-        for (qty, tier) in [(2, PriceTier::Wholesale), (10, PriceTier::Wholesale), (1, PriceTier::Retail)] {
+        for (qty, tier) in [
+            (2, PriceTier::Wholesale),
+            (10, PriceTier::Wholesale),
+            (1, PriceTier::Retail),
+        ] {
             total += p.unit_price(tier) * Decimal::from(qty);
         }
         assert_eq!(total, dec!(930));

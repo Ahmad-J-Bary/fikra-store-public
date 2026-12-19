@@ -1,9 +1,12 @@
 //! Category queries: list, save, and delete.
 
-use super::rows::{category_own_column, CategoryRow, CATEGORY_COLUMNS};
+use super::rows::{CATEGORY_COLUMNS, CategoryRow, category_own_column};
 use crate::infrastructure::db::DbPool;
 
-pub async fn list_categories(pool: &DbPool, tier: Option<&str>) -> Result<Vec<CategoryRow>, sqlx::Error> {
+pub async fn list_categories(
+    pool: &DbPool,
+    tier: Option<&str>,
+) -> Result<Vec<CategoryRow>, sqlx::Error> {
     match tier {
         None => {
             sqlx::query_as::<_, CategoryRow>(&format!(
@@ -12,18 +15,19 @@ pub async fn list_categories(pool: &DbPool, tier: Option<&str>) -> Result<Vec<Ca
             .fetch_all(pool)
             .await
         }
-        Some(tier) => {
-            sqlx::query_as::<_, CategoryRow>(&format!(
-                "SELECT {CATEGORY_COLUMNS} FROM categories WHERE active AND {} ORDER BY sort_order ASC",
-                category_own_column(tier)
-            ))
-            .fetch_all(pool)
-            .await
-        }
+        Some(tier) => sqlx::query_as::<_, CategoryRow>(&format!(
+            "SELECT {CATEGORY_COLUMNS} FROM categories WHERE active AND {} ORDER BY sort_order ASC",
+            category_own_column(tier)
+        ))
+        .fetch_all(pool)
+        .await,
     }
 }
 
-pub async fn delete_category(pool: &DbPool, slug: &str) -> Result<Option<CategoryRow>, sqlx::Error> {
+pub async fn delete_category(
+    pool: &DbPool,
+    slug: &str,
+) -> Result<Option<CategoryRow>, sqlx::Error> {
     let mut tx = pool.begin().await?;
     let row = sqlx::query_as::<_, CategoryRow>(&format!(
         "SELECT {CATEGORY_COLUMNS} FROM categories WHERE slug = $1"
@@ -88,4 +92,3 @@ pub async fn upsert_category(
     .fetch_one(pool)
     .await
 }
-

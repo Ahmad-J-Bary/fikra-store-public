@@ -150,14 +150,7 @@ export function storeThemeStyle(theme: {
     "--shadow-1": shadow1,
     "--shadow-2": shadow2,
     "--shadow-3": shadow3,
-    "--font-store":
-      palette === "brand"
-        ? '"Cairo", "Tajawal", "Almarai", "IBM Plex Sans Arabic"'
-        : '"IBM Plex Sans Arabic"',
-    "--font-display-store":
-      palette === "brand"
-        ? '"Montserrat", "Poppins", "Cairo", "Tajawal"'
-        : '"IBM Plex Sans Arabic"',
+    "--font-store": '"Montserrat", "Tajawal"',
+    "--font-display-store": '"Tajawal", "Montserrat"',
   };
 }
-

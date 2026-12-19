@@ -95,7 +95,11 @@ impl WhatsAppSender for MetaWhatsApp {
         }
         let media_id = serde_json::from_str::<serde_json::Value>(&text)
             .ok()
-            .and_then(|json| json.get("id").and_then(|id| id.as_str()).map(str::to_string))
+            .and_then(|json| {
+                json.get("id")
+                    .and_then(|id| id.as_str())
+                    .map(str::to_string)
+            })
             .ok_or_else(|| "WhatsApp media upload returned no file id".to_string())?;
 
         self.post_message(serde_json::json!({

@@ -31,7 +31,11 @@ impl Availability {
 
 /// A product is visible to a customer type when both the product switch and
 /// its category switch are on (or the category is missing).
-pub fn visible_to_tier(product_visible: bool, category: Option<(bool, bool, bool, bool)>, tier: &str) -> bool {
+pub fn visible_to_tier(
+    product_visible: bool,
+    category: Option<(bool, bool, bool, bool)>,
+    tier: &str,
+) -> bool {
     let allowed = match tier {
         "half" => product_visible,
         "wholesale" => product_visible,

@@ -1,7 +1,9 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{admin_cookie, cleanup_phone, customer_cookie, insert_product, send, setup, test_phone};
+use common::{
+    admin_cookie, cleanup_phone, customer_cookie, insert_product, send, setup, test_phone,
+};
 use serde_json::json;
 
 fn order_body(product_id: &str, qty: i32, expected_total: Option<f64>) -> serde_json::Value {
@@ -44,14 +46,28 @@ async fn server_computes_total_and_rejects_mismatch() {
     // Wrong expected total returns 409.
     let mut body = order_body(&product.to_string(), 2, Some(1.0));
     body["phone"] = json!(phone);
-    let (status, error, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&cookie)).await;
+    let (status, error, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(error["code"], "total_mismatch");
 
     // Matching total is accepted and the server writes its own total.
     let mut body = order_body(&product.to_string(), 2, Some(40.0));
     body["phone"] = json!(phone);
-    let (status, order, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&cookie)).await;
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(order["totalUsd"], 40.0);
     assert_eq!(order["status"], "new");
@@ -73,7 +89,14 @@ async fn sold_out_product_is_refused() {
 
     let mut body = order_body(&product.to_string(), 1, None);
     body["phone"] = json!(phone);
-    let (status, error, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&cookie)).await;
+    let (status, error, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(error["code"], "validation_error");
 
@@ -92,7 +115,14 @@ async fn customer_cancels_new_order_once() {
     let product = insert_product(&app, "available", 10.0).await;
     let mut body = order_body(&product.to_string(), 1, None);
     body["phone"] = json!(phone);
-    let (status, order, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&cookie)).await;
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let no = order["no"].as_str().unwrap().to_string();
 
@@ -137,11 +167,25 @@ async fn customer_cannot_read_or_cancel_another_customers_order() {
 
     let mut body = order_body(&product.to_string(), 1, None);
     body["phone"] = json!(phone_a);
-    let (status, order, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&cookie_a)).await;
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie_a),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let no = order["no"].as_str().unwrap().to_string();
 
-    let (status, _, _) = send(&app, Method::GET, &format!("/api/v1/orders/{no}"), None, Some(&cookie_b)).await;
+    let (status, _, _) = send(
+        &app,
+        Method::GET,
+        &format!("/api/v1/orders/{no}"),
+        None,
+        Some(&cookie_b),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     let (status, _, _) = send(
@@ -172,26 +216,61 @@ async fn admin_moves_order_through_the_state_machine() {
 
     let mut body = order_body(&product.to_string(), 1, None);
     body["phone"] = json!(phone);
-    let (status, order, _) = send(&app, Method::POST, "/api/v1/orders", Some(body), Some(&customer)).await;
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&customer),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let no = order["no"].as_str().unwrap().to_string();
 
     let uri = format!("/api/v1/admin/orders/{no}/status");
-    let (status, confirmed, _) = send(&app, Method::POST, &uri, Some(json!({"status":"confirmed"})), Some(&admin)).await;
+    let (status, confirmed, _) = send(
+        &app,
+        Method::POST,
+        &uri,
+        Some(json!({"status":"confirmed"})),
+        Some(&admin),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(confirmed["status"], "confirmed");
 
-    let (status, completed, _) = send(&app, Method::POST, &uri, Some(json!({"status":"completed"})), Some(&admin)).await;
+    let (status, completed, _) = send(
+        &app,
+        Method::POST,
+        &uri,
+        Some(json!({"status":"completed"})),
+        Some(&admin),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(completed["status"], "completed");
 
     // Completed orders are final.
-    let (status, error, _) = send(&app, Method::POST, &uri, Some(json!({"status":"cancelled"})), Some(&admin)).await;
+    let (status, error, _) = send(
+        &app,
+        Method::POST,
+        &uri,
+        Some(json!({"status":"cancelled"})),
+        Some(&admin),
+    )
+    .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(error["code"], "invalid_transition");
 
     // Customers cannot change status.
-    let (status, _, _) = send(&app, Method::POST, &uri, Some(json!({"status":"confirmed"})), Some(&customer)).await;
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        &uri,
+        Some(json!({"status":"confirmed"})),
+        Some(&customer),
+    )
+    .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     cleanup_phone(&app, &phone).await;

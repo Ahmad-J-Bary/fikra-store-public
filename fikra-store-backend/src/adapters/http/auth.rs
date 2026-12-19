@@ -9,7 +9,7 @@ use crate::state::AppState;
 use async_trait::async_trait;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
-use axum::http::{header, HeaderMap};
+use axum::http::{HeaderMap, header};
 use chrono::{Duration, Utc};
 use uuid::Uuid;
 
@@ -50,8 +50,8 @@ pub async fn delete_session(state: &AppState, token: &str) -> Result<(), AppErro
 
 /// Resolve the signed-in user, or return 401.
 pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Result<UserRow, AppError> {
-    let token = session_token(headers)
-        .ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
+    let token =
+        session_token(headers).ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
     let pool = state.db()?;
     db::identity::session_user(pool, &hash_token(&token))
         .await?
@@ -59,7 +59,10 @@ pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Result<UserR
 }
 
 /// Resolve the signed-in user if there is one. Guests get `None`.
-pub async fn optional_user(state: &AppState, headers: &HeaderMap) -> Result<Option<UserRow>, AppError> {
+pub async fn optional_user(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<Option<UserRow>, AppError> {
     let Some(token) = session_token(headers) else {
         return Ok(None);
     };

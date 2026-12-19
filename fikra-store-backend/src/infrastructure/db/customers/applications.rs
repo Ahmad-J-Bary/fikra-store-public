@@ -1,8 +1,8 @@
 //! Merchant applications submitted from the storefront.
 
-use super::rows::{MerchantApplicationRow, NewApplication, APPLICATION_COLUMNS};
-use crate::infrastructure::db::notifications;
+use super::rows::{APPLICATION_COLUMNS, MerchantApplicationRow, NewApplication};
 use crate::infrastructure::db::DbPool;
+use crate::infrastructure::db::notifications;
 use uuid::Uuid;
 
 pub async fn find_application_by_phone(
@@ -70,7 +70,10 @@ pub async fn upsert_application(
     Ok(id)
 }
 
-pub async fn fetch_application(pool: &DbPool, id: Uuid) -> Result<Option<MerchantApplicationRow>, sqlx::Error> {
+pub async fn fetch_application(
+    pool: &DbPool,
+    id: Uuid,
+) -> Result<Option<MerchantApplicationRow>, sqlx::Error> {
     sqlx::query_as::<_, MerchantApplicationRow>(&format!(
         "SELECT {APPLICATION_COLUMNS} FROM merchant_applications WHERE id = $1"
     ))
@@ -108,5 +111,3 @@ pub async fn reject_application(
     }
     fetch_application(pool, id).await
 }
-
-

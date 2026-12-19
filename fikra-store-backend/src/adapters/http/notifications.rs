@@ -32,7 +32,9 @@ async fn list_notifications(
     headers: HeaderMap,
 ) -> Result<Json<NotificationListDto>, AppError> {
     current_admin(&state, &headers).await?;
-    Ok(Json(notification_use_cases::list_notifications(&state).await?))
+    Ok(Json(
+        notification_use_cases::list_notifications(&state).await?,
+    ))
 }
 
 async fn summary(
@@ -49,7 +51,11 @@ async fn mark_read(
     Json(body): Json<ReadRequest>,
 ) -> Result<Json<NotificationSummaryDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let ids: Vec<Uuid> = body.ids.iter().filter_map(|id| Uuid::parse_str(id).ok()).collect();
+    let ids: Vec<Uuid> = body
+        .ids
+        .iter()
+        .filter_map(|id| Uuid::parse_str(id).ok())
+        .collect();
     Ok(Json(notification_use_cases::mark_read(&state, &ids).await?))
 }
 
@@ -67,7 +73,8 @@ async fn delete_notification(
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     current_admin(&state, &headers).await?;
-    let uuid = Uuid::parse_str(&id).map_err(|_| AppError::validation_error("Unknown notification"))?;
+    let uuid =
+        Uuid::parse_str(&id).map_err(|_| AppError::validation_error("Unknown notification"))?;
     notification_use_cases::delete_notification(&state, uuid).await?;
     Ok(Json(serde_json::json!({ "success": true })))
 }

@@ -5,9 +5,9 @@ use crate::application::media as media_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::media::{MediaListResponse, UploadResponse};
 use crate::state::AppState;
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use uuid::Uuid;
 
 pub(super) async fn list_media(

@@ -46,11 +46,15 @@ pub async fn list_marketers(pool: &DbPool) -> Result<Vec<MarketerAdminRow>, sqlx
     .await
 }
 
-pub async fn marketer_detail(pool: &DbPool, id: Uuid) -> Result<Option<MarketerAdminDetail>, sqlx::Error> {
-    let Some(row) = sqlx::query_as::<_, MarketerAdminRow>(&format!("{ADMIN_SELECT} WHERE m.user_id = $1"))
-        .bind(id)
-        .fetch_optional(pool)
-        .await?
+pub async fn marketer_detail(
+    pool: &DbPool,
+    id: Uuid,
+) -> Result<Option<MarketerAdminDetail>, sqlx::Error> {
+    let Some(row) =
+        sqlx::query_as::<_, MarketerAdminRow>(&format!("{ADMIN_SELECT} WHERE m.user_id = $1"))
+            .bind(id)
+            .fetch_optional(pool)
+            .await?
     else {
         return Ok(None);
     };
@@ -81,7 +85,11 @@ pub async fn marketer_detail(pool: &DbPool, id: Uuid) -> Result<Option<MarketerA
     }))
 }
 
-pub async fn save_defaults(pool: &DbPool, discount: f64, commission: f64) -> Result<DefaultsDto, sqlx::Error> {
+pub async fn save_defaults(
+    pool: &DbPool,
+    discount: f64,
+    commission: f64,
+) -> Result<DefaultsDto, sqlx::Error> {
     sqlx::query_as::<_, DefaultsDto>(
         "INSERT INTO marketer_defaults (id, customer_discount_pct, commission_pct)
          VALUES (TRUE, $1, $2)
@@ -156,14 +164,13 @@ pub async fn reject(pool: &DbPool, id: Uuid) -> Result<bool, sqlx::Error> {
 }
 
 pub async fn set_status(pool: &DbPool, id: Uuid, status: &str) -> Result<bool, sqlx::Error> {
-    let affected = sqlx::query(
-        "UPDATE marketers SET status = $1, updated_at = now() WHERE user_id = $2",
-    )
-    .bind(status)
-    .bind(id)
-    .execute(pool)
-    .await?
-    .rows_affected();
+    let affected =
+        sqlx::query("UPDATE marketers SET status = $1, updated_at = now() WHERE user_id = $2")
+            .bind(status)
+            .bind(id)
+            .execute(pool)
+            .await?
+            .rows_affected();
     Ok(affected > 0)
 }
 
@@ -188,7 +195,11 @@ pub async fn update_rates(
     Ok(())
 }
 
-pub async fn pay_commissions(pool: &DbPool, id: Uuid, orders: &[String]) -> Result<u64, sqlx::Error> {
+pub async fn pay_commissions(
+    pool: &DbPool,
+    id: Uuid,
+    orders: &[String],
+) -> Result<u64, sqlx::Error> {
     let updated = sqlx::query(
         "UPDATE orders SET commission_status = 'paid', commission_paid_at = now()
          WHERE marketer_id = $1 AND order_no = ANY($2) AND commission_status = 'earned'",
@@ -200,6 +211,3 @@ pub async fn pay_commissions(pool: &DbPool, id: Uuid, orders: &[String]) -> Resu
     .rows_affected();
     Ok(updated)
 }
-
-
-

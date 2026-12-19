@@ -5,8 +5,8 @@ mod dto;
 mod products;
 
 use crate::state::AppState;
-use axum::routing::{get, put};
 use axum::Router;
+use axum::routing::{get, put};
 
 pub use dto::{
     CategoryDto, CategoryQuery, DiscountDto, ProductColorDto, ProductDto, ProductQuery,
@@ -15,7 +15,10 @@ pub use dto::{
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/", get(products::list_products).post(products::create_product))
+        .route(
+            "/",
+            get(products::list_products).post(products::create_product),
+        )
         .route("/categories", get(categories::list_categories))
         .route(
             "/:id",

@@ -7,8 +7,11 @@ use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-
-pub async fn list_activity(pool: &DbPool, kind: &str, limit: i64) -> Result<Vec<ActivityDto>, sqlx::Error> {
+pub async fn list_activity(
+    pool: &DbPool,
+    kind: &str,
+    limit: i64,
+) -> Result<Vec<ActivityDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, ActivityRow>(
         "SELECT id, actor, action_ar, action_en, target_ar, target_en, kind, created_at
          FROM activity_log
@@ -25,8 +28,14 @@ pub async fn list_activity(pool: &DbPool, kind: &str, limit: i64) -> Result<Vec<
             id: row.id.to_string(),
             at: row.created_at.to_rfc3339(),
             actor: row.actor,
-            action: Localized { ar: row.action_ar, en: row.action_en },
-            target: Localized { ar: row.target_ar, en: row.target_en },
+            action: Localized {
+                ar: row.action_ar,
+                en: row.action_en,
+            },
+            target: Localized {
+                ar: row.target_ar,
+                en: row.target_en,
+            },
             kind: row.kind,
         })
         .collect())
@@ -54,12 +63,17 @@ pub async fn create_activity(
         id: id.to_string(),
         at: created_at.to_rfc3339(),
         actor: body.actor.clone(),
-        action: Localized { ar: body.action_ar.clone(), en: body.action_en.clone() },
-        target: Localized { ar: body.target_ar.clone(), en: body.target_en.clone() },
+        action: Localized {
+            ar: body.action_ar.clone(),
+            en: body.action_en.clone(),
+        },
+        target: Localized {
+            ar: body.target_ar.clone(),
+            en: body.target_en.clone(),
+        },
         kind: body.kind.clone(),
     })
 }
-
 
 /// Add one activity row. Safe to call inside the order transaction.
 pub async fn log(
@@ -86,5 +100,3 @@ pub async fn log(
     .await?;
     Ok(())
 }
-
-

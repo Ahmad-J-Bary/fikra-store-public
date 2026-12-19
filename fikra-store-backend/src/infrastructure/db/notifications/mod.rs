@@ -7,6 +7,6 @@ mod rows;
 pub use activity::{create_activity, list_activity, log};
 pub use inbox::{delete_notification, list_notifications, mark_read, push, summary};
 pub use rows::{
-    to_dto, ActivityDto, ActivityQuery, ActivityRow, CreateActivityRequest, NotificationDto,
-    NotificationListDto, NotificationRow, NotificationSummaryDto, ReadRequest,
+    ActivityDto, ActivityQuery, ActivityRow, CreateActivityRequest, NotificationDto,
+    NotificationListDto, NotificationRow, NotificationSummaryDto, ReadRequest, to_dto,
 };

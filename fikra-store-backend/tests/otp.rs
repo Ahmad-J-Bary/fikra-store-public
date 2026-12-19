@@ -106,11 +106,13 @@ async fn expired_code_is_refused() {
     )
     .await;
     let code = app.otp.code_for(&phone).unwrap();
-    sqlx::query("UPDATE otp_challenges SET expires_at = now() - interval '1 minute' WHERE phone = $1")
-        .bind(&phone)
-        .execute(&app.pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE otp_challenges SET expires_at = now() - interval '1 minute' WHERE phone = $1",
+    )
+    .bind(&phone)
+    .execute(&app.pool)
+    .await
+    .unwrap();
 
     let (status, body, _) = send(
         &app,
@@ -131,9 +133,23 @@ async fn resend_waits_for_the_cooldown() {
     let app = setup().await;
     let phone = test_phone();
     let body = json!({ "phone": phone });
-    let (first, _, _) = send(&app, Method::POST, "/api/v1/auth/otp/request", Some(body.clone()), None).await;
+    let (first, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/otp/request",
+        Some(body.clone()),
+        None,
+    )
+    .await;
     assert_eq!(first, StatusCode::OK);
-    let (second, _, _) = send(&app, Method::POST, "/api/v1/auth/otp/request", Some(body), None).await;
+    let (second, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/otp/request",
+        Some(body),
+        None,
+    )
+    .await;
     assert_eq!(second, StatusCode::BAD_REQUEST);
 
     cleanup_phone(&app, &phone).await;

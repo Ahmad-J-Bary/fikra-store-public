@@ -7,7 +7,20 @@ pub fn normalize_phone(raw: &str) -> String {
     }
 }
 
-/// The logo must come from the media library, so a bad link cannot break the site.
+/// Store media must come from the local library, so the browser never loads a remote file.
 pub fn valid_media_url(url: &str) -> bool {
-    url.starts_with("/media/") || url.starts_with("http")
+    url.starts_with("/media/") && !url.contains("://") && !url.contains("..")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_media_url;
+
+    #[test]
+    fn media_url_accepts_library_paths_only() {
+        assert!(valid_media_url("/media/logo.png"));
+        assert!(!valid_media_url("https://cdn.example/logo.png"));
+        assert!(!valid_media_url("http://cdn.example/logo.png"));
+        assert!(!valid_media_url("/media/../secret.png"));
+    }
 }

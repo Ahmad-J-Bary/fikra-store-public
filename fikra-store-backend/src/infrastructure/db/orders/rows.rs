@@ -82,4 +82,3 @@ pub struct NewOrder<'a> {
     pub commission_usd: f64,
     pub commission_status: &'a str,
 }
-

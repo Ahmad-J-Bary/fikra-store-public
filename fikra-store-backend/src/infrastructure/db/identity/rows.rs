@@ -58,5 +58,5 @@ impl From<AdminUserRow> for AdminUserResponse {
     }
 }
 
-pub(super) const USER_COLUMNS: &str = "u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier";
-
+pub(super) const USER_COLUMNS: &str =
+    "u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.price_tier";

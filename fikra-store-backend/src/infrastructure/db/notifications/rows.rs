@@ -101,8 +101,14 @@ pub fn to_dto(row: NotificationRow) -> NotificationDto {
     NotificationDto {
         id: row.id.to_string(),
         kind: row.kind,
-        title: Localized { ar: row.title_ar, en: row.title_en },
-        body: Localized { ar: row.body_ar, en: row.body_en },
+        title: Localized {
+            ar: row.title_ar,
+            en: row.title_en,
+        },
+        body: Localized {
+            ar: row.body_ar,
+            en: row.body_en,
+        },
         link: row.link,
         read: row.read_at.is_some(),
         created_at: row.created_at.to_rfc3339(),

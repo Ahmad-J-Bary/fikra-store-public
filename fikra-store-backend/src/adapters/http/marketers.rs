@@ -1,8 +1,6 @@
 //! Marketers: apply, sign in, read the code and commission, and admin screens.
 
-use crate::adapters::http::auth::{
-    create_session, current_admin, current_user, session_cookie,
-};
+use crate::adapters::http::auth::{create_session, current_admin, current_user, session_cookie};
 use crate::application::marketers as marketer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db;
@@ -11,12 +9,12 @@ use crate::infrastructure::db::marketers::{
 };
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, Path, State};
-use axum::http::{header, HeaderMap};
+use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::net::SocketAddr;
 use std::time::Duration;
 use uuid::Uuid;
@@ -120,7 +118,10 @@ async fn apply(
     )
     .await?;
     let token = create_session(&state, id).await?;
-    Ok(([(header::SET_COOKIE, session_cookie(&state, &token))], Json(me)))
+    Ok((
+        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        Json(me),
+    ))
 }
 
 async fn login(
@@ -132,7 +133,10 @@ async fn login(
     let pool = state.db()?;
     let (id, me) = marketer_use_cases::login_marketer(pool, &body.phone, &body.password).await?;
     let token = create_session(&state, id).await?;
-    Ok(([(header::SET_COOKIE, session_cookie(&state, &token))], Json(me)))
+    Ok((
+        [(header::SET_COOKIE, session_cookie(&state, &token))],
+        Json(me),
+    ))
 }
 
 async fn me(
@@ -193,7 +197,10 @@ async fn save_defaults(
 ) -> Result<Json<DefaultsDto>, AppError> {
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
-    Ok(Json(marketer_use_cases::save_defaults(pool, body.customer_discount_pct, body.commission_pct).await?))
+    Ok(Json(
+        marketer_use_cases::save_defaults(pool, body.customer_discount_pct, body.commission_pct)
+            .await?,
+    ))
 }
 
 async fn approve(
@@ -205,7 +212,14 @@ async fn approve(
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
     let pool = state.db()?;
-    marketer_use_cases::approve(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
+    marketer_use_cases::approve(
+        pool,
+        id,
+        &body.code,
+        body.customer_discount_pct,
+        body.commission_pct,
+    )
+    .await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -243,7 +257,14 @@ async fn update_marketer(
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
     let pool = state.db()?;
-    marketer_use_cases::update_marketer(pool, id, &body.code, body.customer_discount_pct, body.commission_pct).await?;
+    marketer_use_cases::update_marketer(
+        pool,
+        id,
+        &body.code,
+        body.customer_discount_pct,
+        body.commission_pct,
+    )
+    .await?;
     Ok(Json(json!({ "success": true })))
 }
 

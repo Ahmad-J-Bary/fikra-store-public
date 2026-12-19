@@ -111,4 +111,3 @@ pub async fn update_profile(
     db::customers::update_profile(pool, id, full_name, phone).await?;
     Ok(db::identity::load_user(pool, id).await?)
 }
-

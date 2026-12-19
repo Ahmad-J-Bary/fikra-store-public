@@ -41,11 +41,7 @@ pub(super) fn detect(data: &[u8]) -> Option<(&'static str, &'static str, &'stati
 }
 
 pub(super) fn human_name(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
+    let cleaned: String = name.chars().filter(|c| !c.is_control()).take(200).collect();
     if cleaned.trim().is_empty() {
         "file".to_string()
     } else {
@@ -65,4 +61,3 @@ pub(super) fn too_large(name: &str, limit: usize) -> AppError {
         limit / (1024 * 1024)
     ))
 }
-

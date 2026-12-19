@@ -5,7 +5,8 @@ use std::fmt;
 use std::path::PathBuf;
 
 const DEFAULT_MEDIA_QUOTA_BYTES: i64 = 5 * 1024 * 1024 * 1024;
-const DEFAULT_CORS_ORIGINS: &str = "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5173,http://localhost:5173";
+const DEFAULT_CORS_ORIGINS: &str =
+    "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5173,http://localhost:5173";
 
 #[derive(Clone)]
 pub struct WhatsAppConfig {
@@ -98,7 +99,10 @@ impl Default for AppConfig {
             database_url: String::new(),
             media_dir: PathBuf::from("uploads"),
             media_quota_bytes: DEFAULT_MEDIA_QUOTA_BYTES,
-            cors_origins: DEFAULT_CORS_ORIGINS.split(',').map(str::to_string).collect(),
+            cors_origins: DEFAULT_CORS_ORIGINS
+                .split(',')
+                .map(str::to_string)
+                .collect(),
             whatsapp: WhatsAppConfig {
                 access_token: String::new(),
                 phone_number_id: String::new(),
@@ -169,14 +173,17 @@ impl AppConfig {
         AppConfig {
             server_addr,
             database_url: env_value("DATABASE_URL").unwrap_or_default(),
-            media_dir: PathBuf::from(env_value("MEDIA_DIR").unwrap_or_else(|| "uploads".to_string())),
+            media_dir: PathBuf::from(
+                env_value("MEDIA_DIR").unwrap_or_else(|| "uploads".to_string()),
+            ),
             media_quota_bytes,
             cors_origins,
             whatsapp: WhatsAppConfig {
                 access_token: env_value("WHATSAPP_ACCESS_TOKEN").unwrap_or_default(),
                 phone_number_id: env_value("WHATSAPP_PHONE_NUMBER_ID").unwrap_or_default(),
                 owner_number: env_value("WHATSAPP_OWNER_NUMBER").unwrap_or_default(),
-                api_version: env_value("WHATSAPP_API_VERSION").unwrap_or_else(|| "v21.0".to_string()),
+                api_version: env_value("WHATSAPP_API_VERSION")
+                    .unwrap_or_else(|| "v21.0".to_string()),
             },
             otp: OtpConfig {
                 ttl_seconds: env_value("OTP_TTL_SECONDS")

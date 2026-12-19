@@ -28,7 +28,9 @@ pub async fn save_branding(
             if url.is_empty() {
                 None
             } else if !valid_media_url(&url) {
-                return Err(AppError::validation_error("Logo must come from the media library"));
+                return Err(AppError::validation_error(
+                    "Logo must come from the media library",
+                ));
             } else {
                 Some(url)
             }
@@ -47,4 +49,3 @@ pub async fn save_branding(
 
     Ok(db::settings::save_branding(pool, &store_name, logo_url.as_deref(), &whatsapp).await?)
 }
-

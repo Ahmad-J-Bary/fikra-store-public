@@ -1,11 +1,10 @@
 //! The admin notification inbox.
 
-use super::rows::{to_dto, NotificationListDto, NotificationRow, NotificationSummaryDto};
+use super::rows::{NotificationListDto, NotificationRow, NotificationSummaryDto, to_dto};
 use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
-
 
 pub async fn list_notifications(pool: &DbPool) -> Result<NotificationListDto, sqlx::Error> {
     let rows = sqlx::query_as::<_, NotificationRow>(
@@ -14,9 +13,10 @@ pub async fn list_notifications(pool: &DbPool) -> Result<NotificationListDto, sq
     )
     .fetch_all(pool)
     .await?;
-    let unread: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
-        .fetch_one(pool)
-        .await?;
+    let unread: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
+            .fetch_one(pool)
+            .await?;
     Ok(NotificationListDto {
         items: rows.into_iter().map(to_dto).collect(),
         unread,
@@ -24,17 +24,19 @@ pub async fn list_notifications(pool: &DbPool) -> Result<NotificationListDto, sq
 }
 
 pub async fn summary(pool: &DbPool) -> Result<NotificationSummaryDto, sqlx::Error> {
-    let unread: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
-        .fetch_one(pool)
-        .await?;
+    let unread: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
+            .fetch_one(pool)
+            .await?;
     let unread_orders: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM notifications WHERE read_at IS NULL AND kind = 'order'",
     )
     .fetch_one(pool)
     .await?;
-    let latest: Option<DateTime<Utc>> = sqlx::query_scalar("SELECT MAX(created_at) FROM notifications")
-        .fetch_one(pool)
-        .await?;
+    let latest: Option<DateTime<Utc>> =
+        sqlx::query_scalar("SELECT MAX(created_at) FROM notifications")
+            .fetch_one(pool)
+            .await?;
     Ok(NotificationSummaryDto {
         unread,
         unread_orders,
@@ -49,14 +51,17 @@ pub async fn mark_read(pool: &DbPool, ids: &[Uuid]) -> Result<NotificationSummar
             .execute(pool)
             .await?;
     } else {
-        sqlx::query("UPDATE notifications SET read_at = now() WHERE read_at IS NULL AND id = ANY($1)")
-            .bind(ids)
-            .execute(pool)
-            .await?;
-    }
-    let unread: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
-        .fetch_one(pool)
+        sqlx::query(
+            "UPDATE notifications SET read_at = now() WHERE read_at IS NULL AND id = ANY($1)",
+        )
+        .bind(ids)
+        .execute(pool)
         .await?;
+    }
+    let unread: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL")
+            .fetch_one(pool)
+            .await?;
     let unread_orders: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM notifications WHERE read_at IS NULL AND kind = 'order'",
     )
@@ -76,7 +81,6 @@ pub async fn delete_notification(pool: &DbPool, id: Uuid) -> Result<(), sqlx::Er
         .await?;
     Ok(())
 }
-
 
 /// Add one notification. Safe to call inside the order transaction.
 pub async fn push(
@@ -103,4 +107,3 @@ pub async fn push(
     .await?;
     Ok(())
 }
-

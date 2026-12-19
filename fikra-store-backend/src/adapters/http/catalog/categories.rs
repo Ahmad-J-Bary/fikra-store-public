@@ -6,9 +6,9 @@ use crate::application::catalog as catalog_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db::catalog::CategoryInput;
 use crate::state::AppState;
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::Json;
 
 pub(super) async fn list_categories(
     State(state): State<AppState>,
@@ -23,7 +23,13 @@ pub(super) async fn list_categories(
     let tier = if show_all {
         None
     } else {
-        catalog_use_cases::requested_tier(&state, user.as_ref(), query.phone.as_deref(), query.tier.as_deref()).await?
+        catalog_use_cases::requested_tier(
+            &state,
+            user.as_ref(),
+            query.phone.as_deref(),
+            query.tier.as_deref(),
+        )
+        .await?
     };
     let rows = catalog_use_cases::list_categories(pool, tier.as_deref()).await?;
     Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
@@ -68,6 +74,11 @@ pub(super) async fn save_category(
     }
     let pool = state.db()?;
     let image = body.image.unwrap_or_default();
+    if !image.trim().is_empty() && !crate::domain::settings::valid_media_url(image.trim()) {
+        return Err(AppError::validation_error(
+            "Category image must come from the media library",
+        ));
+    }
     let row = catalog_use_cases::upsert_category(
         pool,
         &slug,
@@ -85,4 +96,3 @@ pub(super) async fn save_category(
     .await?;
     Ok(Json(CategoryDto::from(row)))
 }
-

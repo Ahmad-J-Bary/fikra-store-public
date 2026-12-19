@@ -10,10 +10,7 @@ pub async fn list_marketers(pool: &db::DbPool) -> Result<Vec<MarketerAdminRow>, 
     Ok(db::marketers::list_marketers(pool).await?)
 }
 
-pub async fn marketer_detail(
-    pool: &db::DbPool,
-    id: Uuid,
-) -> Result<MarketerAdminDetail, AppError> {
+pub async fn marketer_detail(pool: &db::DbPool, id: Uuid) -> Result<MarketerAdminDetail, AppError> {
     db::marketers::marketer_detail(pool, id)
         .await?
         .ok_or_else(|| AppError::not_found("Marketer not found"))
@@ -47,14 +44,18 @@ pub async fn approve(
     let code = valid_code(code)?;
     let discount = valid_pct(customer_discount_pct, "Customer discount")?;
     if discount <= 0.0 {
-        return Err(AppError::validation_error("Customer discount must be more than 0"));
+        return Err(AppError::validation_error(
+            "Customer discount must be more than 0",
+        ));
     }
     let commission = valid_pct(commission_pct, "Commission")?;
     if !db::marketers::ensure_marketer(pool, id).await? {
         return Err(AppError::not_found("Marketer not found"));
     }
     if db::marketers::code_taken(pool, &code, id).await? {
-        return Err(AppError::validation_error("This code is already used by another marketer"));
+        return Err(AppError::validation_error(
+            "This code is already used by another marketer",
+        ));
     }
     db::marketers::approve(pool, id, &code, discount, commission).await?;
     Ok(())
@@ -87,14 +88,18 @@ pub async fn update_marketer(
     let code = valid_code(code)?;
     let discount = valid_pct(customer_discount_pct, "Customer discount")?;
     if discount <= 0.0 {
-        return Err(AppError::validation_error("Customer discount must be more than 0"));
+        return Err(AppError::validation_error(
+            "Customer discount must be more than 0",
+        ));
     }
     let commission = valid_pct(commission_pct, "Commission")?;
     if !db::marketers::ensure_marketer(pool, id).await? {
         return Err(AppError::not_found("Marketer not found"));
     }
     if db::marketers::code_taken(pool, &code, id).await? {
-        return Err(AppError::validation_error("This code is already used by another marketer"));
+        return Err(AppError::validation_error(
+            "This code is already used by another marketer",
+        ));
     }
     db::marketers::update_rates(pool, id, &code, discount, commission).await?;
     Ok(())
@@ -113,5 +118,3 @@ pub async fn pay_commissions(
     }
     Ok(db::marketers::pay_commissions(pool, id, orders).await?)
 }
-
-

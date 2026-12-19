@@ -2,9 +2,7 @@
 
 use crate::errors::AppError;
 use crate::infrastructure::db;
-use crate::infrastructure::db::catalog::{
-    CategoryInput, CategoryRow, ProductInput, ProductRow,
-};
+use crate::infrastructure::db::catalog::{CategoryInput, CategoryRow, ProductInput, ProductRow};
 use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use uuid::Uuid;
@@ -51,10 +49,7 @@ pub async fn update_product(
     Ok(db::catalog::update_product(pool, id, &input).await?)
 }
 
-pub async fn delete_product(
-    pool: &db::DbPool,
-    id: Uuid,
-) -> Result<Option<ProductRow>, AppError> {
+pub async fn delete_product(pool: &db::DbPool, id: Uuid) -> Result<Option<ProductRow>, AppError> {
     Ok(db::catalog::delete_product(pool, id).await?)
 }
 

@@ -1,4 +1,4 @@
-use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, SaltString};
+use argon2::password_hash::{PasswordHash, PasswordHasher, SaltString, rand_core::OsRng};
 use argon2::{Argon2, PasswordVerifier};
 use sha2::{Digest, Sha256};
 use std::sync::OnceLock;

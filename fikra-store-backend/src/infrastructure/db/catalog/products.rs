@@ -1,8 +1,6 @@
 //! Product queries: list, read, create, update, and delete.
 
-use super::rows::{
-    category_tier_column, product_tier_column, ProductRow, COLUMNS, COLUMNS_P,
-};
+use super::rows::{COLUMNS, COLUMNS_P, ProductRow, category_tier_column, product_tier_column};
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
@@ -96,10 +94,17 @@ pub struct ProductInput<'a> {
 }
 
 fn hues_or_default(hues: &[i32]) -> Vec<i32> {
-    if hues.is_empty() { vec![142, 86] } else { hues.to_vec() }
+    if hues.is_empty() {
+        vec![142, 86]
+    } else {
+        hues.to_vec()
+    }
 }
 
-pub async fn create_product(pool: &DbPool, input: &ProductInput<'_>) -> Result<ProductRow, sqlx::Error> {
+pub async fn create_product(
+    pool: &DbPool,
+    input: &ProductInput<'_>,
+) -> Result<ProductRow, sqlx::Error> {
     let slug = format!(
         "{}-{}",
         input
@@ -220,10 +225,11 @@ pub async fn update_product(
 
 pub async fn delete_product(pool: &DbPool, id: Uuid) -> Result<Option<ProductRow>, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let row = sqlx::query_as::<_, ProductRow>(&format!("SELECT {COLUMNS} FROM products WHERE id = $1"))
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
+    let row =
+        sqlx::query_as::<_, ProductRow>(&format!("SELECT {COLUMNS} FROM products WHERE id = $1"))
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
     let Some(row) = row else {
         return Ok(None);
     };
@@ -234,4 +240,3 @@ pub async fn delete_product(pool: &DbPool, id: Uuid) -> Result<Option<ProductRow
     tx.commit().await?;
     Ok(Some(row))
 }
-

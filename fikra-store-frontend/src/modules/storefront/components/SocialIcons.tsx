@@ -42,12 +42,9 @@ export function SocialMark({
   className?: string | undefined;
 }) {
   if (link.channel === "custom") {
-    return link.icon ? (
-      <img
-        src={mediaUrl(link.icon) ?? link.icon}
-        alt=""
-        className={cn("size-6 object-contain", className)}
-      />
+    const iconSrc = mediaUrl(link.icon);
+    return iconSrc ? (
+      <img src={iconSrc} alt="" className={cn("size-6 object-contain", className)} />
     ) : (
       <Link2 className={cn("size-6 text-current", className)} aria-hidden />
     );

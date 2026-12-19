@@ -57,8 +57,7 @@ pub(super) const COLUMNS: &str = "id, slug, name_ar, name_en, description_ar, de
 /// Same column list, qualified for queries that join the categories table.
 pub(super) const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.description_ar, p.description_en, p.details_ar, p.details_en, p.category_slug, p.price_usd, p.wholesale_price_usd, p.half_wholesale_price_usd, p.visible_to_retail, p.visible_to_half, p.visible_to_wholesale, p.discount_type, p.discount_value, p.availability, p.status, p.featured, p.is_new, p.hues, p.image_url, p.images, p.colors, p.video_url, p.stock, p.sku, p.barcode, p.created_at, p.updated_at";
 
-pub(super) const CATEGORY_COLUMNS: &str =
-    "slug, name_ar, name_en, sort_order, active, image_url, visible_to_retail, visible_to_half, visible_to_wholesale";
+pub(super) const CATEGORY_COLUMNS: &str = "slug, name_ar, name_en, sort_order, active, image_url, visible_to_retail, visible_to_half, visible_to_wholesale";
 
 /// Product column that holds the switch of this tier.
 pub(super) fn product_tier_column(tier: &str) -> &'static str {

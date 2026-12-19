@@ -14,7 +14,10 @@ pub struct OtpChallenge {
 }
 
 /// The newest challenge for a phone number.
-pub async fn latest_challenge(pool: &DbPool, phone: &str) -> Result<Option<OtpChallenge>, sqlx::Error> {
+pub async fn latest_challenge(
+    pool: &DbPool,
+    phone: &str,
+) -> Result<Option<OtpChallenge>, sqlx::Error> {
     sqlx::query_as::<_, OtpChallenge>(
         "SELECT id, code_hash, attempts, expires_at, consumed_at, created_at
          FROM otp_challenges WHERE phone = $1

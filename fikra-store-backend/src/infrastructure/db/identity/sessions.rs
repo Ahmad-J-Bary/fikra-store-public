@@ -1,7 +1,7 @@
 //! Browser sessions. A session is valid until it expires or the user signs out.
 //! The database stores a hash of the token, never the cookie value.
 
-use super::rows::{UserRow, USER_COLUMNS};
+use super::rows::{USER_COLUMNS, UserRow};
 use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;

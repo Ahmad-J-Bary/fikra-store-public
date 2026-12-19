@@ -102,9 +102,10 @@ pub async fn order_summary(
     pool: &DbPool,
     no: &str,
 ) -> Result<Option<(String, String, f64)>, sqlx::Error> {
-    sqlx::query_as("SELECT customer_name, customer_phone, total_usd FROM orders WHERE order_no = $1")
-        .bind(no)
-        .fetch_optional(pool)
-        .await
+    sqlx::query_as(
+        "SELECT customer_name, customer_phone, total_usd FROM orders WHERE order_no = $1",
+    )
+    .bind(no)
+    .fetch_optional(pool)
+    .await
 }
-

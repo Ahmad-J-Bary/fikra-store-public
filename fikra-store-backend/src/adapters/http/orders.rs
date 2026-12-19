@@ -1,6 +1,6 @@
 //! Order routes. Every handler is thin: it checks the session and calls a use case.
 
-use crate::adapters::http::auth::{current_admin, current_user, CustomerSession};
+use crate::adapters::http::auth::{CustomerSession, current_admin, current_user};
 use crate::application::orders as order_use_cases;
 use crate::application::orders::{
     CreateOrderRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
@@ -33,7 +33,9 @@ async fn list_my_orders(
     State(state): State<AppState>,
     CustomerSession(user): CustomerSession,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
-    Ok(Json(order_use_cases::list_orders(&state, Some(user.id)).await?))
+    Ok(Json(
+        order_use_cases::list_orders(&state, Some(user.id)).await?,
+    ))
 }
 
 async fn get_my_order(
@@ -52,7 +54,9 @@ async fn create_order(
     CustomerSession(user): CustomerSession,
     Json(body): Json<CreateOrderRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
-    Ok(Json(order_use_cases::create_order(&state, Some(user), body).await?))
+    Ok(Json(
+        order_use_cases::create_order(&state, Some(user), body).await?,
+    ))
 }
 
 /// The customer cancels their own order while it is new.
@@ -61,7 +65,9 @@ async fn cancel_order(
     CustomerSession(user): CustomerSession,
     Path(no): Path<String>,
 ) -> Result<Json<OrderDto>, AppError> {
-    Ok(Json(order_use_cases::cancel_order(&state, &user, &no).await?))
+    Ok(Json(
+        order_use_cases::cancel_order(&state, &user, &no).await?,
+    ))
 }
 
 async fn list_all_orders(
@@ -79,7 +85,8 @@ async fn update_status(
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
     let admin = current_admin(&state, &headers).await?;
-    let order = order_use_cases::update_order_status(&state, &admin.email, &no, &body.status).await?;
+    let order =
+        order_use_cases::update_order_status(&state, &admin.email, &no, &body.status).await?;
     Ok(Json(order))
 }
 

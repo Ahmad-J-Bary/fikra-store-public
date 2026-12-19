@@ -99,13 +99,9 @@ pub async fn load_me(pool: &db::DbPool, id: Uuid) -> Result<MarketerMe, AppError
         .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))
 }
 
-pub async fn code_info(
-    pool: &db::DbPool,
-    code: &str,
-) -> Result<db::marketers::CodeInfo, AppError> {
+pub async fn code_info(pool: &db::DbPool, code: &str) -> Result<db::marketers::CodeInfo, AppError> {
     let code = normalize_code(code);
     db::marketers::code_info(pool, &code)
         .await?
         .ok_or_else(|| AppError::coupon("Invalid discount code"))
 }
-

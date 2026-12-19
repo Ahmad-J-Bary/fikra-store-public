@@ -8,7 +8,7 @@ use crate::errors::AppError;
 use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
-use axum::http::{header, HeaderMap};
+use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -95,7 +95,10 @@ async fn register(
     let token = create_session(&state, user.id).await?;
     Ok((
         [(header::SET_COOKIE, session_cookie(&state, &token))],
-        Json(AuthResponse { success: true, user }),
+        Json(AuthResponse {
+            success: true,
+            user,
+        }),
     ))
 }
 
@@ -109,7 +112,10 @@ async fn login(
     let token = create_session(&state, user.id).await?;
     Ok((
         [(header::SET_COOKIE, session_cookie(&state, &token))],
-        Json(AuthResponse { success: true, user }),
+        Json(AuthResponse {
+            success: true,
+            user,
+        }),
     ))
 }
 
@@ -126,9 +132,15 @@ async fn logout(
     ))
 }
 
-async fn me(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<AuthResponse>, AppError> {
+async fn me(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<AuthResponse>, AppError> {
     let user = current_user(&state, &headers).await?;
-    Ok(Json(AuthResponse { success: true, user }))
+    Ok(Json(AuthResponse {
+        success: true,
+        user,
+    }))
 }
 
 async fn request_otp(
@@ -155,7 +167,10 @@ async fn verify_otp(
     let (user, token) = checkout_otp::verify_otp(&state, &body.phone, &body.code).await?;
     Ok((
         [(header::SET_COOKIE, session_cookie(&state, &token))],
-        Json(AuthResponse { success: true, user }),
+        Json(AuthResponse {
+            success: true,
+            user,
+        }),
     ))
 }
 

@@ -46,15 +46,15 @@ const SELECT_MEDIA: &str = "SELECT m.id, m.url, m.file_name, m.original_name, m.
      FROM media_files m";
 
 pub async fn list_media(pool: &DbPool) -> Result<MediaListResponse, sqlx::Error> {
-    let items = sqlx::query_as::<_, MediaRow>(&format!(
-        "{SELECT_MEDIA} ORDER BY m.created_at DESC"
-    ))
-    .fetch_all(pool)
-    .await?;
-    let (file_count, used_bytes): (i64, Option<i64>) =
-        sqlx::query_as("SELECT count(*)::bigint, COALESCE(sum(size_bytes), 0)::bigint FROM media_files")
-            .fetch_one(pool)
+    let items =
+        sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} ORDER BY m.created_at DESC"))
+            .fetch_all(pool)
             .await?;
+    let (file_count, used_bytes): (i64, Option<i64>) = sqlx::query_as(
+        "SELECT count(*)::bigint, COALESCE(sum(size_bytes), 0)::bigint FROM media_files",
+    )
+    .fetch_one(pool)
+    .await?;
     Ok(MediaListResponse {
         items,
         quota: QuotaDto {

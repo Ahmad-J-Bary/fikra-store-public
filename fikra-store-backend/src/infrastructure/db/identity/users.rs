@@ -1,10 +1,13 @@
 //! Customer and admin account queries.
 
-use super::rows::{AdminUserResponse, AdminUserRow, UserRow, USER_COLUMNS};
+use super::rows::{AdminUserResponse, AdminUserRow, USER_COLUMNS, UserRow};
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
-pub async fn find_credentials(pool: &DbPool, email: &str) -> Result<Option<(Uuid, String)>, sqlx::Error> {
+pub async fn find_credentials(
+    pool: &DbPool,
+    email: &str,
+) -> Result<Option<(Uuid, String)>, sqlx::Error> {
     sqlx::query_as("SELECT id, password_hash FROM users WHERE email = $1 AND is_active = TRUE")
         .bind(email)
         .fetch_optional(pool)
@@ -27,14 +30,16 @@ pub async fn insert_user(
     full_name: &str,
     phone: &str,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO users (id, email, password_hash, full_name, phone) VALUES ($1,$2,$3,$4,$5)")
-        .bind(id)
-        .bind(email)
-        .bind(password_hash)
-        .bind(full_name)
-        .bind(phone)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "INSERT INTO users (id, email, password_hash, full_name, phone) VALUES ($1,$2,$3,$4,$5)",
+    )
+    .bind(id)
+    .bind(email)
+    .bind(password_hash)
+    .bind(full_name)
+    .bind(phone)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -96,5 +101,3 @@ pub async fn upsert_customer_by_phone(
     .fetch_one(pool)
     .await
 }
-
-
