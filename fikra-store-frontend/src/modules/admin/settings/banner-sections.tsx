@@ -42,7 +42,7 @@ export function BannerSections(props: Record<string, any>) {
   return (
     <>
 {tab === "sections" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("banners.sections")}</h2>
               <p className="text-[11px] text-muted-foreground">{t("banners.sectionsHint")}</p>
               <ul className="mt-2 grid gap-1.5">

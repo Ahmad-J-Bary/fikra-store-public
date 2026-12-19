@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Check, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import {
 } from "@/shared/lib/store-config";
 import { formatAmount } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { AdminShell } from "@/modules/admin/AdminShell";
+import { AdminPage } from "@/modules/admin/AdminPage";
 import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
 import { Field } from "@/shared/kit";
@@ -115,44 +115,33 @@ function SettingsPage() {
   const { uploadImage, patchSocial, addSocial, removeSocial, uploadSocialIcon, clearImage } =
     createSettingsActions({ app, draft, patch, setLogoUploading, setIconUploading, t });
   return (
-    <AdminShell
+    <AdminPage
       title={t("settings.title")}
-      description={t("settings.body")}
-      wide
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <span aria-hidden>›</span>
-          <span className="font-bold text-foreground">{t("settings.title")}</span>
-        </nav>
+      fill={false}
+      toolbar={
+        <div className="flex w-full gap-1 overflow-x-auto no-scrollbar rounded-2xl border bg-card p-1.5">
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              aria-pressed={tab === item.key}
+              className={cn(
+                "min-h-10 shrink-0 rounded-xl px-3 text-xs font-bold transition",
+                tab === item.key
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {t(item.label)}
+            </button>
+          ))}
+        </div>
       }
     >
-      <div className="flex gap-1 overflow-x-auto no-scrollbar rounded-2xl border bg-card p-1.5">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            aria-pressed={tab === item.key}
-            className={cn(
-              "min-h-10 shrink-0 rounded-xl px-3 text-xs font-bold transition",
-              tab === item.key
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t(item.label)}
-          </button>
-        ))}
-      </div>
       <div
         className={cn(
-          "mt-3 grid gap-3",
+          "grid gap-3",
           tab === "invoice" || tab === "sharing" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "",
         )}
       >
@@ -166,7 +155,7 @@ function SettingsPage() {
         {(tab === "invoice" || tab === "sharing") && (
           <aside className="grid content-start gap-3">
             {tab === "invoice" && (
-              <section className="rounded-3xl border bg-card p-3">
+              <section className="rounded-2xl border bg-card p-3">
                 <p className="mb-2 text-sm font-black">{t("settings.invoicePreview")}</p>
                 <div className="rounded-xl bg-surface-muted p-2">
                   <A4Preview settings={draft} />
@@ -174,7 +163,7 @@ function SettingsPage() {
               </section>
             )}
             {tab === "sharing" && (
-              <section className="rounded-3xl border bg-card p-3">
+              <section className="rounded-2xl border bg-card p-3">
                 <p className="mb-2 text-sm font-black">{t("settings.whatsappPreview")}</p>
                 <div className="overflow-hidden rounded-xl border bg-surface">
                   <div className="h-20 bg-surface-muted" aria-hidden />
@@ -284,6 +273,6 @@ function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </AdminShell>
+    </AdminPage>
   );
 }

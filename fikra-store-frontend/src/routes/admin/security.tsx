@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { DEMO_OTP } from "@/shared/lib/store-config";
-import { AdminShell } from "@/modules/admin/AdminShell";
+import { AdminPage } from "@/modules/admin/AdminPage";
 import { ConfirmDialog, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -52,25 +52,10 @@ function SecurityPage() {
   ];
 
   return (
-    <AdminShell
-      title={t("security.title")}
-      description={t("security.body")}
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <span aria-hidden>›</span>
-          <span className="font-bold text-foreground">{t("security.title")}</span>
-        </nav>
-      }
-    >
+    <AdminPage title={t("security.title")} fill={false}>
       <PasswordForm {...{ app, confirm, current, errors, makeCodes, next, sessions, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setSignOutOthers, setupCode, setupOpen, t }} />
 
       <RecoveryCodes {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, setSignOutOthers, signOutOthers, t }} />
-    </AdminShell>
+    </AdminPage>
   );
 }

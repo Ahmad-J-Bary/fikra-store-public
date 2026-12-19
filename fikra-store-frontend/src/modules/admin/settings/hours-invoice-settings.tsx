@@ -42,7 +42,7 @@ export function HoursInvoiceSettings(props: Record<string, any>) {
   return (
     <>
 {tab === "hours" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabHours")}</h2>
               <p className="text-[11px] text-muted-foreground">{t("settings.hoursBody")}</p>
               <Field
@@ -79,7 +79,7 @@ export function HoursInvoiceSettings(props: Record<string, any>) {
           )}
 
           {tab === "invoice" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabInvoice")}</h2>
               <Field label={t("settings.legalName")} htmlFor="settings-legal">
                 <Input
@@ -120,7 +120,7 @@ export function HoursInvoiceSettings(props: Record<string, any>) {
           )}
 
           {tab === "policies" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabPolicies")}</h2>
               <Field label={t("settings.terms")} htmlFor="settings-terms">
                 <Textarea
@@ -156,7 +156,7 @@ export function HoursInvoiceSettings(props: Record<string, any>) {
           )}
 
           {tab === "sharing" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabSharing")}</h2>
               <Field label={t("settings.seoTitle")} htmlFor="settings-seo-title">
                 <Input
@@ -192,7 +192,7 @@ export function HoursInvoiceSettings(props: Record<string, any>) {
           )}
 
           {tab === "ordering" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabOrdering")}</h2>
               <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
                 {app.storeStatus === "active" ? t("settings.ordering") : t("store.pausedTitle")}

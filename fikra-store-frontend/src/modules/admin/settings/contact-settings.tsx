@@ -52,7 +52,7 @@ export function ContactSettings(props: Record<string, any>) {
   return (
     <>
       {tab === "contact" && (
-        <section className="grid gap-3 rounded-3xl border bg-card p-4">
+        <section className="grid gap-3 rounded-2xl border bg-card p-4">
           <h2 className="font-black">{t("settings.tabContact")}</h2>
           <p className="text-[11px] text-muted-foreground">{t("settings.contactBody")}</p>
           <Field

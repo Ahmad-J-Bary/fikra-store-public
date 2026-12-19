@@ -46,7 +46,7 @@ export function ProfileSettings(props: Record<string, any>) {
   return (
     <>
 {tab === "profile" && (
-            <section className="grid gap-3 rounded-3xl border bg-card p-4">
+            <section className="grid gap-3 rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("settings.tabProfile")}</h2>
               <Field label={t("settings.storeName")} htmlFor="settings-name">
                 <Input

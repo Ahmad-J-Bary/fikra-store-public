@@ -37,24 +37,20 @@ export function MarketerTable(props: Record<string, any>) {
   return (
     <>
 {loading ? (
-        <div className="mt-8 flex justify-center">
+        <div className="flex justify-center py-8">
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
         </div>
       ) : rows.length === 0 ? (
-        <div className="mt-3">
-          <EmptyState
-            icon={<Handshake className="size-6" />}
-            title={t("adminMarketers.empty")}
-            body={t("adminMarketers.emptyBody")}
-          />
-        </div>
+        <EmptyState
+          icon={<Handshake className="size-6" />}
+          title={t("adminMarketers.empty")}
+          body={t("adminMarketers.emptyBody")}
+        />
       ) : filtered.length === 0 ? (
-        <div className="mt-3">
-          <EmptyState title={t("adminMarketers.filteredEmpty")} body={t("adminMarketers.search")} />
-        </div>
+        <EmptyState title={t("adminMarketers.filteredEmpty")} body={t("adminMarketers.search")} />
       ) : (
         <>
-          <div className="mt-3 hidden overflow-auto rounded-2xl border bg-card md:block">
+          <div className="hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
             <table className="admin-table w-full min-w-[860px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>

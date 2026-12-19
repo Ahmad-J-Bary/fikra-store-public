@@ -137,7 +137,6 @@ export const adminSettings = {
 
   // ---------- settings ----------
   "settings.title": "الإعدادات",
-  "settings.body": "بيانات المتجر، العملات، الفواتير وسياسات الطلب.",
   "settings.tabProfile": "بيانات المتجر",
   "settings.tabCurrencies": "العملات",
   "settings.tabContact": "التواصل وواتساب",

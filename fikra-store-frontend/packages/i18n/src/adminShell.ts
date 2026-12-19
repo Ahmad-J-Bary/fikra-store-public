@@ -22,7 +22,6 @@ export const adminShell = {
   "admin.noNewOrders": "لا طلبات جديدة الآن",
   "admin.userMenu": "قائمة المستخدم",
   "admin.greeting": "أهلاً بك",
-  "admin.greetingBody": "هذه نظرة سريعة على حالة متجرك اليوم.",
   "admin.gettingStarted": "خطوات البداية",
   "admin.gettingStartedBody": "أكمل هذه الخطوات ليكون متجرك جاهزاً.",
   "admin.progress": "مكتمل",
@@ -50,7 +49,6 @@ export const adminShell = {
 
   // ---------- admin orders ----------
   "security.title": "الأمان",
-  "security.body": "كلمة المرور، التحقق بخطوتين والجلسات.",
   "security.password": "كلمة المرور",
   "security.currentPassword": "كلمة المرور الحالية",
   "security.newPassword": "كلمة المرور الجديدة",

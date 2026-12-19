@@ -22,7 +22,7 @@ export function PasswordForm(props: Record<string, any>) {
   return (
     <>
 <div className="grid gap-3 lg:grid-cols-2">
-        <section className="rounded-3xl border bg-card p-4">
+        <section className="rounded-2xl border bg-card p-4">
           <h2 className="flex items-center gap-2 font-black">
             <LockKeyhole className="size-4 text-muted-foreground" aria-hidden />
             {t("security.password")}
@@ -88,7 +88,7 @@ export function PasswordForm(props: Record<string, any>) {
           </form>
         </section>
 
-        <section className="rounded-3xl border bg-card p-4">
+        <section className="rounded-2xl border bg-card p-4">
           <h2 className="flex items-center gap-2 font-black">
             <ShieldCheck className="size-4 text-muted-foreground" aria-hidden />
             {t("security.twoStep")}
@@ -130,7 +130,7 @@ export function PasswordForm(props: Record<string, any>) {
           )}
         </section>
 
-        <section className="rounded-3xl border bg-card p-4 lg:col-span-2">
+        <section className="rounded-2xl border bg-card p-4 lg:col-span-2">
           <h2 className="font-black">{t("security.sessions")}</h2>
           <ul className="mt-2 grid gap-2">
             {sessions.map((session) => (

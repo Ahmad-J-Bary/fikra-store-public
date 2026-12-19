@@ -43,7 +43,7 @@ export function CurrencySettings(props: Record<string, any>) {
     <>
 {tab === "currencies" && (
             <>
-              <section className="grid gap-3 rounded-3xl border bg-card p-4">
+              <section className="grid gap-3 rounded-2xl border bg-card p-4">
                 <h2 className="font-black">{t("settings.tabCurrencies")}</h2>
                 <Field
                   label={t("settings.baseCurrency")}
@@ -97,7 +97,7 @@ export function CurrencySettings(props: Record<string, any>) {
                 </div>
               </section>
 
-              <section className="grid gap-2 rounded-3xl border bg-card p-4">
+              <section className="grid gap-2 rounded-2xl border bg-card p-4">
                 <h2 className="font-black">{t("settings.rate")}</h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full bg-surface-muted px-2.5 py-1 font-bold">

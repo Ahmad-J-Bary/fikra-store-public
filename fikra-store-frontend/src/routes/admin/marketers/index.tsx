@@ -12,8 +12,7 @@ import {
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { AdminShell } from "@/modules/admin/AdminShell";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
+import { AdminPage } from "@/modules/admin/AdminPage";
 import { ConfirmDialog, EmptyState, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import {
@@ -31,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { MarketerToolbar } from "@/modules/admin/marketers/marketer-toolbar";
+import { MarketerDefaultsCard, MarketerToolbar } from "@/modules/admin/marketers/marketer-toolbar";
 import { MarketerTable } from "@/modules/admin/marketers/marketer-table";
 import { MarketerEditDialog } from "@/modules/admin/marketers/marketer-edit-dialog";
 import { MarketerDetail } from "@/modules/admin/marketers/marketer-detail";
@@ -286,14 +285,18 @@ function MarketersPage() {
     .map((order) => order.no);
 
   return (
-    <AdminShell title={t("adminMarketers.title")} description={t("adminMarketers.description")}>
-      <MarketerToolbar {...{ STATUS_VALUES, draftCommission, draftDiscount, q, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, setQ, setStatus, status, statusKey, t }} />
-
-      <MarketerTable {...{ app, filtered, loading, openApprove, openDetail, openEdit, reactivate, rows, setConfirm, statusKey, statusTone, t }} />
+    <AdminPage
+      title={t("adminMarketers.title")}
+      toolbar={<MarketerToolbar {...{ STATUS_VALUES, q, setQ, setStatus, status, statusKey, t }} />}
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <MarketerDefaultsCard {...{ draftCommission, draftDiscount, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, t }} />
+        <MarketerTable {...{ app, filtered, loading, openApprove, openDetail, openEdit, reactivate, rows, setConfirm, statusKey, statusTone, t }} />
+      </div>
 
       <MarketerEditDialog {...{ busy, code, commissionPct, discountPct, edit, saveEdit, setCode, setCommissionPct, setDiscountPct, setEdit, t }} />
 
       <MarketerDetail {...{ app, busy, commissionKey, confirm, detailFor, detailLoading, earnedOrders, marketerOrders, payCommission, runConfirm, setConfirm, setDetailFor, setDetailOrders, statusKey, statusTone, t }} />
-    </AdminShell>
+    </AdminPage>
   );
 }

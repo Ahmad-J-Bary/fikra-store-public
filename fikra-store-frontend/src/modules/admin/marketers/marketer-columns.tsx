@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 export function MarketerColumns(props: Record<string, any>) {
   const { app, filtered, openApprove, openDetail, openEdit, reactivate, setConfirm, statusKey, statusTone, t } = props;
   return (
-          <ul className="mt-3 grid gap-2 md:hidden">
+          <ul className="grid gap-2 md:hidden">
             {filtered.map((row) => (
               <li key={row.id} className="rounded-2xl border bg-card p-3">
                 <div className="flex flex-wrap items-center gap-2">

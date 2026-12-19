@@ -1,7 +1,6 @@
 /** Arabic admin strings: adminMarketers. */
 export const adminMarketers = {
   "adminMarketers.title": "المسوقون",
-  "adminMarketers.description": "راجع طلبات الانضمام، وحدد الكود ونسب الخصم والعمولة لكل مسوق.",
   "adminMarketers.search": "ابحث بالاسم أو الهاتف أو الكود",
   "adminMarketers.statusAll": "كل المسوقين",
   "adminMarketers.statusPending": "قيد المراجعة",
