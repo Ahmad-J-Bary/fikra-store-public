@@ -78,7 +78,7 @@ export function AdminSearch({
         placeholder={placeholder}
         className={cn(
           "h-11 rounded-xl border bg-surface ps-9 focus-visible:border-ring",
-          onClose && "pe-11",
+          onClose && "pe-12",
         )}
       />
       {onClose ? (
@@ -86,7 +86,7 @@ export function AdminSearch({
           type="button"
           onClick={onClose}
           aria-label={t("common.close")}
-          className="absolute inset-e-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute inset-e-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-4" aria-hidden />
         </button>

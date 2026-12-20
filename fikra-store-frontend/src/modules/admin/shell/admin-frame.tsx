@@ -35,7 +35,23 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
 export function AdminFrame(props: Record<string, any>) {
-  const { Sidebar, action, app, breadcrumb, children, collapsed, description, fill, mobileNav, setMobileNav, setNavCollapsedByUser, t, title, wide } = props;
+  const {
+    Sidebar,
+    action,
+    app,
+    breadcrumb,
+    children,
+    collapsed,
+    description,
+    fill,
+    mobileNav,
+    nowrapTitle,
+    setMobileNav,
+    setNavCollapsedByUser,
+    t,
+    title,
+    wide,
+  } = props;
   return (
     <>
 <div className="flex min-h-0 flex-1">
@@ -81,8 +97,13 @@ export function AdminFrame(props: Record<string, any>) {
                 fill && "flex min-h-0 flex-1 flex-col",
               )}
             >
-              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-                <div className="grid min-w-0 gap-1">
+              <div
+                className={cn(
+                  "mb-3 flex shrink-0 items-center justify-between gap-2",
+                  nowrapTitle ? "flex-nowrap" : "flex-wrap",
+                )}
+              >
+                <div className={cn("grid min-w-0 gap-1", nowrapTitle && "shrink-0")}>
                   {breadcrumb}
                   <h1 className="truncate text-2xl font-black tracking-tight">{title}</h1>
                   {description && (

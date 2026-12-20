@@ -63,10 +63,24 @@ export function loadPersisted(): Partial<PersistedState> {
  * and categories added in the admin are kept after it.
  */
 export function mergeCategories(fromApi: Category[], saved: Category[]): Category[] {
-  // The database owns the categories now, so its values win.
-  // A category the API does not know yet stays from this browser.
-  const known = new Set(fromApi.map((category) => category.slug));
-  return [...fromApi, ...saved.filter((category) => !known.has(category.slug))];
+  // Keep the order already shown in this browser, including a category the API does not know.
+  // API values still replace the saved copy of a category the database owns.
+  if (saved.length === 0) return fromApi;
+  const apiBySlug = new Map(fromApi.map((category) => [category.slug, category]));
+  const ordered: Category[] = [];
+  const used = new Set<string>();
+  const savedSorted = [...saved].sort((a, b) => a.order - b.order);
+  for (const category of savedSorted) {
+    if (used.has(category.slug)) continue;
+    used.add(category.slug);
+    ordered.push(apiBySlug.get(category.slug) ?? category);
+  }
+  for (const category of fromApi) {
+    if (used.has(category.slug)) continue;
+    used.add(category.slug);
+    ordered.push(category);
+  }
+  return ordered.map((category, order) => ({ ...category, order }));
 }
 
 let activitySeq = 0;

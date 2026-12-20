@@ -183,6 +183,7 @@ export function AdminShell({
   wide,
   navCollapsed,
   fill,
+  nowrapTitle,
 }: {
   title: string;
   description?: string;
@@ -192,6 +193,8 @@ export function AdminShell({
   wide?: boolean;
   /** Compress the navigation to an icon rail, e.g. while a side panel is open. */
   navCollapsed?: boolean;
+  /** Keep the title and the opposite controls on one row, even on a phone. */
+  nowrapTitle?: boolean;
   /**
    * Keep the title, actions and filters in place and let the page body scroll
    * in its own box. The page must fill the viewport to do this.
@@ -243,6 +246,7 @@ export function AdminShell({
             t,
             title,
             wide,
+            nowrapTitle,
           }}
         />
       </div>

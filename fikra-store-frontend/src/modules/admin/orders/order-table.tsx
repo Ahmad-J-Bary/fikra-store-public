@@ -14,27 +14,19 @@ import {
   type PriceTier,
 } from "@/shared/lib/mock";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminDateRange } from "@/modules/admin/AdminDateRange";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
-import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
+import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 export function OrderTable(props: Record<string, any>) {
-  const { active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to } =
-    props;
+  const { active, app, couponFilter, dateActive, filtered, q, showStatus, t, tierFilter } = props;
   return (
     <>
       {filtered.length === 0 ? (
         <div className="mt-3">
           <EmptyState
             title={
-              q ||
-              from ||
-              to ||
-              start ||
-              active !== "all" ||
-              tierFilter !== "all" ||
-              couponFilter !== "all"
+              q || dateActive || active !== "all" || tierFilter !== "all" || couponFilter !== "all"
                 ? t("adminOrders.filteredEmpty")
                 : t("adminOrders.emptyTitle")
             }
@@ -54,7 +46,6 @@ export function OrderTable(props: Record<string, any>) {
                     t("adminOrders.total"),
                     ...(showStatus ? [t("adminOrders.status")] : []),
                     t("adminOrders.payment"),
-                    t("adminOrders.invoice"),
                     t("adminOrders.created"),
                   ].map((label) => (
                     <th key={label} className="px-3 py-2.5 text-start font-bold">
@@ -103,9 +94,6 @@ export function OrderTable(props: Record<string, any>) {
                     )}
                     <td className="px-3 py-2.5">
                       <PaymentBadge status={order.paymentStatus} />
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <InvoiceBadge order={order} />
                     </td>
                     <td className="px-3 py-2.5 text-xs text-muted-foreground">
                       {app.date(order.createdAt)}

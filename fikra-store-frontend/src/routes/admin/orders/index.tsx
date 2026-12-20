@@ -12,13 +12,19 @@ import {
   type PriceTier,
 } from "@/shared/lib/mock";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminDateRange } from "@/modules/admin/AdminDateRange";
-import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
+import { AdminPeriodHeader, AdminPeriodRange } from "@/modules/admin/AdminPeriodFilter";
+import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { SelectItem } from "@/shared/ui/select";
 import { OrderTable } from "@/modules/admin/orders/order-table";
+import {
+  DEFAULT_ORDERS_DATE,
+  migrateOrdersDatePref,
+  ordersDateIsActive,
+  resolveOrdersDateRange,
+  type OrdersDateFilter,
+} from "@/modules/admin/orders/orders-date";
 
-type Period = "all" | "today" | "3days" | "week" | "month";
 type CouponFilter = "all" | "with" | "without";
 
 const COUPON_FILTERS: { value: CouponFilter; key: string }[] = [
@@ -33,27 +39,6 @@ function tierLabel(t: (key: string) => string, tier: PriceTier) {
     : tier === "half"
       ? t("customers.tierHalf")
       : t("customers.tierRetail");
-}
-
-const PERIODS: { value: Period; key: string }[] = [
-  { value: "all", key: "adminOrders.allPeriods" },
-  { value: "today", key: "adminOrders.periodToday" },
-  { value: "3days", key: "adminOrders.period3Days" },
-  { value: "week", key: "adminOrders.periodWeek" },
-  { value: "month", key: "adminOrders.periodMonth" },
-];
-
-/** First day of the period, as YYYY-MM-DD. An empty text means no limit. */
-function periodStart(period: Period): string {
-  if (period === "all") return "";
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  if (period === "3days") date.setDate(date.getDate() - 2);
-  else if (period === "week") date.setDate(date.getDate() - 6);
-  else if (period === "month") date.setDate(date.getDate() - 29);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export const Route = createFileRoute("/admin/orders/")({
@@ -73,9 +58,22 @@ function AdminOrders() {
   const { status } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [q, setQ] = useState("");
-  const [from, setFrom] = useAdminPref<string>("orders.from", "");
-  const [to, setTo] = useAdminPref<string>("orders.to", "");
-  const [period, setPeriod] = useAdminPref<Period>("orders.period", "all");
+  migrateOrdersDatePref();
+  const [dateFilter, setDateFilter] = useAdminPref<OrdersDateFilter>(
+    "orders.date",
+    DEFAULT_ORDERS_DATE,
+  );
+  // Server render cannot see localStorage, so apply the migrated date after mount.
+  useEffect(() => {
+    migrateOrdersDatePref();
+    try {
+      const raw = window.localStorage.getItem("fikra-admin-prefs:orders.date");
+      if (!raw) return;
+      setDateFilter(JSON.parse(raw) as OrdersDateFilter);
+    } catch {
+      // Keep the in-memory choice when storage is blocked or the saved text is broken.
+    }
+  }, [setDateFilter]);
   const [statusFilter, setStatusFilter] = useAdminPref<OrderStatus | "all">(
     "orders.status",
     status ?? "all",
@@ -93,7 +91,8 @@ function AdminOrders() {
   }, [status, navigate, setStatusFilter]);
 
   const active = statusFilter;
-  const start = periodStart(period);
+  const range = resolveOrdersDateRange(dateFilter);
+  const dateActive = ordersDateIsActive(dateFilter);
   // Every row has the same status when a single status is chosen, so hide the column.
   const showStatus = active === "all";
   const filtered = app.orders
@@ -119,9 +118,8 @@ function AdminOrders() {
     })
     .filter((order) => {
       const created = order.createdAt.slice(0, 10);
-      if (from && created < from) return false;
-      if (to && created > to) return false;
-      if (start && created < start) return false;
+      if (range.from && created < range.from) return false;
+      if (range.to && created > range.to) return false;
       return true;
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -129,10 +127,15 @@ function AdminOrders() {
   return (
     <AdminPage
       title={t("adminOrders.title")}
-      actions={<AdminDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />}
       search={{ value: q, onChange: setQ, placeholder: t("adminOrders.search") }}
+      headerExtra={<AdminPeriodHeader value={dateFilter} onChange={setDateFilter} />}
       toolbar={
         <>
+          {dateFilter.period === "custom" ? (
+            <div className="w-full min-w-0 lg:hidden">
+              <AdminPeriodRange value={dateFilter} onChange={setDateFilter} />
+            </div>
+          ) : null}
           <FilterRow>
             <FilterSelect
               value={active === "all" ? "" : active}
@@ -180,28 +183,12 @@ function AdminOrders() {
                 </SelectItem>
               ))}
             </FilterSelect>
-            <FilterSelect
-              value={period === "all" ? "" : period}
-              onValueChange={(value) => setPeriod((value || "all") as Period)}
-              placeholder={t("adminOrders.period")}
-              label={
-                period === "all"
-                  ? t("adminOrders.period")
-                  : t(PERIODS.find((item) => item.value === period)?.key ?? "adminOrders.period")
-              }
-            >
-              {PERIODS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {t(item.key)}
-                </SelectItem>
-              ))}
-            </FilterSelect>
           </FilterRow>
         </>
       }
     >
       <OrderTable
-        {...{ active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to }}
+        {...{ active, app, couponFilter, dateActive, filtered, q, showStatus, t, tierFilter }}
       />
     </AdminPage>
   );

@@ -268,18 +268,23 @@ export function useAdminActions({
       try {
         const saved = await api.reorderCategories(slugs);
         if (seq !== categoryReorderSeq) return;
-        const savedSlugs = new Set(saved.map((category) => category.slug));
-        const localOnly = [
-          ...slugs
-            .map((slug) => previous.find((category) => category.slug === slug))
-            .filter((category): category is Category =>
-              Boolean(category && !savedSlugs.has(category.slug)),
-            ),
-          ...previous.filter(
-            (category) => !savedSlugs.has(category.slug) && !slugs.includes(category.slug),
-          ),
-        ].map((category, index) => ({ ...category, order: saved.length + index }));
-        setState((prev) => ({ ...prev, categories: [...saved, ...localOnly] }));
+        // Keep the order the admin just set, including a category the server did not return.
+        const savedBySlug = new Map(saved.map((category) => [category.slug, category]));
+        const previousBySlug = new Map(previous.map((category) => [category.slug, category]));
+        const ordered: Category[] = [];
+        const used = new Set<string>();
+        for (const slug of slugs) {
+          const category = savedBySlug.get(slug) ?? previousBySlug.get(slug);
+          if (!category || used.has(slug)) continue;
+          used.add(slug);
+          ordered.push({ ...category, order: ordered.length });
+        }
+        for (const category of [...saved, ...previous]) {
+          if (used.has(category.slug)) continue;
+          used.add(category.slug);
+          ordered.push({ ...category, order: ordered.length });
+        }
+        setState((prev) => ({ ...prev, categories: ordered }));
       } catch (error) {
         if (seq === categoryReorderSeq) {
           setState((prev) => ({ ...prev, categories: previous }));

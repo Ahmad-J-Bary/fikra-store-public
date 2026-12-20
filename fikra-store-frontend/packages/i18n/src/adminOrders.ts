@@ -59,6 +59,7 @@ export const adminOrders = {
   "adminOrders.period3Days": "آخر ثلاث أيام",
   "adminOrders.periodWeek": "آخر أسبوع",
   "adminOrders.periodMonth": "آخر شهر",
+  "adminOrders.periodCustom": "مخصص",
   "adminOrders.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع العميل على واتساب.",
   "adminOrders.customerTier": "نوع الزبون",
   "adminOrders.allTiers": "كل الأنواع",
