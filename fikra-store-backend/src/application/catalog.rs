@@ -68,6 +68,29 @@ pub async fn delete_category(
     Ok(db::catalog::delete_category(pool, slug).await?)
 }
 
+/// Saves the admin's category order and returns the list in that order.
+pub async fn reorder_categories(
+    pool: &db::DbPool,
+    slugs: Vec<String>,
+) -> Result<Vec<CategoryRow>, AppError> {
+    let current = db::catalog::list_categories(pool, None).await?;
+    if slugs.len() != current.len() {
+        return Err(AppError::validation_error(
+            "Category order must include every category",
+        ));
+    }
+    let mut seen = std::collections::HashSet::new();
+    for slug in &slugs {
+        if slug.trim().is_empty() || !seen.insert(slug.as_str()) {
+            return Err(AppError::validation_error("Category order is not valid"));
+        }
+        if !current.iter().any(|row| row.slug == *slug) {
+            return Err(AppError::validation_error("Category order is not valid"));
+        }
+    }
+    Ok(db::catalog::reorder_categories(pool, &slugs).await?)
+}
+
 /// The customer type this request is filtered by. `None` means no filter (admin).
 /// Guests always see the retail catalog. Query `tier` and `phone` are ignored.
 pub async fn requested_tier(

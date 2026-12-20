@@ -30,6 +30,7 @@ function CategoriesPage() {
     }
     return app.categories
       .filter((category) => category.active !== false && tierVisible(category, app.customerTier))
+      .sort((a, b) => a.order - b.order || a.name.ar.localeCompare(b.name.ar, "ar"))
       .map((category) => ({ ...category, count: counts.get(category.slug) ?? 0 }));
   }, [app.activeProducts, app.categories, app.customerTier]);
 
@@ -96,9 +97,7 @@ function CategoriesPage() {
                       <Icon className="size-10" strokeWidth={1.5} aria-hidden />
                     </span>
                   )}
-                  <span className="text-sm font-extrabold sm:text-base">
-                    {category.name.ar}
-                  </span>
+                  <span className="text-sm font-extrabold sm:text-base">{category.name.ar}</span>
                   <span className="text-xs text-muted-foreground">
                     {t("categoriesPage.productsCount", { count: category.count })}
                   </span>

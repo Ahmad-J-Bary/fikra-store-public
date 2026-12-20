@@ -10,13 +10,13 @@ pub async fn list_categories(
     match tier {
         None => {
             sqlx::query_as::<_, CategoryRow>(&format!(
-                "SELECT {CATEGORY_COLUMNS} FROM categories ORDER BY sort_order ASC"
+                "SELECT {CATEGORY_COLUMNS} FROM categories ORDER BY sort_order ASC, name_ar ASC"
             ))
             .fetch_all(pool)
             .await
         }
         Some(tier) => sqlx::query_as::<_, CategoryRow>(&format!(
-            "SELECT {CATEGORY_COLUMNS} FROM categories WHERE active AND {} ORDER BY sort_order ASC",
+            "SELECT {CATEGORY_COLUMNS} FROM categories WHERE active AND {} ORDER BY sort_order ASC, name_ar ASC",
             category_own_column(tier)
         ))
         .fetch_all(pool)
@@ -91,4 +91,21 @@ pub async fn upsert_category(
     .bind(input.visible_to_wholesale)
     .fetch_one(pool)
     .await
+}
+
+/// Writes the display order. `slugs` is the full list, first category first.
+pub async fn reorder_categories(
+    pool: &DbPool,
+    slugs: &[String],
+) -> Result<Vec<CategoryRow>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    for (index, slug) in slugs.iter().enumerate() {
+        sqlx::query("UPDATE categories SET sort_order = $2 WHERE slug = $1")
+            .bind(slug)
+            .bind(index as i32)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    list_categories(pool, None).await
 }

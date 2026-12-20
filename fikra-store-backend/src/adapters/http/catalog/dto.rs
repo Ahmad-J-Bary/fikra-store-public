@@ -229,6 +229,11 @@ pub struct SaveProductRequest {
 }
 
 #[derive(Deserialize)]
+pub struct ReorderCategoriesRequest {
+    pub slugs: Vec<String>,
+}
+
+#[derive(Deserialize)]
 pub struct SaveCategoryRequest {
     pub name_ar: String,
     pub name_en: String,

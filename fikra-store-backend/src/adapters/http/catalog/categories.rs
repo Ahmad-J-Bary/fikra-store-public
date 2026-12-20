@@ -1,6 +1,6 @@
 //! List categories for the storefront and save them for the admin.
 
-use super::dto::{CategoryDto, CategoryQuery, SaveCategoryRequest};
+use super::dto::{CategoryDto, CategoryQuery, ReorderCategoriesRequest, SaveCategoryRequest};
 use crate::adapters::http::auth::{current_admin, optional_user};
 use crate::application::catalog as catalog_use_cases;
 use crate::errors::AppError;
@@ -42,6 +42,18 @@ pub(super) async fn list_all_categories(
     current_admin(&state, &headers).await?;
     let pool = state.db()?;
     let rows = catalog_use_cases::list_categories(pool, None).await?;
+    Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
+}
+
+/// Saves the order the admin set. The storefront reads the same order.
+pub(super) async fn reorder_categories(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<ReorderCategoriesRequest>,
+) -> Result<Json<Vec<CategoryDto>>, AppError> {
+    current_admin(&state, &headers).await?;
+    let pool = state.db()?;
+    let rows = catalog_use_cases::reorder_categories(pool, body.slugs).await?;
     Ok(Json(rows.into_iter().map(CategoryDto::from).collect()))
 }
 

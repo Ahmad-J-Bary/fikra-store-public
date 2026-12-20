@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GripVertical, Plus, Tags, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, Plus, Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -39,14 +39,36 @@ function CategoriesPage() {
   const openNew = () => setPanel({ key: `new-${Date.now()}`, slug: null });
   const openEdit = (category: Category) => setPanel({ key: category.slug, slug: category.slug });
 
+  const saveOrder = (slugs: string[]) => {
+    void app
+      .reorderCategories(slugs)
+      .then(() => toast.success(t("categories.reorderSaved")))
+      .catch((error: unknown) =>
+        toast.error(error instanceof Error ? error.message : t("common.error")),
+      );
+  };
+
   const dropOn = (targetSlug: string, fromSlug: string | null) => {
-    if (!fromSlug || fromSlug === targetSlug) return;
+    if (q.trim() || !fromSlug || fromSlug === targetSlug) return;
     const slugs = sorted.map((category) => category.slug).filter((slug) => slug !== fromSlug);
     const target = slugs.indexOf(targetSlug);
     if (target < 0) return;
     slugs.splice(target, 0, fromSlug);
-    app.reorderCategories(slugs);
-    toast.success(t("categories.reorderSaved"));
+    saveOrder(slugs);
+  };
+
+  const moveBy = (slug: string, direction: -1 | 1) => {
+    if (q.trim()) return;
+    const slugs = sorted.map((category) => category.slug);
+    const index = slugs.indexOf(slug);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= slugs.length) return;
+    const moved = slugs[index];
+    const swap = slugs[next];
+    if (!moved || !swap) return;
+    slugs[index] = swap;
+    slugs[next] = moved;
+    saveOrder(slugs);
   };
 
   const resetDrag = () => {
@@ -109,7 +131,7 @@ function CategoriesPage() {
                   return (
                     <li
                       key={category.slug}
-                      draggable
+                      draggable={!q.trim()}
                       onClick={() => openEdit(category)}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = "move";
@@ -162,6 +184,32 @@ function CategoriesPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={Boolean(q.trim()) || sorted[0]?.slug === category.slug}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            moveBy(category.slug, -1);
+                          }}
+                          aria-label={t("categories.moveUp")}
+                          className="grid size-9 place-items-center rounded-lg border hover:bg-muted disabled:opacity-40"
+                        >
+                          <ChevronUp className="size-4" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            Boolean(q.trim()) || sorted[sorted.length - 1]?.slug === category.slug
+                          }
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            moveBy(category.slug, 1);
+                          }}
+                          aria-label={t("categories.moveDown")}
+                          className="grid size-9 place-items-center rounded-lg border hover:bg-muted disabled:opacity-40"
+                        >
+                          <ChevronDown className="size-4" aria-hidden />
+                        </button>
                         <button
                           type="button"
                           onClick={(event) => {

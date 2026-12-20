@@ -46,14 +46,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-import { NO_CATEGORY, DEFAULT_COLS, TABLE_COLS, TIER_FILTERS, EXPORT_COLS, DEFAULT_EXPORT_COLS, type ColKey, type TierFilter, type ExportCol } from "@/modules/admin/products/products-shared";
+  NO_CATEGORY,
+  DEFAULT_COLS,
+  TABLE_COLS,
+  TIER_FILTERS,
+  EXPORT_COLS,
+  DEFAULT_EXPORT_COLS,
+  COL_LABEL_KEYS,
+  formatTablePrice,
+  retailUsd,
+  tierUsd,
+  type ColKey,
+  type TierFilter,
+  type ExportCol,
+} from "@/modules/admin/products/products-shared";
 export function PdfDialog({
   open,
   onOpenChange,
@@ -75,15 +83,20 @@ export function PdfDialog({
   }, [open]);
 
   const labels: Record<ExportCol, string> = {
-    image: t("adminProducts.colImage"),
-    name: t("adminProducts.colName"),
-    barcode: t("adminProducts.colBarcode"),
-    category: t("adminProducts.colCategory"),
-    price: t("adminProducts.colPrice"),
-    availability: t("adminProducts.colAvailability"),
-    status: t("adminProducts.colStatus"),
-    featured: t("adminProducts.colFeatured"),
-    updated: t("adminProducts.colUpdated"),
+    image: t(COL_LABEL_KEYS.image),
+    name: t(COL_LABEL_KEYS.name),
+    barcode: t(COL_LABEL_KEYS.barcode),
+    category: t(COL_LABEL_KEYS.category),
+    price: t(COL_LABEL_KEYS.price),
+    priceSyp: t(COL_LABEL_KEYS.priceSyp),
+    halfUsd: t(COL_LABEL_KEYS.halfUsd),
+    halfSyp: t(COL_LABEL_KEYS.halfSyp),
+    wholesaleUsd: t(COL_LABEL_KEYS.wholesaleUsd),
+    wholesaleSyp: t(COL_LABEL_KEYS.wholesaleSyp),
+    availability: t(COL_LABEL_KEYS.availability),
+    status: t(COL_LABEL_KEYS.status),
+    featured: t(COL_LABEL_KEYS.featured),
+    updated: t(COL_LABEL_KEYS.updated),
   };
 
   const cell = (product: Product, key: ExportCol): PdfCell => {
@@ -105,7 +118,17 @@ export function PdfDialog({
       case "category":
         return { kind: "text", text: app.categoryName(product.category) || "—" };
       case "price":
-        return { kind: "strong", text: app.money(finalUsd(product)) };
+        return { kind: "strong", text: formatTablePrice(retailUsd(product), "USD") };
+      case "priceSyp":
+        return { kind: "strong", text: formatTablePrice(retailUsd(product), "SYP") };
+      case "halfUsd":
+        return { kind: "text", text: formatTablePrice(tierUsd(product, "half"), "USD") };
+      case "halfSyp":
+        return { kind: "text", text: formatTablePrice(tierUsd(product, "half"), "SYP") };
+      case "wholesaleUsd":
+        return { kind: "text", text: formatTablePrice(tierUsd(product, "wholesale"), "USD") };
+      case "wholesaleSyp":
+        return { kind: "text", text: formatTablePrice(tierUsd(product, "wholesale"), "SYP") };
       case "availability":
         return {
           kind: "pill",
@@ -226,4 +249,3 @@ export function PdfDialog({
     </Dialog>
   );
 }
-

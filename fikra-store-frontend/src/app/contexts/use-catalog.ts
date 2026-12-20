@@ -6,7 +6,11 @@ import { phoneDigits } from "@/shared/lib/phone";
 import { mergeCategories } from "./persistence";
 import type { CartDetail, CartLine, PersistedState, Role } from "./model";
 
-export function useCatalog({ state, setState, customerTier }: {
+export function useCatalog({
+  state,
+  setState,
+  customerTier,
+}: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   customerTier: PriceTier;
@@ -15,7 +19,8 @@ export function useCatalog({ state, setState, customerTier }: {
   const reloadCatalog = useCallback(async () => {
     const phone = state.customer?.phone;
     const [products, categories] = await Promise.all([
-      api.products(customerTier, phone),
+      // Admin rows must include half and wholesale prices, which the guest catalog hides.
+      state.role === "admin" ? api.adminProducts() : api.products(customerTier, phone),
       // The admin screens also need the categories that are hidden from this customer type.
       state.role === "admin"
         ? api.adminCategories().catch(() => api.categories(customerTier, phone))
@@ -86,9 +91,9 @@ export function useCatalog({ state, setState, customerTier }: {
   // A category the admin hides from a tier hides its products too.
   const storeCategories = useMemo(
     () =>
-      state.categories.filter(
-        (category) => category.active !== false && tierVisible(category, customerTier),
-      ),
+      state.categories
+        .filter((category) => category.active !== false && tierVisible(category, customerTier))
+        .sort((a, b) => a.order - b.order || a.name.ar.localeCompare(b.name.ar, "ar")),
     [state.categories, customerTier],
   );
 
@@ -126,8 +131,7 @@ export function useCatalog({ state, setState, customerTier }: {
         const colorId =
           typeof line.colorId === "string" && line.colorId.trim() ? line.colorId : null;
         if (colorId && !(product.colors ?? []).some((color) => color.id === colorId)) continue;
-        const qty =
-          Number.isFinite(line.qty) && line.qty >= 1 ? Math.floor(line.qty) : 1;
+        const qty = Number.isFinite(line.qty) && line.qty >= 1 ? Math.floor(line.qty) : 1;
         const key = `${productId}::${colorId ?? ""}`;
         const at = seen.get(key);
         const current = at === undefined ? undefined : next[at];
@@ -171,9 +175,7 @@ export function useCatalog({ state, setState, customerTier }: {
           if (!product || !visibleProductIds.has(product.id)) return null;
           const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
           const colorId = line.colorId ?? null;
-          const color = colorId
-            ? product.colors?.find((item) => item.id === colorId)
-            : undefined;
+          const color = colorId ? product.colors?.find((item) => item.id === colorId) : undefined;
           return { product, color, colorId, qty: line.qty, lineUsd: unit * line.qty };
         })
         .filter((x): x is CartDetail => x !== null),

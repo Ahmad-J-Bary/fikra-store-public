@@ -7,6 +7,11 @@ import { request } from "@fikra/lib";
 export const catalogApi = {
   products: async (tier?: string, phone?: string): Promise<Product[]> =>
     (await request<ApiProduct[]>(`/products${tierQuery(tier, phone)}`)).map(toProduct),
+  /** Admin catalog keeps drafts and the half/wholesale prices the table needs. */
+  adminProducts: async (): Promise<Product[]> => {
+    await ensureAdminSession();
+    return (await request<ApiProduct[]>("/products")).map(toProduct);
+  },
   categories: async (tier?: string, phone?: string): Promise<Category[]> =>
     (await request<ApiCategory[]>(`/products/categories${tierQuery(tier, phone)}`)).map(toCategory),
 
@@ -31,6 +36,15 @@ export const catalogApi = {
         }),
       }),
     ),
+  reorderCategories: async (slugs: string[]): Promise<Category[]> => {
+    await ensureAdminSession();
+    return (
+      await request<ApiCategory[]>("/admin/categories/reorder", {
+        method: "PUT",
+        body: JSON.stringify({ slugs }),
+      })
+    ).map(toCategory);
+  },
   deleteCategory: async (slug: string): Promise<void> => {
     await ensureAdminSession();
     await request<unknown>(`/admin/categories/${encodeURIComponent(slug)}`, {

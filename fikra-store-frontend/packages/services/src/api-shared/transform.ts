@@ -51,7 +51,7 @@ export function toProduct(p: ApiProduct): Product {
         ? { type: p.discount.type, value: p.discount.value }
         : null,
     availability: p.availability as Product["availability"],
-    status: p.status === "draft" || p.status === "unpublished" ? p.status : "active",
+    status: p.status === "draft" || p.status === "unpublished" ? "draft" : "active",
     featured: p.featured,
     isNew: p.isNew,
     hues: p.hues.length > 0 ? p.hues : [142, 86],
@@ -139,7 +139,9 @@ export function toOrder(o: ApiOrder): Order {
       : o.status) as OrderStatus,
     paymentStatus: o.paymentStatus as PaymentStatus,
     paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
-    ...(typeof o.paymentRate === "number" && o.paymentRate > 0 ? { paymentRate: o.paymentRate } : {}),
+    ...(typeof o.paymentRate === "number" && o.paymentRate > 0
+      ? { paymentRate: o.paymentRate }
+      : {}),
     internalNotes: "",
     createdAt: o.createdAt,
     couponCode: o.couponCode ?? undefined,

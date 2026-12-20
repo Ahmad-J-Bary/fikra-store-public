@@ -32,6 +32,7 @@ pub fn router() -> Router<AppState> {
 pub fn admin_router() -> Router<AppState> {
     Router::new()
         .route("/", get(categories::list_all_categories))
+        .route("/reorder", put(categories::reorder_categories))
         .route(
             "/:slug",
             put(categories::save_category).delete(categories::delete_category),

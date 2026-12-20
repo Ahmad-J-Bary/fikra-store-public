@@ -118,7 +118,7 @@ export interface AppContextValue extends PersistedState {
   saveCategory: (category: Category) => Promise<void>;
   deleteCategory: (slug: string) => Promise<void>;
   moveCategory: (slug: string, direction: -1 | 1) => void;
-  reorderCategories: (slugs: string[]) => void;
+  reorderCategories: (slugs: string[]) => Promise<void>;
   moveBanner: (id: string, direction: -1 | 1) => void;
   toggleBanner: (id: string) => void;
   saveBanner: (banner: Banner) => void;

@@ -251,14 +251,23 @@ export function useAdminActions({
         products: prev.products.map((p) => (p.category === slug ? { ...p, category: "" } : p)),
       }));
     },
-    reorderCategories: (slugs) =>
+    reorderCategories: async (slugs) => {
+      const previous = state.categories;
       setState((prev) => ({
         ...prev,
         categories: prev.categories.map((category) => {
           const index = slugs.indexOf(category.slug);
           return index === -1 ? category : { ...category, order: index };
         }),
-      })),
+      }));
+      try {
+        const saved = await api.reorderCategories(slugs);
+        setState((prev) => ({ ...prev, categories: saved }));
+      } catch (error) {
+        setState((prev) => ({ ...prev, categories: previous }));
+        throw error;
+      }
+    },
     moveCategory: (slug, direction) =>
       setState((prev) => {
         const sorted = [...prev.categories].sort((a, b) => a.order - b.order);
