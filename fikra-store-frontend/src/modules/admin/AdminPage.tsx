@@ -1,13 +1,22 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminShell } from "@/modules/admin/AdminShell";
-import { AdminToolbar } from "@/modules/admin/AdminToolbar";
+import { AdminSearch, AdminToolbar } from "@/modules/admin/AdminToolbar";
+import { cn } from "@/shared/lib/utils";
+
+export type AdminPageSearch = {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+};
 
 /**
  * The one page template for the admin list screens.
  *
  * Layout, from top to bottom:
  * 1. The title only, with the page buttons (add, import, export) on the same row.
+ *    On a phone the search sits here as an icon next to those buttons.
  * 2. One row with the search field and the filters. No buttons here.
+ *    On a phone the search field appears here after the icon is pressed.
  * 3. The page body (table, list or cards), which fills the rest of the screen.
  *
  * Every admin list page uses this component so the header, the toolbar and the
@@ -16,6 +25,7 @@ import { AdminToolbar } from "@/modules/admin/AdminToolbar";
 export function AdminPage({
   title,
   actions,
+  search,
   toolbar,
   children,
   wide = true,
@@ -25,22 +35,82 @@ export function AdminPage({
   title: string;
   /** Buttons that belong to the page: add, import, export. */
   actions?: ReactNode;
-  /** Search field and filters, placed in one row under the title. */
+  /** Search field. Desktop keeps it in the toolbar; a phone puts the icon by the title. */
+  search?: AdminPageSearch;
+  /** Filters, placed in one row under the title. */
   toolbar?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   fill?: boolean;
   navCollapsed?: boolean | undefined;
 }) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchExpanded = Boolean(search && (searchOpen || search.value.length > 0));
+
+  const closeSearch = () => {
+    search?.onChange("");
+    setSearchOpen(false);
+  };
+
+  const headerActions =
+    search || actions ? (
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+        {search && !searchExpanded ? (
+          <AdminSearch
+            variant="icon"
+            value={search.value}
+            onChange={search.onChange}
+            placeholder={search.placeholder}
+            onOpen={() => setSearchOpen(true)}
+            className="lg:hidden"
+          />
+        ) : null}
+        {actions}
+      </div>
+    ) : undefined;
+
+  const toolbarRow =
+    search || toolbar ? (
+      <>
+        {search ? (
+          <>
+            <div className="hidden w-full min-w-0 lg:block lg:w-auto lg:flex-1">
+              <AdminSearch
+                value={search.value}
+                onChange={search.onChange}
+                placeholder={search.placeholder}
+              />
+            </div>
+            {searchExpanded ? (
+              <div className="w-full min-w-0 lg:hidden">
+                <AdminSearch
+                  value={search.value}
+                  onChange={search.onChange}
+                  placeholder={search.placeholder}
+                  autoFocus={searchOpen}
+                  onClose={closeSearch}
+                />
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        {toolbar}
+      </>
+    ) : null;
+
   return (
     <AdminShell
       title={title}
-      action={actions}
+      action={headerActions}
       wide={wide}
       fill={fill}
       navCollapsed={navCollapsed ?? false}
     >
-      {toolbar ? <AdminToolbar className="mb-3">{toolbar}</AdminToolbar> : null}
+      {toolbarRow ? (
+        <AdminToolbar className={cn("mb-3", !toolbar && !searchExpanded && "max-lg:hidden")}>
+          {toolbarRow}
+        </AdminToolbar>
+      ) : null}
       {children}
     </AdminShell>
   );

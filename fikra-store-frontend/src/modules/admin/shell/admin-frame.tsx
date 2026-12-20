@@ -81,10 +81,10 @@ export function AdminFrame(props: Record<string, any>) {
                 fill && "flex min-h-0 flex-1 flex-col",
               )}
             >
-              <div className="mb-3 flex shrink-0 flex-wrap items-start justify-between gap-2">
-                <div className="grid gap-1">
+              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <div className="grid min-w-0 gap-1">
                   {breadcrumb}
-                  <h1 className="text-2xl font-black tracking-tight">{title}</h1>
+                  <h1 className="truncate text-2xl font-black tracking-tight">{title}</h1>
                   {description && (
                     <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
                   )}

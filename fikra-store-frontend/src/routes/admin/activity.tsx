@@ -6,7 +6,6 @@ import { useApp } from "@/shared/lib/app-state";
 import { api } from "@/shared/lib/api";
 import { useLive } from "@/shared/lib/use-live";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { EmptyState } from "@/shared/kit";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { SelectItem } from "@/shared/ui/select";
@@ -51,9 +50,9 @@ function ActivityPage() {
   return (
     <AdminPage
       title={t("activity.title")}
+      search={{ value: q, onChange: setQ, placeholder: t("activity.search") }}
       toolbar={
         <>
-          <AdminSearch value={q} onChange={setQ} placeholder={t("activity.search")} />
           <FilterRow>
             <FilterSelect
               value={kind === "all" ? "" : kind}

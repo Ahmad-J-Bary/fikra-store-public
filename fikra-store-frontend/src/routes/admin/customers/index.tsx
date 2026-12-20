@@ -9,7 +9,6 @@ import { useApp } from "@/shared/lib/app-state";
 import { phoneDigits } from "@/shared/lib/phone";
 import { waLink } from "@/shared/lib/format";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
@@ -137,28 +136,28 @@ function CustomersPage() {
           </button>
         </div>
       }
-      toolbar={
-        tab === "customers" ? (
-          <>
-            <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
-            <FilterRow>
-              <FilterSelect
-                value={tier === "all" ? "" : tier}
-                onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
-                placeholder={t("customers.tier")}
-                label={tier === "all" ? t("customers.tier") : tierLabel(t, tier)}
-              >
-                <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
-                {PRICE_TIERS.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {tierLabel(t, value)}
-                  </SelectItem>
-                ))}
-              </FilterSelect>
-            </FilterRow>
-          </>
-        ) : undefined
-      }
+      {...(tab === "customers"
+        ? {
+            search: { value: q, onChange: setQ, placeholder: t("customers.search") },
+            toolbar: (
+              <FilterRow>
+                <FilterSelect
+                  value={tier === "all" ? "" : tier}
+                  onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
+                  placeholder={t("customers.tier")}
+                  label={tier === "all" ? t("customers.tier") : tierLabel(t, tier)}
+                >
+                  <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
+                  {PRICE_TIERS.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {tierLabel(t, value)}
+                    </SelectItem>
+                  ))}
+                </FilterSelect>
+              </FilterRow>
+            ),
+          }
+        : {})}
     >
       <MerchantApplications
         {...{

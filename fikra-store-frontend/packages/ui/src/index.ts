@@ -17,6 +17,9 @@ export {
 export { Field, Chip } from "./components/molecules/field.tsx";
 export {
   FilterButton,
+  FilterMenuItem,
+  FilterPopover,
+  FilterPopoverContent,
   FilterRow,
   FilterSelect,
   filterControlClass,

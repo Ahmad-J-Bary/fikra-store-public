@@ -13,7 +13,6 @@ import {
 } from "@/shared/lib/mock";
 import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminDateRange } from "@/modules/admin/AdminDateRange";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { SelectItem } from "@/shared/ui/select";
@@ -131,9 +130,9 @@ function AdminOrders() {
     <AdminPage
       title={t("adminOrders.title")}
       actions={<AdminDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />}
+      search={{ value: q, onChange: setQ, placeholder: t("adminOrders.search") }}
       toolbar={
         <>
-          <AdminSearch value={q} onChange={setQ} placeholder={t("adminOrders.search")} />
           <FilterRow>
             <FilterSelect
               value={active === "all" ? "" : active}

@@ -4,12 +4,17 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
 import { finalUsd, hasDiscount, type Availability } from "@/shared/lib/mock";
-import { cn } from "@/shared/lib/utils";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
-import { FilterButton, FilterRow, FilterSelect } from "@/shared/ui/filter-select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import {
+  FilterButton,
+  FilterPopover,
+  FilterPopoverContent,
+  FilterRow,
+  FilterSelect,
+} from "@/shared/ui/filter-select";
+import { PopoverTrigger } from "@/shared/ui/popover";
 import { SelectItem } from "@/shared/ui/select";
 import { Input } from "@/shared/ui/input";
 
@@ -175,6 +180,7 @@ function ShopPage() {
 
   const priceText =
     min || max ? `${min || "0"} — ${max || "∞"} ${currencySymbol(app.currency)}` : "";
+  const priceLabel = priceText || t("shop.price");
 
   const title = search.offers
     ? t("shop.offersTitle")
@@ -266,67 +272,66 @@ function ShopPage() {
             ))}
           </FilterSelect>
 
-          <Popover
+          <FilterPopover
             open={priceOpen}
             onOpenChange={(open) => {
               if (open) {
                 setDraftMin(min);
                 setDraftMax(max);
+              } else {
+                setMin(draftMin);
+                setMax(draftMax);
               }
               setPriceOpen(open);
             }}
           >
             <PopoverTrigger asChild>
-              <FilterButton
-                label={t("shop.price")}
-                aria-label={t("shop.price")}
-                className={cn((min || max) && "border-ring")}
-              >
-                <span className="flex min-w-0 items-center gap-2 overflow-hidden">
-                  <span className="shrink-0">{t("shop.price")}</span>
-                  {priceText && (
-                    <span dir="ltr" className="truncate text-xs font-normal text-muted-foreground">
-                      {priceText}
-                    </span>
-                  )}
-                </span>
+              <FilterButton label={priceLabel} aria-label={t("shop.price")}>
+                {priceText ? <span dir="ltr">{priceText}</span> : priceLabel}
               </FilterButton>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-72 rounded-2xl p-3">
-              <p className="mb-2 text-sm font-black">{t("shop.price")}</p>
-              <div className="flex items-center gap-1.5">
-                <Input
-                  value={draftMin}
-                  onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
-                  inputMode="decimal"
-                  placeholder={t("shop.min")}
-                  aria-label={t("shop.min")}
-                  className="ltr-iso h-11 rounded-xl bg-surface text-center"
-                />
-                <span className="text-muted-foreground" aria-hidden>
-                  —
-                </span>
-                <Input
-                  value={draftMax}
-                  onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
-                  inputMode="decimal"
-                  placeholder={t("shop.max")}
-                  aria-label={t("shop.max")}
-                  className="ltr-iso h-11 rounded-xl bg-surface text-center"
-                />
-                <span className="text-xs font-bold text-muted-foreground">
-                  {currencySymbol(app.currency)}
-                </span>
+            <FilterPopoverContent className="w-[max(16rem,var(--radix-popover-trigger-width))]">
+              <div className="grid gap-1 p-1">
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    value={draftMin}
+                    onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") applyPrice();
+                    }}
+                    inputMode="decimal"
+                    placeholder={t("shop.min")}
+                    aria-label={t("shop.min")}
+                    className="ltr-iso h-9 min-w-0 flex-1 rounded-md bg-surface text-center"
+                  />
+                  <span className="text-muted-foreground" aria-hidden>
+                    —
+                  </span>
+                  <Input
+                    value={draftMax}
+                    onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") applyPrice();
+                    }}
+                    inputMode="decimal"
+                    placeholder={t("shop.max")}
+                    aria-label={t("shop.max")}
+                    className="ltr-iso h-9 min-w-0 flex-1 rounded-md bg-surface text-center"
+                  />
+                  <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                    {currencySymbol(app.currency)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={applyPrice}
+                  className="relative flex min-h-9 w-full cursor-default items-center justify-start rounded-sm py-1.5 pl-2 pr-8 text-start text-sm font-bold outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                >
+                  {t("shop.apply")}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={applyPrice}
-                className="mt-2.5 min-h-11 w-full rounded-xl bg-primary text-sm font-extrabold text-primary-foreground"
-              >
-                {t("shop.apply")}
-              </button>
-            </PopoverContent>
-          </Popover>
+            </FilterPopoverContent>
+          </FilterPopover>
         </FilterRow>
 
         {hasFilters && (

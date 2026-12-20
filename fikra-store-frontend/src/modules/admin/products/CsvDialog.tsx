@@ -46,14 +46,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-import { NO_CATEGORY, DEFAULT_COLS, TABLE_COLS, TIER_FILTERS, EXPORT_COLS, DEFAULT_EXPORT_COLS, type ColKey, type TierFilter, type ExportCol } from "@/modules/admin/products/products-shared";
+  NO_CATEGORY,
+  DEFAULT_COLS,
+  TABLE_COLS,
+  TIER_FILTERS,
+  EXPORT_COLS,
+  DEFAULT_EXPORT_COLS,
+  type ColKey,
+  type TierFilter,
+  type ExportCol,
+} from "@/modules/admin/products/products-shared";
 export function CsvDialog({
   open,
   onOpenChange,
@@ -95,7 +99,7 @@ export function CsvDialog({
             >
               <FileUp className="size-7 text-muted-foreground" aria-hidden />
               <span className="text-sm font-bold">{t("adminProducts.csvDrop")}</span>
-              <span className="text-xs text-muted-foreground">.csv</span>
+              <span className="text-xs text-muted-foreground">.xlsx</span>
             </button>
             <Button variant="outline" onClick={() => setStep(2)} className="h-11 rounded-xl">
               {t("adminProducts.csvDownload")}
@@ -109,8 +113,8 @@ export function CsvDialog({
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
-                    "CSV: name",
-                    "CSV: price",
+                    "Excel: name",
+                    "Excel: price",
                     t("editor.category"),
                     t("adminProducts.colAvailability"),
                   ].map((label) => (
@@ -232,4 +236,3 @@ export function CsvDialog({
     </Dialog>
   );
 }
-

@@ -1,1 +1,9 @@
-export { FilterButton, FilterRow, FilterSelect, filterControlClass } from "@fikra/ui";
+export {
+  FilterButton,
+  FilterMenuItem,
+  FilterPopover,
+  FilterPopoverContent,
+  FilterRow,
+  FilterSelect,
+  filterControlClass,
+} from "@fikra/ui";

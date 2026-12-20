@@ -18,11 +18,11 @@ import { toast } from "sonner";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { mediaUrl } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
+import { downloadXlsx } from "@/shared/lib/excel-export";
 import { exportTablePdf, type PdfCell } from "@/shared/lib/pdf-export";
 import { finalUsd, type Availability, type Product, type ProductStatus } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { ProductPanel } from "@/modules/admin/ProductPanel";
@@ -58,6 +58,10 @@ import {
   TIER_FILTERS,
   EXPORT_COLS,
   DEFAULT_EXPORT_COLS,
+  COL_LABEL_KEYS,
+  formatTablePrice,
+  retailUsd,
+  tierUsd,
   type ColKey,
   type TierFilter,
   type ExportCol,
@@ -188,6 +192,60 @@ function AdminProducts() {
     [categoryFilter, tierFilter, availability, statusFilter, featuredFilter, tierSyp],
   );
   const shownCols = useMemo(() => columnsForFilters(cols, columnFilters), [cols, columnFilters]);
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  const exportExcel = () => {
+    const keys = TABLE_COLS.filter((key) => key !== "image");
+    downloadXlsx({
+      fileName: "fikra-products.xlsx",
+      sheetName: t("adminProducts.title"),
+      rtl: app.isRtl,
+      headers: keys.map((key) => t(COL_LABEL_KEYS[key])),
+      rows: list.map((product) =>
+        keys.map((key) => {
+          switch (key) {
+            case "name":
+              return product.name.ar;
+            case "barcode":
+              return product.barcode ?? "";
+            case "category":
+              return app.categoryName(product.category) || "";
+            case "price":
+              return formatTablePrice(retailUsd(product), "USD");
+            case "priceSyp":
+              return formatTablePrice(retailUsd(product), "SYP");
+            case "halfUsd":
+              return formatTablePrice(tierUsd(product, "half"), "USD");
+            case "halfSyp":
+              return formatTablePrice(tierUsd(product, "half"), "SYP");
+            case "wholesaleUsd":
+              return formatTablePrice(tierUsd(product, "wholesale"), "USD");
+            case "wholesaleSyp":
+              return formatTablePrice(tierUsd(product, "wholesale"), "SYP");
+            case "availability":
+              return t(`status.${product.availability}`);
+            case "status":
+              return t(`status.${product.status === "unpublished" ? "draft" : product.status}`);
+            case "featured":
+              return product.featured ? t("common.yes") : "";
+            case "updated":
+              return app.date(product.updatedAt);
+            default:
+              return "";
+          }
+        }),
+      ),
+    });
+    toast.success(t("adminProducts.excelDone"));
+  };
   const lockedCols = useMemo(() => {
     const locked = {} as Record<ColKey, boolean>;
     for (const key of TABLE_COLS) locked[key] = columnLockedByFilters(key, columnFilters);
@@ -217,6 +275,7 @@ function AdminProducts() {
       actions={
         <ProductsActions
           {...{
+            onExportExcel: exportExcel,
             panelOpen,
             setCsvOpen,
             setPdfOpen,
@@ -227,6 +286,7 @@ function AdminProducts() {
           }}
         />
       }
+      search={{ value: q, onChange: setQ, placeholder: t("adminProducts.search") }}
       toolbar={
         <ProductsToolbar
           {...{
@@ -238,14 +298,12 @@ function AdminProducts() {
             lockedCols,
             colsOpen,
             dense,
-            q,
             setAvailability,
             setCategoryFilter,
             setFeaturedFilter,
             setCols: setPickerCols,
             setColsOpen,
             setDense,
-            setQ,
             setStatusFilter,
             setTierFilter,
             setView,
@@ -284,7 +342,7 @@ function AdminProducts() {
           setSelected,
           snapshot,
           t,
-          view,
+          view: compact ? "table" : view,
         }}
       />
     </AdminPage>

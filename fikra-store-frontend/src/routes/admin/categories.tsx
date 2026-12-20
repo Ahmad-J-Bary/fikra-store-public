@@ -7,7 +7,6 @@ import { mediaUrl } from "@/shared/lib/api";
 import { cn } from "@/shared/lib/utils";
 import type { Category } from "@/shared/lib/mock";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { CategoryPanel } from "@/modules/admin/CategoryPanel";
 import { ConfirmDialog, EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
@@ -129,7 +128,7 @@ function CategoriesPage() {
           {t("categories.add")}
         </Button>
       }
-      toolbar={<AdminSearch value={q} onChange={setQ} placeholder={t("categories.search")} />}
+      search={{ value: q, onChange: setQ, placeholder: t("categories.search") }}
     >
       <div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:items-stretch">
         {panel && (

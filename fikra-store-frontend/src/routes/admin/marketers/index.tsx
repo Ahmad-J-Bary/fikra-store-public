@@ -287,7 +287,8 @@ function MarketersPage() {
   return (
     <AdminPage
       title={t("adminMarketers.title")}
-      toolbar={<MarketerToolbar {...{ STATUS_VALUES, q, setQ, setStatus, status, statusKey, t }} />}
+      search={{ value: q, onChange: setQ, placeholder: t("adminMarketers.search") }}
+      toolbar={<MarketerToolbar {...{ STATUS_VALUES, setStatus, status, statusKey, t }} />}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         <MarketerDefaultsCard {...{ draftCommission, draftDiscount, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, t }} />

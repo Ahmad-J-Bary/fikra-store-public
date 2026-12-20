@@ -1,7 +1,7 @@
 // @ts-nocheck
 import {
-  Check,
   FileDown,
+  FileSpreadsheet,
   FileUp,
   LayoutGrid,
   List,
@@ -14,11 +14,22 @@ import {
 } from "lucide-react";
 import { finalUsd, type Availability, type Product, type ProductStatus } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { FilterButton, FilterRow, FilterSelect } from "@/shared/ui/filter-select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import {
+  FilterButton,
+  FilterMenuItem,
+  FilterPopover,
+  FilterPopoverContent,
+  FilterRow,
+  FilterSelect,
+} from "@/shared/ui/filter-select";
+import { PopoverTrigger } from "@/shared/ui/popover";
 import { SelectItem } from "@/shared/ui/select";
 import {
   matchesTier,
@@ -35,27 +46,70 @@ import {
 } from "@/modules/admin/products/products-shared";
 
 export function ProductsActions(props: Record<string, any>) {
-  const { panelOpen, setCsvOpen, setPdfOpen, setPanelOpen, setPanelProduct, setPanelDuplicate, t } =
-    props;
+  const {
+    onExportExcel,
+    panelOpen,
+    setCsvOpen,
+    setPdfOpen,
+    setPanelOpen,
+    setPanelProduct,
+    setPanelDuplicate,
+    t,
+  } = props;
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          onClick={() => setCsvOpen(true)}
-          className="h-11 rounded-xl bg-surface shadow-none"
-        >
-          <FileUp className="size-4" aria-hidden />
-          {t("adminProducts.import")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setPdfOpen(true)}
-          className="h-11 rounded-xl bg-surface shadow-none"
-        >
-          <FileDown className="size-4" aria-hidden />
-          {t("adminProducts.exportPdf")}
-        </Button>
+        <div className="hidden items-center gap-2 lg:flex">
+          <Button
+            variant="outline"
+            onClick={() => setCsvOpen(true)}
+            className="h-11 rounded-xl bg-surface shadow-none"
+          >
+            <FileUp className="size-4" aria-hidden />
+            {t("adminProducts.import")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onExportExcel}
+            className="h-11 rounded-xl bg-surface shadow-none"
+          >
+            <FileSpreadsheet className="size-4" aria-hidden />
+            {t("adminProducts.exportExcel")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setPdfOpen(true)}
+            className="h-11 rounded-xl bg-surface shadow-none"
+          >
+            <FileDown className="size-4" aria-hidden />
+            {t("adminProducts.exportPdf")}
+          </Button>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              aria-label={t("adminProducts.moreActions")}
+              className="size-11 rounded-xl bg-surface p-0 shadow-none lg:hidden"
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuItem onSelect={onExportExcel}>
+              <FileSpreadsheet className="size-4" aria-hidden />
+              {t("adminProducts.exportExcel")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setCsvOpen(true)}>
+              <FileUp className="size-4" aria-hidden />
+              {t("adminProducts.import")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setPdfOpen(true)}>
+              <FileDown className="size-4" aria-hidden />
+              {t("adminProducts.exportPdf")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button
           onClick={() => {
             setPanelProduct(null);
@@ -82,7 +136,6 @@ export function ProductsToolbar(props: Record<string, any>) {
     cols,
     colsOpen,
     dense,
-    q,
     setAvailability,
     setCategoryFilter,
     setFeaturedFilter,
@@ -90,7 +143,6 @@ export function ProductsToolbar(props: Record<string, any>) {
     setColsOpen,
     lockedCols,
     setDense,
-    setQ,
     setStatusFilter,
     setTierFilter,
     setView,
@@ -126,10 +178,6 @@ export function ProductsToolbar(props: Record<string, any>) {
   return (
     <>
       <>
-        <div className="w-full min-w-0 lg:w-auto lg:flex-1">
-          <AdminSearch value={q} onChange={setQ} placeholder={t("adminProducts.search")} />
-        </div>
-
         {/* On a phone, two filters share a row. A long label shrinks and can take width from its pair. */}
         <FilterRow>
           <FilterSelect
@@ -192,42 +240,39 @@ export function ProductsToolbar(props: Record<string, any>) {
             <SelectItem value="featured">{t("adminProducts.featuredOnly")}</SelectItem>
             <SelectItem value="plain">{t("adminProducts.featuredOff")}</SelectItem>
           </FilterSelect>
-          <Popover open={colsOpen} onOpenChange={setColsOpen}>
+          <FilterPopover open={colsOpen} onOpenChange={setColsOpen}>
             <PopoverTrigger asChild>
               <FilterButton
                 label={t("adminProducts.columns")}
                 aria-label={t("adminProducts.columns")}
               />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-60">
-              <div className="grid gap-1">
+            <FilterPopoverContent>
+              <div role="menu" aria-label={t("adminProducts.columns")}>
                 {TABLE_COLS.map((key) => (
-                  <label key={key} className="flex min-h-9 items-center gap-2 text-xs font-bold">
-                    <Checkbox
-                      checked={cols[key] === true}
-                      disabled={lockedCols?.[key] === true}
-                      onCheckedChange={(checked) =>
-                        setCols((prev) => ({ ...prev, [key]: checked === true }))
-                      }
-                    />
+                  <FilterMenuItem
+                    key={key}
+                    checked={cols[key] === true}
+                    disabled={lockedCols?.[key] === true}
+                    onSelect={() => setCols((prev) => ({ ...prev, [key]: prev[key] !== true }))}
+                  >
                     {t(COL_LABEL_KEYS[key])}
-                  </label>
+                  </FilterMenuItem>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => setDense((value) => !value)}
-                  aria-pressed={dense}
-                  className="mt-1 min-h-9 rounded-lg border px-2 text-[11px] font-bold hover:bg-muted"
-                >
-                  {t("adminProducts.density")}: {dense ? "S" : "M"}
-                </button>
+                <div className="-mx-1 my-1 h-px bg-muted" role="separator" />
+                <FilterMenuItem checked={!dense} onSelect={() => setDense(false)}>
+                  {t("adminProducts.density")}: M
+                </FilterMenuItem>
+                <FilterMenuItem checked={dense} onSelect={() => setDense(true)}>
+                  {t("adminProducts.density")}: S
+                </FilterMenuItem>
               </div>
-            </PopoverContent>
-          </Popover>
+            </FilterPopoverContent>
+          </FilterPopover>
         </FilterRow>
 
         <div
-          className="inline-flex w-auto items-center justify-center rounded-xl border bg-surface p-0.5"
+          className="hidden w-auto items-center justify-center rounded-xl border bg-surface p-0.5 lg:inline-flex"
           role="group"
           aria-label={t("adminProducts.viewTable")}
         >

@@ -13,7 +13,6 @@ import {
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -26,12 +25,10 @@ export function MarketerToolbar(props: Record<string, any>) {
     STATUS_VALUES,
     draftCommission,
     draftDiscount,
-    q,
     saveDefaults,
     savingDefaults,
     setDraftCommission,
     setDraftDiscount,
-    setQ,
     setStatus,
     status,
     statusKey,
@@ -39,7 +36,6 @@ export function MarketerToolbar(props: Record<string, any>) {
   } = props;
   return (
     <>
-      <AdminSearch value={q} onChange={setQ} placeholder={t("adminMarketers.search")} />
       <FilterRow>
         <FilterSelect
           value={status === "all" ? "" : status}
