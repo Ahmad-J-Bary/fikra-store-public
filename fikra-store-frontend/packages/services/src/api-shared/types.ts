@@ -71,6 +71,7 @@ export interface ApiOrder {
   status: string;
   paymentStatus: string;
   paymentCurrency: string;
+  paymentRate?: number;
   totalUsd: number;
   couponCode?: string | null;
   couponDiscountUsd?: number;
@@ -109,6 +110,8 @@ export interface CreateOrderInput {
   discount_code?: string | undefined;
   /** Total the customer saw. The API rejects the order with 409 when it changed. */
   expected_total?: number | undefined;
+  /** USD or SYP chosen in the cart. */
+  payment_currency?: string | undefined;
 }
 
 export type MarketerStatus = "pending" | "active" | "rejected" | "suspended";

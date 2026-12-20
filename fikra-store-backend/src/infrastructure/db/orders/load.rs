@@ -30,6 +30,8 @@ struct OrderRow {
     created_at: DateTime<Utc>,
     invoice_pdf_token: Option<String>,
     invoice_pdf_ready: bool,
+    payment_currency: String,
+    payment_rate: f64,
 }
 
 #[derive(FromRow)]
@@ -46,7 +48,8 @@ pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderD
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
-                o.invoice_pdf_token, o.invoice_pdf_ready
+                o.invoice_pdf_token, o.invoice_pdf_ready,
+                o.payment_currency, o.payment_rate
          FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
          WHERE ($1::uuid IS NULL OR o.user_id = $1)
          ORDER BY o.created_at DESC",
@@ -88,7 +91,8 @@ pub async fn load_orders(pool: &DbPool, user: Option<Uuid>) -> Result<Vec<OrderD
             lines,
             status: row.status,
             payment_status: row.payment_status,
-            payment_currency: "USD".to_string(),
+            payment_currency: row.payment_currency,
+            payment_rate: row.payment_rate,
             payment_method: "cod".to_string(),
             total_usd: row.total_usd,
             coupon_code: row.coupon_code,
@@ -111,7 +115,8 @@ pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sql
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
-                o.invoice_pdf_token, o.invoice_pdf_ready
+                o.invoice_pdf_token, o.invoice_pdf_ready,
+                o.payment_currency, o.payment_rate
          FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
          WHERE o.order_no = $1",
     )
@@ -135,7 +140,8 @@ pub async fn load_order_by_id(pool: &DbPool, id: Uuid) -> Result<Option<OrderDto
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
-                o.invoice_pdf_token, o.invoice_pdf_ready
+                o.invoice_pdf_token, o.invoice_pdf_ready,
+                o.payment_currency, o.payment_rate
          FROM orders o LEFT JOIN users mu ON mu.id = o.marketer_id
          WHERE o.id = $1",
     )
@@ -180,7 +186,8 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         lines,
         status: row.status,
         payment_status: row.payment_status,
-        payment_currency: "USD".to_string(),
+        payment_currency: row.payment_currency,
+        payment_rate: row.payment_rate,
         payment_method: "cod".to_string(),
         total_usd: row.total_usd,
         coupon_code: row.coupon_code,

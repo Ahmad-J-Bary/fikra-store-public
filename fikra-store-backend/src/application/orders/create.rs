@@ -31,6 +31,10 @@ pub async fn create_order(
     if body.address.trim().is_empty() {
         return Err(AppError::validation_error("Delivery address is required"));
     }
+    let payment_currency = body.payment_currency.trim().to_ascii_uppercase();
+    if payment_currency != "USD" && payment_currency != "SYP" {
+        return Err(AppError::validation_error("Payment currency must be USD or SYP"));
+    }
     let Some(user) = user else {
         return Err(AppError::Unauthorized("Not signed in".into()));
     };
@@ -41,6 +45,15 @@ pub async fn create_order(
     }
 
     let pool = state.db()?;
+    let payment_rate = if payment_currency == "SYP" {
+        db::rate::read_rate(pool)
+            .await?
+            .usd_to_syp
+            .filter(|rate| rate.is_finite() && *rate > 0.0)
+            .ok_or_else(|| AppError::validation_error("The SYP sell rate is not set"))?
+    } else {
+        1.0
+    };
     let mut tx = pool.begin().await?;
 
     let customer_id = Some(user.id);
@@ -190,6 +203,8 @@ pub async fn create_order(
             commission_usd: to_f64(commission_usd),
             commission_status,
             invoice_pdf_token: &invoice_pdf_token,
+            payment_currency: &payment_currency,
+            payment_rate,
         },
     )
     .await?;

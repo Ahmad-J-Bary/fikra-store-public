@@ -328,7 +328,11 @@ function AccountPage() {
                           </span>
                         </span>
                         <span className="text-sm font-extrabold sm:ms-auto">
-                          <Money usd={orderGrandUsd(order)} />
+                          <Money
+                            usd={orderGrandUsd(order)}
+                            currency={order.paymentCurrency}
+                            rate={order.paymentRate}
+                          />
                         </span>
                       </Link>
                     </li>

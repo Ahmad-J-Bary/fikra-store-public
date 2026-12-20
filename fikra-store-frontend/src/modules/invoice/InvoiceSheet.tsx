@@ -3,8 +3,7 @@ import { toast } from "sonner";
 import { InvoiceSheet as InvoiceSheetView } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
 import { downloadOrderPdf } from "@/shared/lib/order-whatsapp";
-import { USD_TO_SYP } from "@/shared/lib/store-config";
-import { formatAmount, convert } from "@/shared/lib/format";
+import { formatAmount, formatOrderMoney } from "@/shared/lib/format";
 import { orderGrandUsd, orderTotalUsd, type Order } from "@/shared/lib/mock";
 import { BrandMark } from "@/modules/storefront/components/Chrome";
 
@@ -23,9 +22,8 @@ export function InvoiceSheet({
   const invoice = order.invoice;
   const currency = invoice?.currency ?? order.paymentCurrency;
   const total = orderGrandUsd(order);
-  const invoiceTotal = currency === "SYP" ? total * (invoice?.rate ?? USD_TO_SYP) : total;
   const money = (usd: number) =>
-    formatAmount(currency === "SYP" ? convert(usd, "SYP") : usd, currency);
+    formatOrderMoney(usd, currency, invoice?.rate ?? order.paymentRate);
 
   return (
     <InvoiceSheetView
@@ -44,7 +42,8 @@ export function InvoiceSheet({
           footerText: app.settings.invoiceFooter,
           dir: app.isRtl ? "rtl" : "ltr",
           t,
-          money: (usd: number) => app.money(usd, "USD"),
+          money: (usd: number) =>
+            formatOrderMoney(usd, currency, invoice?.rate ?? order.paymentRate),
           date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
         })
           .catch(() => toast.error(t("common.error")))
@@ -59,7 +58,8 @@ export function InvoiceSheet({
           footerText: app.settings.invoiceFooter,
           dir: app.isRtl ? "rtl" : "ltr",
           t,
-          money: (usd: number) => app.money(usd, "USD"),
+          money: (usd: number) =>
+            formatOrderMoney(usd, currency, invoice?.rate ?? order.paymentRate),
           date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
         })
           .catch(() => toast.error(t("common.error")))
@@ -114,7 +114,7 @@ export function InvoiceSheet({
           }
         : {})}
       grandTotalLabel={t("invoice.grandTotal")}
-      grandTotal={`${formatAmount(invoiceTotal, currency)} ${currency === "SYP" ? "SYP" : "USD"}`}
+      grandTotal={money(total)}
       footer={app.settings.invoiceFooter}
       footerNote={t("store.footerNote")}
     />

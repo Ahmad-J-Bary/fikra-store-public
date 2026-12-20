@@ -29,6 +29,7 @@ export function buildOrderWhatsAppMessage(
     `📞 رقم الهاتف: ${order.customerPhone || "غير متوفر"}`,
     `🏙️ المدينة: ${order.city || "غير متوفر"}`,
     `📍 العنوان: ${order.address || "غير متوفر"}`,
+    `💱 العملة: ${order.paymentCurrency === "SYP" ? "ليرة سورية" : "دولار أمريكي"}`,
     note,
     "",
     "🧾 تفاصيل المنتجات:",

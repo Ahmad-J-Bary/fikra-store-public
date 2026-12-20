@@ -29,6 +29,7 @@ pub struct OrderDto {
     pub status: String,
     pub payment_status: String,
     pub payment_currency: String,
+    pub payment_rate: f64,
     pub payment_method: String,
     pub total_usd: f64,
     pub coupon_code: Option<String>,
@@ -85,4 +86,6 @@ pub struct NewOrder<'a> {
     pub commission_usd: f64,
     pub commission_status: &'a str,
     pub invoice_pdf_token: &'a str,
+    pub payment_currency: &'a str,
+    pub payment_rate: f64,
 }

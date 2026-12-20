@@ -164,11 +164,8 @@ export function useBaseStore() {
       ...stored,
       customerMode,
       adminMode,
-      // Guests always see dollars. A signed-in customer keeps the last saved choice until the profile loads.
-      currency:
-        stored.role === "customer" && (stored.currency === "USD" || stored.currency === "SYP")
-          ? stored.currency
-          : "USD",
+      // Keep the last chosen display currency, including a guest checkout choice.
+      currency: stored.currency === "SYP" ? "SYP" : "USD",
       // The store speaks Arabic only.
       lang: "ar" as const,
       theme,
@@ -218,7 +215,9 @@ export function useBaseStore() {
       .catch(() => {
         if (cancelled) return;
         setState((prev) =>
-          prev.role === "guest" ? prev : { ...prev, role: "guest", customer: null, currency: "USD" },
+          prev.role === "guest"
+            ? prev
+            : { ...prev, role: "guest", customer: null, currency: "USD" },
         );
       });
     return () => {
@@ -413,7 +412,6 @@ export function useBaseStore() {
   useEffect(() => {
     if (!hydrated) return;
     if (state.role !== "customer" || !state.customer) {
-      setState((prev) => (prev.currency === "USD" ? prev : { ...prev, currency: "USD" }));
       return;
     }
     let cancelled = false;

@@ -139,6 +139,7 @@ export function toOrder(o: ApiOrder): Order {
       : o.status) as OrderStatus,
     paymentStatus: o.paymentStatus as PaymentStatus,
     paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
+    ...(typeof o.paymentRate === "number" && o.paymentRate > 0 ? { paymentRate: o.paymentRate } : {}),
     internalNotes: "",
     createdAt: o.createdAt,
     couponCode: o.couponCode ?? undefined,

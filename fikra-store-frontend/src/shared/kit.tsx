@@ -22,6 +22,7 @@ import {
 } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol, formatAmount, type Currency } from "@/shared/lib/format";
+import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
 import {
   discountPct,
@@ -110,16 +111,22 @@ export function Money({
   className,
   minus,
   currency,
+  rate,
 }: {
   usd: number;
   className?: string;
   minus?: boolean;
   currency?: Currency;
+  rate?: number | undefined;
 }) {
   const app = useApp();
   const shown = currency ?? app.currency;
+  const fx = shown === "SYP" ? (rate && rate > 0 ? rate : USD_TO_SYP) : 1;
   const price = (
-    <MoneyText amount={formatAmount(convert(usd, shown), shown)} symbol={currencySymbol(shown)} />
+    <MoneyText
+      amount={formatAmount(shown === "SYP" ? usd * fx : convert(usd, shown), shown)}
+      symbol={currencySymbol(shown)}
+    />
   );
   if (!minus) {
     return className ? <span className={className}>{price}</span> : price;

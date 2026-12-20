@@ -26,6 +26,13 @@ export function formatMoney(usd: number, currency: Currency, lang: Lang): string
   return `${amount} ${currency === "USD" ? "$" : SYP_LABEL[lang]}`;
 }
 
+/** Price label for a placed order, using the rate frozen at checkout when one exists. */
+export function formatOrderMoney(usd: number, currency: Currency, rate?: number): string {
+  const fx = currency === "SYP" ? (rate && rate > 0 ? rate : USD_TO_SYP) : 1;
+  const amount = formatAmount(currency === "SYP" ? usd * fx : usd, currency);
+  return `${amount} ${currency === "USD" ? "$" : SYP_LABEL.ar}`;
+}
+
 /** Amount with its short symbol, without a currency code: "45.00 $" or "45,000.00 ل.س". */
 export function formatMoneyLabel(value: number, currency: Currency): string {
   const amount = formatAmount(value, currency);

@@ -6,6 +6,7 @@ import { api } from "@/shared/lib/api";
 import { EmptyState } from "@/shared/kit";
 import { PurchaseInvoice } from "@/modules/invoice/PurchaseInvoice";
 import { downloadInvoicePdf } from "@/modules/invoice/invoice-pdf";
+import { formatOrderMoney } from "@/shared/lib/format";
 import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase-invoice-model";
 import { invoiceShareUrl } from "@/shared/lib/invoice-link";
 import type { Order } from "@/shared/lib/mock";
@@ -85,10 +86,11 @@ function CustomerInvoicePage() {
   const model = purchaseInvoiceModel(
     order,
     app.products,
-    (usd) => app.money(usd, "USD"),
+    (usd) => formatOrderMoney(usd, order.paymentCurrency, order.paymentRate),
     (iso) => app.date(iso),
     app.settings.storeName,
     invoiceLogoUrl(app.settings.logo),
+    order.paymentCurrency,
   );
   const pdfUrl = order.invoicePdfReady ? invoiceShareUrl(order) : "";
 

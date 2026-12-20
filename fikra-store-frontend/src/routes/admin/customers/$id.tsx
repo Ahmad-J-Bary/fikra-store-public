@@ -5,18 +5,12 @@ import { toast } from "sonner";
 import type { MerchantApplication } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { phoneDigits } from "@/shared/lib/phone";
-import { waLink } from "@/shared/lib/format";
+import { formatOrderMoney, waLink } from "@/shared/lib/format";
 import { orderGrandUsd, type PriceTier } from "@/shared/lib/mock";
 import { AdminShell } from "@/modules/admin/AdminShell";
 import { ConfirmDialog, EmptyState, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 export const Route = createFileRoute("/admin/customers/$id")({
   head: () => ({ meta: [{ title: "ملف العميل | إدارة المتجر" }] }),
@@ -218,7 +212,11 @@ function CustomerDetail() {
                       {app.date(order.createdAt)}
                     </span>
                     <span className="ltr-iso ms-auto font-bold">
-                      {app.money(orderGrandUsd(order))}
+                      {formatOrderMoney(
+                        orderGrandUsd(order),
+                        order.paymentCurrency,
+                        order.paymentRate,
+                      )}
                     </span>
                   </Link>
                 </li>

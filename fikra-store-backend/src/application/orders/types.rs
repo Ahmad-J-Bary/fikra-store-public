@@ -23,6 +23,13 @@ pub struct CreateOrderRequest {
     /// Optional total the client shows the customer. The server rejects a mismatch with 409.
     #[serde(default)]
     pub expected_total: Option<f64>,
+    /// USD or SYP. Missing values stay USD so older clients keep working.
+    #[serde(default = "default_payment_currency")]
+    pub payment_currency: String,
+}
+
+fn default_payment_currency() -> String {
+    "USD".to_string()
 }
 
 #[derive(Deserialize)]

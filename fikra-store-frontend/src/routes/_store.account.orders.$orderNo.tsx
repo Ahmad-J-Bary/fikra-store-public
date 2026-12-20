@@ -68,7 +68,12 @@ function CustomerOrderPage() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-bold">{line.name.ar}</p>
                   <p className="text-xs text-muted-foreground">
-                    <span className="ltr-iso">{line.qty}</span> × <Money usd={line.unitUsd} />
+                    <span className="ltr-iso">{line.qty}</span> ×{" "}
+                    <Money
+                      usd={line.unitUsd}
+                      currency={order.paymentCurrency}
+                      rate={order.paymentRate}
+                    />
                     {line.discountPct > 0 && (
                       <>
                         {" · "}
@@ -78,7 +83,11 @@ function CustomerOrderPage() {
                   </p>
                 </div>
                 <span className="text-sm font-extrabold">
-                  <Money usd={line.unitUsd * line.qty} />
+                  <Money
+                    usd={line.unitUsd * line.qty}
+                    currency={order.paymentCurrency}
+                    rate={order.paymentRate}
+                  />
                 </span>
               </li>
             );
@@ -89,18 +98,31 @@ function CustomerOrderPage() {
             <>
               <div className="flex items-center justify-between gap-2">
                 <span>{t("cart.subtotal")}</span>
-                <Money usd={orderTotalUsd(order)} />
+                <Money
+                  usd={orderTotalUsd(order)}
+                  currency={order.paymentCurrency}
+                  rate={order.paymentRate}
+                />
               </div>
               <div className="flex items-center justify-between gap-2 text-success">
                 <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
-                <Money usd={order.couponDiscountUsd ?? 0} minus />
+                <Money
+                  usd={order.couponDiscountUsd ?? 0}
+                  currency={order.paymentCurrency}
+                  rate={order.paymentRate}
+                  minus
+                />
               </div>
             </>
           )}
           <div className="flex items-center justify-between gap-2">
             <span>{t("common.total")}</span>
             <span className="text-lg font-black">
-              <Money usd={orderGrandUsd(order)} />
+              <Money
+                usd={orderGrandUsd(order)}
+                currency={order.paymentCurrency}
+                rate={order.paymentRate}
+              />
             </span>
           </div>
         </div>

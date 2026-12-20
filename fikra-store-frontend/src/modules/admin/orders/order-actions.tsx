@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { waLink } from "@/shared/lib/format";
+import { formatOrderMoney, waLink } from "@/shared/lib/format";
 import { sendOrderPdfToWhatsApp } from "@/shared/lib/order-whatsapp";
 import {
   nextStatus,
@@ -43,35 +43,58 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 import { OrderLines } from "./order-lines";
 import { OrderCustomer } from "./order-customer";
 
 export function OrderActions(props: Record<string, any>) {
-  const { app, cancelDialog, cancelReason, converted, issueCurrency, issueDialog, issueRate, navigate, next, order, paymentStatuses, sendingPdf, setCancelDialog, setCancelReason, setIssueCurrency, setIssueDialog, setIssueRate, setSendingPdf, setStatusDialog, setStatusNote, statusDialog, statusNote, t, total } = props;
+  const {
+    app,
+    cancelDialog,
+    cancelReason,
+    converted,
+    issueCurrency,
+    issueDialog,
+    issueRate,
+    navigate,
+    next,
+    order,
+    paymentStatuses,
+    sendingPdf,
+    setCancelDialog,
+    setCancelReason,
+    setIssueCurrency,
+    setIssueDialog,
+    setIssueRate,
+    setSendingPdf,
+    setStatusDialog,
+    setStatusNote,
+    statusDialog,
+    statusNote,
+    t,
+    total,
+  } = props;
   return (
     <>
-<div className="grid shrink-0 gap-3">
+      <div className="grid shrink-0 gap-3">
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
           <StatusBadge status={order.status} />
           <span className="text-xs text-muted-foreground">
             {t("adminOrders.created")}: {app.date(order.createdAt, true)}
           </span>
-          <span className="ltr-iso ms-auto text-2xl font-black">{app.money(total)}</span>
+          <span className="ltr-iso ms-auto text-2xl font-black">
+            {formatOrderMoney(total, order.paymentCurrency, order.paymentRate)}
+          </span>
         </div>
       </div>
 
       <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <OrderLines {...{ app, order, t, total }} />
 
-        <OrderCustomer {...{ app, order, paymentStatuses, sendingPdf, setIssueDialog, setSendingPdf, t }} />
+        <OrderCustomer
+          {...{ app, order, paymentStatuses, sendingPdf, setIssueDialog, setSendingPdf, t }}
+        />
       </div>
 
       <Dialog open={statusDialog} onOpenChange={setStatusDialog}>

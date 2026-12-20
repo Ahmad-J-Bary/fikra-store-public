@@ -1,4 +1,5 @@
 import { mediaUrl } from "@/shared/lib/api";
+import type { Currency } from "@/shared/lib/format";
 import { orderGrandUsd, orderTotalUsd, type Order, type Product } from "@/shared/lib/mock";
 
 /** White invoice paper uses the dark store mark, same as the light header. */
@@ -45,6 +46,7 @@ export function purchaseInvoiceModel(
   date: (iso: string) => string,
   storeName: string,
   logoUrl = INVOICE_LOGO_FALLBACK,
+  currency: Currency = "USD",
 ): PurchaseInvoiceModel {
   const address = [order.city.trim(), order.address.trim()].filter(Boolean).join(" — ");
   const discount =
@@ -72,7 +74,7 @@ export function purchaseInvoiceModel(
     subtotal: money(orderTotalUsd(order)),
     ...(discount ? { discount } : {}),
     grandTotal: money(orderGrandUsd(order)),
-    paymentMethod: "عند الاستلام",
+    paymentMethod: currency === "SYP" ? "عند الاستلام — ليرة سورية" : "عند الاستلام — دولار أمريكي",
     issuedAt: date(order.createdAt),
     logoUrl,
     storeName,

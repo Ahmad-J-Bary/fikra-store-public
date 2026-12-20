@@ -37,6 +37,7 @@ export function useOrderCallbacks({
       note: string;
       discountCode?: string | undefined;
       expectedTotal?: number | undefined;
+      currency?: Currency | undefined;
     }) => {
       const order = await api
         .createOrder({
@@ -48,6 +49,7 @@ export function useOrderCallbacks({
           note: input.note,
           discount_code: input.discountCode,
           expected_total: input.expectedTotal,
+          payment_currency: input.currency ?? state.currency,
         })
         .catch((error: unknown) => {
           // The product left the catalog or is hidden from this customer type.
@@ -86,7 +88,7 @@ export function useOrderCallbacks({
             at: now,
             actor: input.name,
             action: { ar: "أنشأ طلباً" },
-            target: { ar: order.no},
+            target: { ar: order.no },
             kind: "order",
           },
           ...prev.activity,
@@ -94,7 +96,7 @@ export function useOrderCallbacks({
       }));
       return order;
     },
-    [state.cart, reloadCatalog],
+    [state.cart, state.currency, reloadCatalog],
   );
 
   const updateOrderStatus = useCallback((no: string, status: OrderStatus, note?: string) => {
@@ -111,7 +113,7 @@ export function useOrderCallbacks({
           at: now,
           actor: "You",
           action: { ar: "غيّر حالة الطلب" },
-          target: { ar: no},
+          target: { ar: no },
           kind: "order",
         },
         ...prev.activity,
@@ -147,7 +149,7 @@ export function useOrderCallbacks({
             at: now,
             actor: "You",
             action: { ar: "أصدر فاتورة" },
-            target: { ar: target?.no ?? no},
+            target: { ar: target?.no ?? no },
             kind: "invoice",
           },
           ...prev.activity,

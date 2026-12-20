@@ -7,6 +7,7 @@ import { waLink } from "@/shared/lib/format";
 import { type Order } from "@/shared/lib/mock";
 import { downloadOrderPdf } from "@/shared/lib/order-whatsapp";
 import { buildOrderWhatsAppMessage } from "@/shared/lib/order-whatsapp-message";
+import { formatOrderMoney } from "@/shared/lib/format";
 import { invoiceShareUrl } from "@/shared/lib/invoice-link";
 import { persistPlacedOrder } from "@/app/contexts/persistence";
 import { STORE } from "@/shared/lib/store-config";
@@ -18,7 +19,11 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [current, setCurrent] = useState(order);
   const invoiceUrl = invoiceShareUrl(current);
-  const message = buildOrderWhatsAppMessage(current, (usd) => app.money(usd, "USD"), invoiceUrl);
+  const message = buildOrderWhatsAppMessage(
+    current,
+    (usd) => formatOrderMoney(usd, current.paymentCurrency, current.paymentRate),
+    invoiceUrl,
+  );
 
   useEffect(() => {
     setCurrent(order);
@@ -64,7 +69,8 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
           footerText: app.settings.invoiceFooter,
           dir: app.isRtl ? "rtl" : "ltr",
           t,
-          money: (usd: number) => app.money(usd, "USD"),
+          money: (usd: number) =>
+            formatOrderMoney(usd, current.paymentCurrency, current.paymentRate),
           date: (iso: string, withTime?: boolean) => app.date(iso, withTime),
         })
           .catch(() => toast.error(t("common.error")))

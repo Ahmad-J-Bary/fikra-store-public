@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
+import { formatOrderMoney } from "@/shared/lib/format";
 import { phoneDigits } from "@/shared/lib/phone";
 import { useLive } from "@/shared/lib/use-live";
 import {
@@ -16,19 +17,14 @@ import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminDateRange } from "@/modules/admin/AdminDateRange";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 export function OrderTable(props: Record<string, any>) {
-  const { active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to } = props;
+  const { active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to } =
+    props;
   return (
     <>
-{filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="mt-3">
           <EmptyState
             title={
@@ -94,7 +90,11 @@ export function OrderTable(props: Record<string, any>) {
                       {order.lines.reduce((sum, line) => sum + line.qty, 0)}
                     </td>
                     <td className="ltr-iso px-3 py-2.5 font-bold">
-                      {app.money(orderGrandUsd(order))}
+                      {formatOrderMoney(
+                        orderGrandUsd(order),
+                        order.paymentCurrency,
+                        order.paymentRate,
+                      )}
                     </td>
                     {showStatus && (
                       <td className="px-3 py-2.5">
@@ -128,7 +128,11 @@ export function OrderTable(props: Record<string, any>) {
                     <span className="ltr-iso text-sm font-black">{order.no}</span>
                     {showStatus && <StatusBadge status={order.status} />}
                     <span className="ltr-iso ms-auto text-sm font-extrabold">
-                      {app.money(orderGrandUsd(order))}
+                      {formatOrderMoney(
+                        orderGrandUsd(order),
+                        order.paymentCurrency,
+                        order.paymentRate,
+                      )}
                     </span>
                   </div>
                   <p className="text-xs">

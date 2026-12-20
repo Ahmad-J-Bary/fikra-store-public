@@ -95,6 +95,7 @@ export interface AppContextValue extends PersistedState {
     note: string;
     discountCode?: string | undefined;
     expectedTotal?: number | undefined;
+    currency?: Currency | undefined;
   }) => Promise<Order>;
   updateOrderStatus: (no: string, status: OrderStatus, note?: string) => void;
   setPayment: (no: string, status: PaymentStatus, currency?: Currency) => void;

@@ -44,13 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { OrderLines } from "@/modules/admin/orders/order-lines";
 import { OrderCustomer } from "@/modules/admin/orders/order-customer";
 import { OrderActions } from "@/modules/admin/orders/order-actions";
@@ -77,8 +71,16 @@ function AdminOrderDetail() {
   const [cancelDialog, setCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [issueDialog, setIssueDialog] = useState(false);
-  const [issueCurrency, setIssueCurrency] = useState<Currency>("SYP");
-  const [issueRate, setIssueRate] = useState(USD_TO_SYP > 0 ? String(USD_TO_SYP) : "");
+  const [issueCurrency, setIssueCurrency] = useState<Currency>(
+    order?.paymentCurrency === "SYP" ? "SYP" : "USD",
+  );
+  const [issueRate, setIssueRate] = useState(
+    order?.paymentRate && order.paymentRate > 0
+      ? String(order.paymentRate)
+      : USD_TO_SYP > 0
+        ? String(USD_TO_SYP)
+        : "",
+  );
   const [notes, setNotes] = useState(order?.internalNotes ?? "");
   const [sendingPdf, setSendingPdf] = useState(false);
 
@@ -89,7 +91,7 @@ function AdminOrderDetail() {
       .then((data) => {
         if (cancelled) return;
         setUsdToSyp(data.usdToSyp);
-        setIssueRate(String(data.usdToSyp));
+        setIssueRate((current) => current || String(data.usdToSyp));
       })
       .catch(() => {
         /* Keep the last stored rate already shown in the field. */
@@ -98,6 +100,14 @@ function AdminOrderDetail() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!order) return;
+    setIssueCurrency(order.paymentCurrency);
+    if (order.paymentRate && order.paymentRate > 0) {
+      setIssueRate(String(order.paymentRate));
+    }
+  }, [order]);
 
   if (!order) {
     return (
@@ -118,8 +128,7 @@ function AdminOrderDetail() {
 
   const next = nextStatus[order.status];
   const total = orderGrandUsd(order);
-  const converted =
-    issueCurrency === "SYP" ? total * (Number(issueRate) || USD_TO_SYP) : total;
+  const converted = issueCurrency === "SYP" ? total * (Number(issueRate) || USD_TO_SYP) : total;
   const paymentStatuses: PaymentStatus[] = ["unpaid", "paid", "refundedOutside"];
 
   return (
@@ -180,7 +189,34 @@ function AdminOrderDetail() {
         </div>
       }
     >
-      <OrderActions {...{ app, cancelDialog, cancelReason, converted, issueCurrency, issueDialog, issueRate, navigate, next, order, paymentStatuses, sendingPdf, setCancelDialog, setCancelReason, setIssueCurrency, setIssueDialog, setIssueRate, setSendingPdf, setStatusDialog, setStatusNote, statusDialog, statusNote, t, total }} />
+      <OrderActions
+        {...{
+          app,
+          cancelDialog,
+          cancelReason,
+          converted,
+          issueCurrency,
+          issueDialog,
+          issueRate,
+          navigate,
+          next,
+          order,
+          paymentStatuses,
+          sendingPdf,
+          setCancelDialog,
+          setCancelReason,
+          setIssueCurrency,
+          setIssueDialog,
+          setIssueRate,
+          setSendingPdf,
+          setStatusDialog,
+          setStatusNote,
+          statusDialog,
+          statusNote,
+          t,
+          total,
+        }}
+      />
     </AdminShell>
   );
 }

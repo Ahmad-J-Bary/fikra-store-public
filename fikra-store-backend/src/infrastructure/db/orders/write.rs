@@ -13,8 +13,8 @@ pub async fn insert_order(
     sqlx::query(
         "INSERT INTO orders (id, order_no, user_id, customer_name, customer_phone, city, address, note, total_usd,
                              coupon_code, coupon_discount_usd, marketer_id, commission_pct, commission_usd, commission_status,
-                             invoice_pdf_token)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
+                             invoice_pdf_token, payment_currency, payment_rate)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)",
     )
     .bind(id)
     .bind(order.order_no)
@@ -32,6 +32,8 @@ pub async fn insert_order(
     .bind(order.commission_usd)
     .bind(order.commission_status)
     .bind(order.invoice_pdf_token)
+    .bind(order.payment_currency)
+    .bind(order.payment_rate)
     .execute(&mut **tx)
     .await?;
     Ok(())

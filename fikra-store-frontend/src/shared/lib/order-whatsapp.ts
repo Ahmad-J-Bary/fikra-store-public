@@ -56,6 +56,7 @@ function invoiceModel(order: Order, ctx: OrderPdfContext) {
     (iso) => ctx.date(iso),
     ctx.storeName,
     invoiceLogoUrl(ctx.logoUrl),
+    order.paymentCurrency,
   );
 }
 

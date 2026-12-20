@@ -72,6 +72,8 @@ async fn server_computes_total_and_rejects_mismatch() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(order["totalUsd"], 40.0);
     assert_eq!(order["status"], "new");
+    assert_eq!(order["paymentCurrency"], "USD");
+    assert_eq!(order["paymentRate"], 1.0);
     assert!(order["no"].as_str().unwrap().starts_with("FK-"));
     let invoice_id = order["id"].as_str().unwrap();
     let (status, invoice, _) = send(
@@ -361,6 +363,41 @@ async fn admin_moves_order_through_the_state_machine() {
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+
+    cleanup_phone(&app, &phone).await;
+    let _ = sqlx::query("DELETE FROM products WHERE id = $1")
+        .bind(product)
+        .execute(&app.pool)
+        .await;
+}
+
+#[tokio::test]
+async fn order_keeps_the_checkout_currency() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+    let product = insert_product(&app, "available", 12.0).await;
+    sqlx::query(
+        "UPDATE store_exchange_rate SET usd_to_syp = COALESCE(usd_to_syp, 147) WHERE id = TRUE",
+    )
+    .execute(&app.pool)
+    .await
+    .unwrap();
+
+    let mut body = order_body(&product.to_string(), 1, Some(12.0));
+    body["phone"] = json!(phone);
+    body["payment_currency"] = json!("SYP");
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(order["paymentCurrency"], "SYP");
+    assert!(order["paymentRate"].as_f64().unwrap() > 0.0);
 
     cleanup_phone(&app, &phone).await;
     let _ = sqlx::query("DELETE FROM products WHERE id = $1")

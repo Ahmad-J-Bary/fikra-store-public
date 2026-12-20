@@ -103,6 +103,8 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentCurrency: Currency;
+  /** USD to SYP rate frozen when the order was placed. USD orders store 1. */
+  paymentRate?: number | undefined;
   paidAt?: string | undefined;
   invoice?: Invoice | undefined;
   internalNotes: string;

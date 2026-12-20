@@ -609,6 +609,12 @@
   white-space: nowrap;
   word-break: normal;
 }
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
+.purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
 .purchase-invoice-compact .purchase-invoice-table td.purchase-invoice-name {
   text-align: start;
   font-size: 15px;

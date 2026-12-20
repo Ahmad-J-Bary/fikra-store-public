@@ -8,6 +8,8 @@ export function draftOrderFromCart(
   contact: CartContact,
   coupon: { code: string; pct: number } | null,
   couponDiscountUsd: number,
+  currency: Order["paymentCurrency"] = "USD",
+  rate = 1,
 ): Order {
   return {
     no: String(Date.now()),
@@ -15,7 +17,7 @@ export function draftOrderFromCart(
     customerPhone: contact.phone.trim(),
     city: contact.city.trim(),
     address: contact.address.trim(),
-    note: contact.note.trim(),
+    note: "",
     lines: details.map(({ product, qty, lineUsd }) => ({
       productId: product.id,
       name: product.name,
@@ -25,7 +27,8 @@ export function draftOrderFromCart(
     })),
     status: "new",
     paymentStatus: "unpaid",
-    paymentCurrency: "USD",
+    paymentCurrency: currency,
+    paymentRate: currency === "SYP" ? rate : 1,
     internalNotes: "",
     createdAt: new Date().toISOString(),
     ...(coupon?.code ? { couponCode: coupon.code } : {}),
