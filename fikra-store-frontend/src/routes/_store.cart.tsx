@@ -6,6 +6,7 @@ import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { cartLineKey } from "@/app/contexts/model";
 import { EmptyState, Money, QtyStepper } from "@/shared/kit";
+import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { CartOrderPanel } from "@/modules/storefront/components/CartOrderPanel";
 import { Button } from "@/shared/ui/button";
@@ -19,6 +20,8 @@ function CartPage() {
   const app = useApp();
   const { t } = app;
   const [holdingOrder, setHoldingOrder] = useState(false);
+  const checkoutCurrency = app.checkoutCurrency ?? app.currency;
+  const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
 
   if (app.cartDetails.length === 0 && !holdingOrder) {
     return (
@@ -102,7 +105,7 @@ function CartPage() {
                     <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
                   )}
                   <p className="mt-0.5 text-sm font-extrabold sm:text-base">
-                    <Money usd={lineUsd} />
+                    <Money usd={lineUsd} currency={checkoutCurrency} rate={checkoutRate} />
                   </p>
                 </div>
 

@@ -18,6 +18,7 @@ export function useStorefrontActions({
   AppContextValue,
   | "setRole"
   | "setCurrency"
+  | "setCheckoutCurrency"
   | "setStoreStatus"
   | "setTwoStep"
   | "setTheme"
@@ -47,6 +48,7 @@ export function useStorefrontActions({
   return {
     setRole: (role) => setState((prev) => ({ ...prev, role })),
     setCurrency: (currency) => patch({ currency }),
+    setCheckoutCurrency: (currency) => patch({ checkoutCurrency: currency }),
     setStoreStatus: (storeStatus) => patch({ storeStatus }),
     setTwoStep: (twoStep) => patch({ twoStep }),
     setTheme: (themePatch) =>

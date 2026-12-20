@@ -49,7 +49,7 @@ export function useOrderCallbacks({
           note: input.note,
           discount_code: input.discountCode,
           expected_total: input.expectedTotal,
-          payment_currency: input.currency ?? state.currency,
+          payment_currency: input.currency ?? state.checkoutCurrency ?? state.currency,
         })
         .catch((error: unknown) => {
           // The product left the catalog or is hidden from this customer type.
@@ -96,7 +96,7 @@ export function useOrderCallbacks({
       }));
       return order;
     },
-    [state.cart, state.currency, reloadCatalog],
+    [state.cart, state.checkoutCurrency, state.currency, reloadCatalog],
   );
 
   const updateOrderStatus = useCallback((no: string, status: OrderStatus, note?: string) => {

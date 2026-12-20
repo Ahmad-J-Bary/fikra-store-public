@@ -58,17 +58,8 @@ pub async fn apply_merchant(
         return Err(AppError::validation_error("Store name is required"));
     }
     let business_type = input.business_type.trim();
-    if business_type.is_empty() {
-        return Err(AppError::validation_error("Business type is required"));
-    }
     let city = input.city.trim();
-    if city.is_empty() {
-        return Err(AppError::validation_error("City is required"));
-    }
     let expected_quantity = input.expected_quantity.trim();
-    if expected_quantity.is_empty() {
-        return Err(AppError::validation_error("Expected quantity is required"));
-    }
 
     if let Some(existing) = db::customers::find_application_by_phone(pool, &phone).await?
         && existing.status == "approved"

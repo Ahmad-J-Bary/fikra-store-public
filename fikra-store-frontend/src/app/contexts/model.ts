@@ -132,7 +132,13 @@ export interface CustomerSession {
 export interface PersistedState {
   role: Role;
   lang: Lang;
+  /** Storefront and profile display currency. Independent from checkout payment. */
   currency: Currency;
+  /**
+   * Payment currency chosen in "طلبك". Null means the cart still follows the
+   * display currency until the customer picks a payment currency.
+   */
+  checkoutCurrency: Currency | null;
   storeStatus: StoreStatus;
   theme: Theme;
   /** Customer storefront light/dark choice. Independent from the admin panel. */
@@ -173,6 +179,7 @@ export const initialState: PersistedState = {
   role: "guest",
   lang: "ar",
   currency: "USD",
+  checkoutCurrency: null,
   storeStatus: "active",
   theme: DEFAULT_THEME,
   customerMode: "light",

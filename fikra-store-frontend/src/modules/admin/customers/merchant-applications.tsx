@@ -13,19 +13,24 @@ import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 export function MerchantApplications(props: Record<string, any>) {
-  const { AppStatusBadge, TierBadge, app, approve, customers, digits, setRejectTarget, t, tab, tier } = props;
+  const {
+    AppStatusBadge,
+    TierBadge,
+    app,
+    approve,
+    customers,
+    digits,
+    setRejectTarget,
+    t,
+    tab,
+    tier,
+  } = props;
   return (
     <>
-{tab === "applications" ? (
+      {tab === "applications" ? (
         app.merchantApplications.length === 0 ? (
           <div className="mt-3">
             <EmptyState
@@ -61,18 +66,22 @@ export function MerchantApplications(props: Record<string, any>) {
                       <dt className="text-muted-foreground">{t("customers.storeName")}</dt>
                       <dd className="font-bold">{application.storeName}</dd>
                     </div>
+                    {application.businessType ? (
+                      <div>
+                        <dt className="text-muted-foreground">{t("customers.businessType")}</dt>
+                        <dd className="font-bold">{application.businessType}</dd>
+                      </div>
+                    ) : null}
                     <div>
-                      <dt className="text-muted-foreground">{t("customers.businessType")}</dt>
-                      <dd className="font-bold">{application.businessType}</dd>
+                      <dt className="text-muted-foreground">{t("merchant.address")}</dt>
+                      <dd className="font-bold">{application.city || "—"}</dd>
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">{t("customers.city")}</dt>
-                      <dd className="font-bold">{application.city}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{t("customers.expectedQuantity")}</dt>
-                      <dd className="font-bold">{application.expectedQuantity}</dd>
-                    </div>
+                    {application.expectedQuantity ? (
+                      <div>
+                        <dt className="text-muted-foreground">{t("customers.expectedQuantity")}</dt>
+                        <dd className="font-bold">{application.expectedQuantity}</dd>
+                      </div>
+                    ) : null}
                   </dl>
 
                   {application.note && (

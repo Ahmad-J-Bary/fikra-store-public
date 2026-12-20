@@ -164,8 +164,13 @@ export function useBaseStore() {
       ...stored,
       customerMode,
       adminMode,
-      // Keep the last chosen display currency, including a guest checkout choice.
+      // Keep the last chosen display currency for the storefront and profile.
       currency: stored.currency === "SYP" ? "SYP" : "USD",
+      // Payment currency stays separate. Old snapshots without this field follow display.
+      checkoutCurrency:
+        stored.checkoutCurrency === "SYP" || stored.checkoutCurrency === "USD"
+          ? stored.checkoutCurrency
+          : null,
       // The store speaks Arabic only.
       lang: "ar" as const,
       theme,
@@ -290,6 +295,12 @@ export function useBaseStore() {
           categories: stored.categories ?? prev.categories,
           banners: prev.banners,
           sections: prev.sections,
+          checkoutCurrency:
+            stored.checkoutCurrency === "SYP" || stored.checkoutCurrency === "USD"
+              ? stored.checkoutCurrency
+              : stored.checkoutCurrency === null
+                ? null
+                : prev.checkoutCurrency,
         }));
       } catch {
         /* ignore malformed storage */
@@ -408,17 +419,24 @@ export function useBaseStore() {
     };
   }, []);
 
+  const displayCurrencyRef = useRef(state.currency);
+  displayCurrencyRef.current = state.currency;
+  const customerKey = state.customer?.email ?? state.customer?.phone ?? "";
+
   // A signed-in customer sees the display currency saved on the account.
+  // Checkout payment currency is left alone, and a newer local choice wins over a stale fetch.
   useEffect(() => {
     if (!hydrated) return;
-    if (state.role !== "customer" || !state.customer) {
+    if (state.role !== "customer" || !customerKey) {
       return;
     }
     let cancelled = false;
+    const currencyAtFetch = displayCurrencyRef.current;
     api
       .customerProfile()
       .then((profile) => {
         if (cancelled) return;
+        if (displayCurrencyRef.current !== currencyAtFetch) return;
         const next = profile.displayCurrency === "SYP" ? "SYP" : "USD";
         setState((prev) => (prev.currency === next ? prev : { ...prev, currency: next }));
       })
@@ -428,7 +446,7 @@ export function useBaseStore() {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, state.role, state.customer]);
+  }, [hydrated, state.role, customerKey]);
 
   // The tab icon is the store logo, so both change together.
   useEffect(() => {

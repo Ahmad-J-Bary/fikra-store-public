@@ -1,10 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, ChevronLeft, Clock, Loader2, LogIn, Store, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, LogIn, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+  AuthField,
+  authFormClass,
+  authPageClass,
+  authSubmitClass,
+  authTitleClass,
+} from "@/modules/storefront/auth/auth-form";
+import { authInputClass } from "@/modules/storefront/auth/auth-fields";
 import { api, type MerchantApplicationState } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
-import { Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -35,9 +42,7 @@ function MerchantPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [storeName, setStoreName] = useState("");
-  const [businessType, setBusinessType] = useState("");
-  const [city, setCity] = useState("");
-  const [expectedQuantity, setExpectedQuantity] = useState("");
+  const [address, setAddress] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [note, setNote] = useState("");
 
@@ -56,9 +61,7 @@ function MerchantPage() {
         const application = res.application;
         if (application) {
           setStoreName(application.storeName);
-          setBusinessType(application.businessType);
-          setCity(application.city);
-          setExpectedQuantity(application.expectedQuantity);
+          setAddress(application.city);
           setWhatsapp(application.whatsapp || phone);
           setNote(application.note);
         } else {
@@ -78,7 +81,7 @@ function MerchantPage() {
 
   const submit = () => {
     if (!customer || busy) return;
-    if (!storeName.trim() || !businessType.trim() || !city.trim() || !expectedQuantity.trim()) {
+    if (!storeName.trim()) {
       setError(t("merchant.required"));
       return;
     }
@@ -89,9 +92,9 @@ function MerchantPage() {
         phone: customer.phone,
         fullName: customer.name,
         storeName,
-        businessType,
-        city,
-        expectedQuantity,
+        businessType: "",
+        city: address,
+        expectedQuantity: "",
         whatsapp,
         note,
       })
@@ -108,98 +111,84 @@ function MerchantPage() {
   const tier = data?.priceTier ?? app.customerTier;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("merchant.title")}</span>
-      </nav>
-
-      <div className="mt-2">
-        <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("merchant.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("merchant.subtitle")}</p>
-      </div>
-
+    <div className={authPageClass}>
       {loading ? (
         <div className="mt-10 flex justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
         </div>
       ) : !customer ? (
-        <div className="mt-5 rounded-3xl border bg-card p-6 text-center">
+        <div className={authFormClass}>
+          <h1 className={authTitleClass}>{t("merchant.title")}</h1>
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-surface-muted">
             <LogIn className="size-5 text-muted-foreground" aria-hidden />
           </span>
-          <p className="mt-3 text-sm text-muted-foreground">{t("merchant.loginRequired")}</p>
+          <p className="text-center text-sm text-muted-foreground">{t("merchant.loginRequired")}</p>
           <Link
             to="/login"
             search={{ redirect: "/merchant" }}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground"
           >
             {t("merchant.signIn")}
           </Link>
         </div>
       ) : application && !editing ? (
-        <div className="mt-5 grid gap-3">
+        <div className={authFormClass}>
+          <h1 className={authTitleClass}>{t("merchant.title")}</h1>
           {application.status === "pending" && (
-            <div className="rounded-3xl border bg-card p-5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <>
+              <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
                 <Clock className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-3 text-lg font-black">{t("merchant.pendingTitle")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("merchant.pendingBody")}</p>
-              <dl className="mt-4 grid gap-2 rounded-2xl bg-surface-muted p-3 text-xs sm:grid-cols-2">
+              <h2 className="text-center text-lg font-black">{t("merchant.pendingTitle")}</h2>
+              <p className="text-center text-sm text-muted-foreground">
+                {t("merchant.pendingBody")}
+              </p>
+              <dl className="grid gap-2 rounded-2xl bg-surface-muted p-3 text-xs">
+                <div>
+                  <dt className="text-muted-foreground">{t("auth.fullName")}</dt>
+                  <dd className="font-bold">{application.fullName || customer.name}</dd>
+                </div>
                 <div>
                   <dt className="text-muted-foreground">{t("merchant.storeName")}</dt>
                   <dd className="font-bold">{application.storeName}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{t("merchant.businessType")}</dt>
-                  <dd className="font-bold">{application.businessType}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{t("merchant.city")}</dt>
-                  <dd className="font-bold">{application.city}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{t("merchant.expectedQuantity")}</dt>
-                  <dd className="font-bold">{application.expectedQuantity}</dd>
+                  <dt className="text-muted-foreground">{t("merchant.address")}</dt>
+                  <dd className="font-bold">{application.city || "—"}</dd>
                 </div>
               </dl>
-            </div>
+            </>
           )}
 
           {application.status === "approved" && (
-            <div className="rounded-3xl border bg-card p-5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-success-soft text-success">
+            <>
+              <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-success-soft text-success">
                 <CheckCircle2 className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-3 text-lg font-black">{t("merchant.approvedTitle")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <h2 className="text-center text-lg font-black">{t("merchant.approvedTitle")}</h2>
+              <p className="text-center text-sm text-muted-foreground">
                 {t("merchant.approvedBody", { tier: tierLabel(t, tier) })}
               </p>
-            </div>
+            </>
           )}
 
           {application.status === "rejected" && (
-            <div className="rounded-3xl border bg-card p-5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger">
+            <>
+              <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger">
                 <XCircle className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-3 text-lg font-black">{t("merchant.rejectedTitle")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("merchant.rejectedBody")}</p>
+              <h2 className="text-center text-lg font-black">{t("merchant.rejectedTitle")}</h2>
+              <p className="text-center text-sm text-muted-foreground">
+                {t("merchant.rejectedBody")}
+              </p>
               {application.rejectionReason && (
-                <p className="mt-2 rounded-xl bg-danger-soft p-3 text-xs font-bold text-danger">
+                <p className="rounded-xl bg-danger-soft p-3 text-xs font-bold text-danger">
                   {t("merchant.rejectedReason", { reason: application.rejectionReason })}
                 </p>
               )}
               <Button
                 type="button"
-                className="mt-4 h-11 rounded-xl font-extrabold"
+                className={authSubmitClass}
                 onClick={() => {
                   setEditing(true);
                   setError(null);
@@ -207,102 +196,83 @@ function MerchantPage() {
               >
                 {t("merchant.reapply")}
               </Button>
-            </div>
+            </>
           )}
 
           <Link
             to="/"
-            className="inline-flex min-h-11 w-fit items-center rounded-2xl border bg-surface px-4 text-sm font-bold"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl border bg-surface px-4 text-sm font-bold"
           >
             {t("merchant.backHome")}
           </Link>
         </div>
       ) : (
         <form
-          className="mt-5 grid gap-4 rounded-3xl border bg-card p-4 sm:p-5"
+          className={authFormClass}
           onSubmit={(event) => {
             event.preventDefault();
             submit();
           }}
         >
-          <div className="flex items-start gap-2">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-muted">
-              <Store className="size-5 text-muted-foreground" aria-hidden />
-            </span>
-            <div>
-              <h2 className="font-black">{t("merchant.formTitle")}</h2>
-              <p className="text-xs text-muted-foreground">
-                {t("merchant.formHint")} — {customer.name} ·{" "}
-                <span className="ltr-iso">{customer.phone}</span>
-              </p>
-            </div>
-          </div>
+          <h1 className={authTitleClass}>{t("merchant.title")}</h1>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("merchant.storeName")} htmlFor="merchant-store" required>
-              <Input
-                id="merchant-store"
-                value={storeName}
-                onChange={(event) => setStoreName(event.target.value)}
-                className="h-11"
-                autoComplete="organization"
-              />
-            </Field>
-            <Field label={t("merchant.businessType")} htmlFor="merchant-type" required>
-              <Input
-                id="merchant-type"
-                value={businessType}
-                onChange={(event) => setBusinessType(event.target.value)}
-                className="h-11"
-                placeholder="بقالة، ملابس، تجارة إلكترونية…"
-              />
-            </Field>
-            <Field label={t("merchant.city")} htmlFor="merchant-city" required>
-              <Input
-                id="merchant-city"
-                value={city}
-                onChange={(event) => setCity(event.target.value)}
-                className="h-11"
-              />
-            </Field>
-            <Field label={t("merchant.expectedQuantity")} htmlFor="merchant-qty" required>
-              <Input
-                id="merchant-qty"
-                value={expectedQuantity}
-                onChange={(event) => setExpectedQuantity(event.target.value)}
-                className="h-11"
-                placeholder="مثال: 50 قطعة شهرياً"
-              />
-            </Field>
-            <Field label={t("merchant.whatsapp")} htmlFor="merchant-wa">
-              <Input
-                id="merchant-wa"
-                value={whatsapp}
-                onChange={(event) => setWhatsapp(event.target.value)}
-                inputMode="tel"
-                className="ltr-iso h-11"
-              />
-            </Field>
-          </div>
-
-          <Field label={t("merchant.note")} htmlFor="merchant-note">
+          <AuthField id="merchant-name" label={t("auth.fullName")}>
+            <Input
+              id="merchant-name"
+              value={customer.name}
+              readOnly
+              className={authInputClass(false)}
+              autoComplete="name"
+            />
+          </AuthField>
+          <AuthField id="merchant-store" label={t("merchant.storeName")} required>
+            <Input
+              id="merchant-store"
+              value={storeName}
+              onChange={(event) => setStoreName(event.target.value)}
+              className={authInputClass(false)}
+              autoComplete="organization"
+              placeholder={t("merchant.storePlaceholder")}
+            />
+          </AuthField>
+          <AuthField id="merchant-address" label={t("merchant.address")}>
+            <Input
+              id="merchant-address"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              className={authInputClass(false)}
+              autoComplete="street-address"
+              placeholder={t("merchant.addressPlaceholder")}
+            />
+          </AuthField>
+          <AuthField id="merchant-wa" label={t("merchant.whatsapp")}>
+            <Input
+              id="merchant-wa"
+              value={whatsapp}
+              onChange={(event) => setWhatsapp(event.target.value)}
+              inputMode="tel"
+              className={authInputClass(false, "ltr-iso")}
+            />
+          </AuthField>
+          <AuthField id="merchant-note" label={t("merchant.note")}>
             <Textarea
               id="merchant-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
               className="min-h-24 rounded-xl"
               rows={3}
+              placeholder={t("merchant.notePlaceholder")}
             />
-          </Field>
+          </AuthField>
 
           {error && (
-            <p role="alert" className="text-xs font-bold text-danger">
+            <p role="alert" className="text-center text-xs font-bold text-danger">
               {error}
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy} className="h-11 rounded-xl px-5 font-extrabold">
+          <div className="flex flex-col items-center gap-2">
+            <Button type="submit" disabled={busy} className={`${authSubmitClass} min-w-52 px-8`}>
               {busy ? t("merchant.submitting") : t("merchant.submit")}
             </Button>
             {editing && (

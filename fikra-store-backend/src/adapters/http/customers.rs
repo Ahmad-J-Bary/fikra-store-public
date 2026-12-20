@@ -47,8 +47,11 @@ pub struct MerchantApplicationRequest {
     #[serde(default)]
     pub full_name: String,
     pub store_name: String,
+    #[serde(default)]
     pub business_type: String,
+    #[serde(default)]
     pub city: String,
+    #[serde(default)]
     pub expected_quantity: String,
     #[serde(default)]
     pub whatsapp: String,

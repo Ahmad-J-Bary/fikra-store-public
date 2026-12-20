@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { useApp } from "@/shared/lib/app-state";
-import { api, ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
+import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { currencySymbol, formatOrderMoney, waLink, type Currency } from "@/shared/lib/format";
 import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
@@ -45,7 +45,7 @@ export function CartOrderPanel({
   const [personalOpen, setPersonalOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
-  const checkoutCurrency = app.currency;
+  const checkoutCurrency = app.checkoutCurrency ?? app.currency;
   const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
   const checkoutMoney = (usd: number) => formatOrderMoney(usd, checkoutCurrency, checkoutRate);
 
@@ -116,13 +116,8 @@ export function CartOrderPanel({
   };
 
   const chooseCurrency = (currency: Currency) => {
-    if (app.currency === currency) return;
-    app.setCurrency(currency);
-    if (app.role === "customer") {
-      void api.saveCustomerProfile({ displayCurrency: currency }).catch(() => {
-        toast.error(t("common.error"));
-      });
-    }
+    if (checkoutCurrency === currency) return;
+    app.setCheckoutCurrency(currency);
   };
 
   const invoiceModel = (order: typeof draft) =>
@@ -301,7 +296,7 @@ export function CartOrderPanel({
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">{t("cart.subtotal")}</span>
           <span className="font-bold">
-            <Money usd={app.cartTotalUsd} />
+            <Money usd={app.cartTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
@@ -310,16 +305,21 @@ export function CartOrderPanel({
             className={cn("font-bold", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
           >
             {app.coupon && app.couponDiscountUsd > 0 ? (
-              <Money usd={app.couponDiscountUsd} minus />
+              <Money
+                usd={app.couponDiscountUsd}
+                minus
+                currency={checkoutCurrency}
+                rate={checkoutRate}
+              />
             ) : (
-              <Money usd={0} />
+              <Money usd={0} currency={checkoutCurrency} rate={checkoutRate} />
             )}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 border-t pt-2.5">
           <span className="text-sm font-black">{t("common.total")}</span>
           <span className="text-lg font-black">
-            <Money usd={app.cartGrandTotalUsd} />
+            <Money usd={app.cartGrandTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
           </span>
         </div>
       </div>

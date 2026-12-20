@@ -116,18 +116,22 @@ function CustomerDetail() {
                   <dt className="text-muted-foreground">{t("customers.storeName")}</dt>
                   <dd className="font-bold">{application.storeName}</dd>
                 </div>
+                {application.businessType ? (
+                  <div>
+                    <dt className="text-muted-foreground">{t("customers.businessType")}</dt>
+                    <dd className="font-bold">{application.businessType}</dd>
+                  </div>
+                ) : null}
                 <div>
-                  <dt className="text-muted-foreground">{t("customers.businessType")}</dt>
-                  <dd className="font-bold">{application.businessType}</dd>
+                  <dt className="text-muted-foreground">{t("merchant.address")}</dt>
+                  <dd className="font-bold">{application.city || "—"}</dd>
                 </div>
-                <div>
-                  <dt className="text-muted-foreground">{t("customers.city")}</dt>
-                  <dd className="font-bold">{application.city}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{t("customers.expectedQuantity")}</dt>
-                  <dd className="font-bold">{application.expectedQuantity}</dd>
-                </div>
+                {application.expectedQuantity ? (
+                  <div>
+                    <dt className="text-muted-foreground">{t("customers.expectedQuantity")}</dt>
+                    <dd className="font-bold">{application.expectedQuantity}</dd>
+                  </div>
+                ) : null}
                 {application.note && (
                   <div>
                     <dt className="text-muted-foreground">{t("customers.appNote")}</dt>

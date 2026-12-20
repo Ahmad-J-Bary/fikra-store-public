@@ -61,6 +61,7 @@ export interface AppContextValue extends PersistedState {
   cartQty: (productId: string, colorId?: string | null) => number;
   setRole: (role: Role) => void;
   setCurrency: (currency: Currency) => void;
+  setCheckoutCurrency: (currency: Currency) => void;
   setStoreStatus: (status: StoreStatus) => void;
   setDevice: (device: DeviceWidth) => void;
   setTwoStep: (on: boolean) => void;
