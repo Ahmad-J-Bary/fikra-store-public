@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
@@ -8,8 +8,9 @@ import { cn } from "@/shared/lib/utils";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
+import { FilterButton, FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { SelectItem } from "@/shared/ui/select";
 import { Input } from "@/shared/ui/input";
 
 type Sort = "newest" | "oldest" | "priceAsc" | "priceDesc" | "nameAsc" | "nameDesc";
@@ -56,8 +57,6 @@ export const Route = createFileRoute("/_store/shop")({
 });
 
 const availabilityOptions: Availability[] = ["available", "limited", "soldout"];
-
-const filterControl = "h-11 min-w-0 rounded-xl border bg-surface text-sm font-bold shadow-none";
 
 function ShopPage() {
   const app = useApp();
@@ -212,129 +211,123 @@ function ShopPage() {
       <div
         role="group"
         aria-label={t("shop.filtersTitle")}
-        className="mt-4 grid grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap"
+        className="mt-4 grid gap-2 lg:flex lg:flex-wrap lg:items-center"
       >
-        <Select value={cat} onValueChange={(value) => setCat(value === "all" ? "" : value)}>
-          <SelectTrigger
-            className={cn(filterControl, "w-full lg:w-56")}
-            aria-label={t("filters.category")}
+        <FilterRow>
+          <FilterSelect
+            value={cat}
+            onValueChange={(value) => setCat(value === "all" ? "" : value)}
+            placeholder={t("filters.category")}
+            label={
+              cat
+                ? (app.storeCategories.find((category) => category.slug === cat)?.name.ar ??
+                  t("filters.category"))
+                : t("filters.category")
+            }
           >
-            <SelectValue placeholder={t("filters.category")} />
-          </SelectTrigger>
-          <SelectContent>
             <SelectItem value="all">{t("shop.allCategories")}</SelectItem>
             {app.storeCategories.map((category) => (
               <SelectItem key={category.slug} value={category.slug}>
                 {category.name.ar} ({categoryCounts.get(category.slug) ?? 0})
               </SelectItem>
             ))}
-          </SelectContent>
-        </Select>
+          </FilterSelect>
 
-        <Select
-          value={sort === "newest" ? "" : sort}
-          onValueChange={(value) => setSort(value as Sort)}
-        >
-          <SelectTrigger
-            className={cn(filterControl, "w-full lg:w-52")}
-            aria-label={t("shop.sort")}
+          <FilterSelect
+            value={sort === "newest" ? "" : sort}
+            onValueChange={(value) => setSort((value || "newest") as Sort)}
+            placeholder={t("shop.sort")}
+            label={
+              sort === "newest"
+                ? t("shop.sort")
+                : t(SORT_OPTIONS.find((option) => option.value === sort)?.key ?? "shop.sort")
+            }
           >
-            <SelectValue placeholder={t("shop.sort")} />
-          </SelectTrigger>
-          <SelectContent>
             {SORT_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {t(option.key)}
               </SelectItem>
             ))}
-          </SelectContent>
-        </Select>
+          </FilterSelect>
 
-        <Select
-          value={availability ?? ""}
-          onValueChange={(value) =>
-            setAvailability(value === "all" ? null : (value as Availability))
-          }
-        >
-          <SelectTrigger
-            className={cn(filterControl, "w-full lg:w-48")}
-            aria-label={t("shop.availability")}
+          <FilterSelect
+            value={availability ?? ""}
+            onValueChange={(value) =>
+              setAvailability(value === "all" || !value ? null : (value as Availability))
+            }
+            placeholder={t("shop.availability")}
+            label={availability ? t(`status.${availability}`) : t("shop.availability")}
           >
-            <SelectValue placeholder={t("shop.availability")} />
-          </SelectTrigger>
-          <SelectContent>
             <SelectItem value="all">{t("common.all")}</SelectItem>
             {availabilityOptions.map((option) => (
               <SelectItem key={option} value={option}>
                 {t(`status.${option}`)} ({availabilityCounts[option]})
               </SelectItem>
             ))}
-          </SelectContent>
-        </Select>
+          </FilterSelect>
 
-        <Popover
-          open={priceOpen}
-          onOpenChange={(open) => {
-            if (open) {
-              setDraftMin(min);
-              setDraftMax(max);
-            }
-            setPriceOpen(open);
-          }}
-        >
-          <PopoverTrigger
-            className={cn(
-              filterControl,
-              "inline-flex w-full items-center justify-between gap-2 px-3 hover:bg-muted lg:w-auto",
-              (min || max) && "border-ring",
-            )}
-            aria-label={t("shop.price")}
+          <Popover
+            open={priceOpen}
+            onOpenChange={(open) => {
+              if (open) {
+                setDraftMin(min);
+                setDraftMax(max);
+              }
+              setPriceOpen(open);
+            }}
           >
-            <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <span className="shrink-0">{t("shop.price")}</span>
-              {priceText && (
-                <span dir="ltr" className="truncate text-xs font-normal text-muted-foreground">
-                  {priceText}
+            <PopoverTrigger asChild>
+              <FilterButton
+                label={t("shop.price")}
+                aria-label={t("shop.price")}
+                className={cn((min || max) && "border-ring")}
+              >
+                <span className="flex min-w-0 items-center gap-2 overflow-hidden">
+                  <span className="shrink-0">{t("shop.price")}</span>
+                  {priceText && (
+                    <span dir="ltr" className="truncate text-xs font-normal text-muted-foreground">
+                      {priceText}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-            <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-72 rounded-2xl p-3">
-            <p className="mb-2 text-sm font-black">{t("shop.price")}</p>
-            <div className="flex items-center gap-1.5">
-              <Input
-                value={draftMin}
-                onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
-                inputMode="decimal"
-                placeholder={t("shop.min")}
-                aria-label={t("shop.min")}
-                className="ltr-iso h-11 rounded-xl bg-surface text-center"
-              />
-              <span className="text-muted-foreground" aria-hidden>
-                —
-              </span>
-              <Input
-                value={draftMax}
-                onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
-                inputMode="decimal"
-                placeholder={t("shop.max")}
-                aria-label={t("shop.max")}
-                className="ltr-iso h-11 rounded-xl bg-surface text-center"
-              />
-              <span className="text-xs font-bold text-muted-foreground">
-                {currencySymbol(app.currency)}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={applyPrice}
-              className="mt-2.5 min-h-11 w-full rounded-xl bg-primary text-sm font-extrabold text-primary-foreground"
-            >
-              {t("shop.apply")}
-            </button>
-          </PopoverContent>
-        </Popover>
+              </FilterButton>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72 rounded-2xl p-3">
+              <p className="mb-2 text-sm font-black">{t("shop.price")}</p>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  value={draftMin}
+                  onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
+                  inputMode="decimal"
+                  placeholder={t("shop.min")}
+                  aria-label={t("shop.min")}
+                  className="ltr-iso h-11 rounded-xl bg-surface text-center"
+                />
+                <span className="text-muted-foreground" aria-hidden>
+                  —
+                </span>
+                <Input
+                  value={draftMax}
+                  onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
+                  inputMode="decimal"
+                  placeholder={t("shop.max")}
+                  aria-label={t("shop.max")}
+                  className="ltr-iso h-11 rounded-xl bg-surface text-center"
+                />
+                <span className="text-xs font-bold text-muted-foreground">
+                  {currencySymbol(app.currency)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={applyPrice}
+                className="mt-2.5 min-h-11 w-full rounded-xl bg-primary text-sm font-extrabold text-primary-foreground"
+              >
+                {t("shop.apply")}
+              </button>
+            </PopoverContent>
+          </Popover>
+        </FilterRow>
 
         {hasFilters && (
           <button

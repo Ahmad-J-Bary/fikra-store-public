@@ -74,21 +74,25 @@ pub async fn reorder_categories(
     slugs: Vec<String>,
 ) -> Result<Vec<CategoryRow>, AppError> {
     let current = db::catalog::list_categories(pool, None).await?;
-    if slugs.len() != current.len() {
-        return Err(AppError::validation_error(
-            "Category order must include every category",
-        ));
-    }
+    // A browser may still hold a category the database no longer has.
+    // Keep the requested order for real categories, then append any the client left out.
+    let mut ordered = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for slug in &slugs {
-        if slug.trim().is_empty() || !seen.insert(slug.as_str()) {
-            return Err(AppError::validation_error("Category order is not valid"));
+        let slug = slug.trim();
+        if slug.is_empty() || !seen.insert(slug.to_string()) {
+            continue;
         }
-        if !current.iter().any(|row| row.slug == *slug) {
-            return Err(AppError::validation_error("Category order is not valid"));
+        if current.iter().any(|row| row.slug == slug) {
+            ordered.push(slug.to_string());
         }
     }
-    Ok(db::catalog::reorder_categories(pool, &slugs).await?)
+    for row in &current {
+        if seen.insert(row.slug.clone()) {
+            ordered.push(row.slug.clone());
+        }
+    }
+    Ok(db::catalog::reorder_categories(pool, &ordered).await?)
 }
 
 /// The customer type this request is filtered by. `None` means no filter (admin).

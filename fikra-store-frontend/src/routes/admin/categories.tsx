@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, GripVertical, Plus, Tags, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
@@ -25,6 +25,16 @@ function CategoriesPage() {
   const [dragSlug, setDragSlug] = useState<string | null>(null);
   const [overSlug, setOverSlug] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const dragSlugRef = useRef<string | null>(null);
+  const draggedRef = useRef(false);
+  const pointerDrag = useRef<{
+    slug: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+  const stopPointerDrag = useRef<(() => void) | null>(null);
 
   const sorted = [...app.categories].sort((a, b) => a.order - b.order);
   const visible = sorted.filter((category) => {
@@ -50,10 +60,12 @@ function CategoriesPage() {
 
   const dropOn = (targetSlug: string, fromSlug: string | null) => {
     if (q.trim() || !fromSlug || fromSlug === targetSlug) return;
-    const slugs = sorted.map((category) => category.slug).filter((slug) => slug !== fromSlug);
-    const target = slugs.indexOf(targetSlug);
-    if (target < 0) return;
-    slugs.splice(target, 0, fromSlug);
+    const slugs = sorted.map((category) => category.slug);
+    const from = slugs.indexOf(fromSlug);
+    const to = slugs.indexOf(targetSlug);
+    if (from < 0 || to < 0) return;
+    slugs.splice(from, 1);
+    slugs.splice(to, 0, fromSlug);
     saveOrder(slugs);
   };
 
@@ -72,9 +84,36 @@ function CategoriesPage() {
   };
 
   const resetDrag = () => {
+    dragSlugRef.current = null;
+    pointerDrag.current = null;
     setDragSlug(null);
     setOverSlug(null);
   };
+
+  const slugFromPoint = (x: number, y: number) => {
+    const node = document.elementFromPoint(x, y);
+    const item = node instanceof Element ? node.closest("li[data-slug]") : null;
+    return item?.getAttribute("data-slug") ?? null;
+  };
+
+  const finishPointerDrag = (clientX: number, clientY: number) => {
+    const drag = pointerDrag.current;
+    stopPointerDrag.current?.();
+    stopPointerDrag.current = null;
+    if (!drag) return;
+    const moved = Math.abs(clientX - drag.startX) >= 8 || Math.abs(clientY - drag.startY) >= 8;
+    if (drag.active || moved) {
+      draggedRef.current = true;
+      const target = slugFromPoint(clientX, clientY);
+      if (target) dropOn(target, drag.slug);
+    }
+    resetDrag();
+    window.setTimeout(() => {
+      draggedRef.current = false;
+    }, 0);
+  };
+
+  useEffect(() => () => stopPointerDrag.current?.(), []);
 
   return (
     <AdminPage
@@ -117,10 +156,7 @@ function CategoriesPage() {
             />
           ) : (
             <>
-              <ul
-                className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pe-1"
-                onDragLeave={() => setOverSlug(null)}
-              >
+              <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pe-1">
                 {visible.map((category) => {
                   const count = app.products.filter(
                     (product) => product.category === category.slug,
@@ -131,27 +167,71 @@ function CategoriesPage() {
                   return (
                     <li
                       key={category.slug}
-                      draggable={!q.trim()}
-                      onClick={() => openEdit(category)}
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("text/plain", category.slug);
-                        setDragSlug(category.slug);
+                      data-slug={category.slug}
+                      onClick={() => {
+                        if (draggedRef.current) {
+                          draggedRef.current = false;
+                          return;
+                        }
+                        openEdit(category);
                       }}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                        if (overSlug !== category.slug) setOverSlug(category.slug);
+                      onPointerDown={(event) => {
+                        if (q.trim() || event.button !== 0) return;
+                        if ((event.target as HTMLElement).closest("button")) return;
+                        if (
+                          event.pointerType === "touch" &&
+                          !(event.target as HTMLElement).closest("[data-grip]")
+                        ) {
+                          return;
+                        }
+                        stopPointerDrag.current?.();
+                        pointerDrag.current = {
+                          slug: category.slug,
+                          pointerId: event.pointerId,
+                          startX: event.clientX,
+                          startY: event.clientY,
+                          active: false,
+                        };
+                        const onMove = (moveEvent: PointerEvent) => {
+                          const drag = pointerDrag.current;
+                          if (!drag || drag.pointerId !== moveEvent.pointerId) return;
+                          const moved =
+                            Math.abs(moveEvent.clientX - drag.startX) >= 8 ||
+                            Math.abs(moveEvent.clientY - drag.startY) >= 8;
+                          if (!drag.active && !moved) return;
+                          if (!drag.active) {
+                            drag.active = true;
+                            draggedRef.current = true;
+                            dragSlugRef.current = drag.slug;
+                            setDragSlug(drag.slug);
+                          }
+                          const over = slugFromPoint(moveEvent.clientX, moveEvent.clientY);
+                          if (over) setOverSlug(over);
+                        };
+                        const onUp = (upEvent: PointerEvent) => {
+                          const drag = pointerDrag.current;
+                          if (!drag || drag.pointerId !== upEvent.pointerId) return;
+                          finishPointerDrag(upEvent.clientX, upEvent.clientY);
+                        };
+                        const onCancel = () => {
+                          stopPointerDrag.current?.();
+                          stopPointerDrag.current = null;
+                          resetDrag();
+                          window.setTimeout(() => {
+                            draggedRef.current = false;
+                          }, 0);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                        window.addEventListener("pointercancel", onCancel);
+                        stopPointerDrag.current = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                          window.removeEventListener("pointercancel", onCancel);
+                        };
                       }}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        const from = dragSlug ?? event.dataTransfer.getData("text/plain");
-                        dropOn(category.slug, from);
-                        resetDrag();
-                      }}
-                      onDragEnd={resetDrag}
                       className={cn(
-                        "flex cursor-grab flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 transition active:cursor-grabbing",
+                        "flex cursor-grab flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 transition select-none active:cursor-grabbing",
                         "hover:border-primary/40 hover:bg-accent/20",
                         isSelected && "border-primary ring-2 ring-primary/30",
                         isDragging && "opacity-50",
@@ -159,7 +239,8 @@ function CategoriesPage() {
                       )}
                     >
                       <span
-                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-muted text-muted-foreground"
+                        data-grip=""
+                        className="grid size-8 shrink-0 touch-none place-items-center rounded-lg bg-surface-muted text-muted-foreground"
                         aria-hidden
                       >
                         <GripVertical className="size-4" />

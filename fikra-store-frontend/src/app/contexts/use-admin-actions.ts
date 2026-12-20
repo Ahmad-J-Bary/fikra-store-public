@@ -32,6 +32,7 @@ import type { BannerWrite } from "@fikra/types";
 import { toast } from "sonner";
 
 const bannerSaveTimers = new Map<string, number>();
+let categoryReorderSeq = 0;
 
 function toBannerWrite(banner: Banner): BannerWrite {
   const write: BannerWrite = {
@@ -252,19 +253,37 @@ export function useAdminActions({
       }));
     },
     reorderCategories: async (slugs) => {
-      const previous = state.categories;
-      setState((prev) => ({
-        ...prev,
-        categories: prev.categories.map((category) => {
-          const index = slugs.indexOf(category.slug);
-          return index === -1 ? category : { ...category, order: index };
-        }),
-      }));
+      const seq = ++categoryReorderSeq;
+      let previous = state.categories;
+      setState((prev) => {
+        previous = prev.categories;
+        return {
+          ...prev,
+          categories: prev.categories.map((category) => {
+            const index = slugs.indexOf(category.slug);
+            return index === -1 ? category : { ...category, order: index };
+          }),
+        };
+      });
       try {
         const saved = await api.reorderCategories(slugs);
-        setState((prev) => ({ ...prev, categories: saved }));
+        if (seq !== categoryReorderSeq) return;
+        const savedSlugs = new Set(saved.map((category) => category.slug));
+        const localOnly = [
+          ...slugs
+            .map((slug) => previous.find((category) => category.slug === slug))
+            .filter((category): category is Category =>
+              Boolean(category && !savedSlugs.has(category.slug)),
+            ),
+          ...previous.filter(
+            (category) => !savedSlugs.has(category.slug) && !slugs.includes(category.slug),
+          ),
+        ].map((category, index) => ({ ...category, order: saved.length + index }));
+        setState((prev) => ({ ...prev, categories: [...saved, ...localOnly] }));
       } catch (error) {
-        setState((prev) => ({ ...prev, categories: previous }));
+        if (seq === categoryReorderSeq) {
+          setState((prev) => ({ ...prev, categories: previous }));
+        }
         throw error;
       }
     },

@@ -12,13 +12,8 @@ import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
+import { SelectItem } from "@/shared/ui/select";
 import { MerchantApplications } from "@/modules/admin/customers/merchant-applications";
 import { RejectApplicationDialog } from "@/modules/admin/customers/reject-application-dialog";
 
@@ -146,30 +141,39 @@ function CustomersPage() {
         tab === "customers" ? (
           <>
             <AdminSearch value={q} onChange={setQ} placeholder={t("customers.search")} />
-            <Select
-              value={tier === "all" ? "" : tier}
-              onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
-            >
-              <SelectTrigger
-                className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
-                aria-label={t("customers.tier")}
+            <FilterRow>
+              <FilterSelect
+                value={tier === "all" ? "" : tier}
+                onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
+                placeholder={t("customers.tier")}
+                label={tier === "all" ? t("customers.tier") : tierLabel(t, tier)}
               >
-                <SelectValue placeholder={t("customers.tier")} />
-              </SelectTrigger>
-              <SelectContent>
                 <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
                 {PRICE_TIERS.map((value) => (
                   <SelectItem key={value} value={value}>
                     {tierLabel(t, value)}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
+              </FilterSelect>
+            </FilterRow>
           </>
         ) : undefined
       }
     >
-      <MerchantApplications {...{ AppStatusBadge, TierBadge, app, approve, customers, digits, setRejectTarget, t, tab, tier }} />
+      <MerchantApplications
+        {...{
+          AppStatusBadge,
+          TierBadge,
+          app,
+          approve,
+          customers,
+          digits,
+          setRejectTarget,
+          t,
+          tab,
+          tier,
+        }}
+      />
 
       <RejectApplicationDialog {...{ app, rejectTarget, setRejectTarget, t }} />
     </AdminPage>

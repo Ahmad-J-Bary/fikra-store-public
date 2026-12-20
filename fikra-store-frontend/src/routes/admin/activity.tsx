@@ -8,13 +8,8 @@ import { useLive } from "@/shared/lib/use-live";
 import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { EmptyState } from "@/shared/kit";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
+import { SelectItem } from "@/shared/ui/select";
 
 export const Route = createFileRoute("/admin/activity")({
   head: () => ({ meta: [{ title: "سجل النشاط | إدارة المتجر" }] }),
@@ -59,24 +54,24 @@ function ActivityPage() {
       toolbar={
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("activity.search")} />
-          <Select
-            value={kind === "all" ? "" : kind}
-            onValueChange={(value) => setKind(value as Kind)}
-          >
-            <SelectTrigger
-              className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
-              aria-label={t("activity.filterLabel")}
+          <FilterRow>
+            <FilterSelect
+              value={kind === "all" ? "" : kind}
+              onValueChange={(value) => setKind((value || "all") as Kind)}
+              placeholder={t("activity.filterLabel")}
+              label={
+                kind === "all"
+                  ? t("activity.filterLabel")
+                  : t(kinds.find((item) => item.value === kind)?.key ?? "activity.filterLabel")
+              }
             >
-              <SelectValue placeholder={t("activity.filterLabel")} />
-            </SelectTrigger>
-            <SelectContent>
               {kinds.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {t(item.key)}
                 </SelectItem>
               ))}
-            </SelectContent>
-          </Select>
+            </FilterSelect>
+          </FilterRow>
         </>
       }
     >

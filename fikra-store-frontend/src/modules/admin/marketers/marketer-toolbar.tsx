@@ -16,52 +16,59 @@ import { cn } from "@/shared/lib/utils";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
+import { SelectItem } from "@/shared/ui/select";
 
 export function MarketerToolbar(props: Record<string, any>) {
-  const { STATUS_VALUES, draftCommission, draftDiscount, q, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, setQ, setStatus, status, statusKey, t } = props;
+  const {
+    STATUS_VALUES,
+    draftCommission,
+    draftDiscount,
+    q,
+    saveDefaults,
+    savingDefaults,
+    setDraftCommission,
+    setDraftDiscount,
+    setQ,
+    setStatus,
+    status,
+    statusKey,
+    t,
+  } = props;
   return (
     <>
       <AdminSearch value={q} onChange={setQ} placeholder={t("adminMarketers.search")} />
-      <Select
-        value={status === "all" ? "" : status}
-        onValueChange={(value) => setStatus((value || "all") as MarketerStatus | "all")}
-      >
-        <SelectTrigger
-          className="h-11 w-full min-w-0 rounded-xl border bg-surface sm:w-48"
-          aria-label={t("adminMarketers.colStatus")}
+      <FilterRow>
+        <FilterSelect
+          value={status === "all" ? "" : status}
+          onValueChange={(value) => setStatus((value || "all") as MarketerStatus | "all")}
+          placeholder={t("adminMarketers.colStatus")}
+          label={status === "all" ? t("adminMarketers.colStatus") : t(statusKey(status))}
         >
-          <SelectValue placeholder={t("adminMarketers.statusAll")} />
-        </SelectTrigger>
-        <SelectContent>
           <SelectItem value="all">{t("adminMarketers.statusAll")}</SelectItem>
           {STATUS_VALUES.map((value) => (
             <SelectItem key={value} value={value}>
               {t(statusKey(value))}
             </SelectItem>
           ))}
-        </SelectContent>
-      </Select>
+        </FilterSelect>
+      </FilterRow>
     </>
   );
 }
 
 export function MarketerDefaultsCard(props: Record<string, any>) {
-  const { draftCommission, draftDiscount, saveDefaults, savingDefaults, setDraftCommission, setDraftDiscount, t } = props;
+  const {
+    draftCommission,
+    draftDiscount,
+    saveDefaults,
+    savingDefaults,
+    setDraftCommission,
+    setDraftDiscount,
+    t,
+  } = props;
   return (
     <section className="rounded-2xl border bg-card p-4">
       <h2 className="text-sm font-black">{t("adminMarketers.defaultsTitle")}</h2>

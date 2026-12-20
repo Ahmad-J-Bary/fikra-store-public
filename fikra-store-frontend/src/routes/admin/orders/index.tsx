@@ -15,13 +15,8 @@ import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminDateRange } from "@/modules/admin/AdminDateRange";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { EmptyState, InvoiceBadge, PaymentBadge, StatusBadge } from "@/shared/kit";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
+import { SelectItem } from "@/shared/ui/select";
 import { OrderTable } from "@/modules/admin/orders/order-table";
 
 type Period = "all" | "today" | "3days" | "week" | "month";
@@ -139,85 +134,76 @@ function AdminOrders() {
       toolbar={
         <>
           <AdminSearch value={q} onChange={setQ} placeholder={t("adminOrders.search")} />
-          <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-            <Select
+          <FilterRow>
+            <FilterSelect
               value={active === "all" ? "" : active}
-              onValueChange={(value) => setStatusFilter(value as OrderStatus | "all")}
+              onValueChange={(value) => setStatusFilter((value || "all") as OrderStatus | "all")}
+              placeholder={t("common.status")}
+              label={active === "all" ? t("common.status") : t(`status.${active}`)}
             >
-              <SelectTrigger
-                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-36 sm:px-3 lg:w-40"
-                aria-label={t("common.status")}
-              >
-                <SelectValue placeholder={t("common.status")} />
-              </SelectTrigger>
-              <SelectContent>
-                {tabs.map((tab) => (
-                  <SelectItem key={tab} value={tab}>
-                    {tab === "all" ? t("adminOrders.allStatuses") : t(`status.${tab}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
+              {tabs.map((tab) => (
+                <SelectItem key={tab} value={tab}>
+                  {tab === "all" ? t("adminOrders.allStatuses") : t(`status.${tab}`)}
+                </SelectItem>
+              ))}
+            </FilterSelect>
+            <FilterSelect
               value={tierFilter === "all" ? "" : tierFilter}
               onValueChange={(value) => setTierFilter((value || "all") as PriceTier | "all")}
+              placeholder={t("adminOrders.customerTier")}
+              label={
+                tierFilter === "all" ? t("adminOrders.customerTier") : tierLabel(t, tierFilter)
+              }
             >
-              <SelectTrigger
-                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-40 sm:px-3 lg:w-44"
-                aria-label={t("adminOrders.customerTier")}
-              >
-                <SelectValue placeholder={t("adminOrders.customerTier")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("adminOrders.allTiers")}</SelectItem>
-                {PRICE_TIERS.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {tierLabel(t, value)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
+              <SelectItem value="all">{t("adminOrders.allTiers")}</SelectItem>
+              {PRICE_TIERS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {tierLabel(t, value)}
+                </SelectItem>
+              ))}
+            </FilterSelect>
+            <FilterSelect
               value={couponFilter === "all" ? "" : couponFilter}
               onValueChange={(value) => setCouponFilter((value || "all") as CouponFilter)}
+              placeholder={t("adminOrders.couponFilter")}
+              label={
+                couponFilter === "all"
+                  ? t("adminOrders.couponFilter")
+                  : t(
+                      COUPON_FILTERS.find((item) => item.value === couponFilter)?.key ??
+                        "adminOrders.couponFilter",
+                    )
+              }
             >
-              <SelectTrigger
-                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-40 sm:px-3 lg:w-44"
-                aria-label={t("adminOrders.couponFilter")}
-              >
-                <SelectValue placeholder={t("adminOrders.couponFilter")} />
-              </SelectTrigger>
-              <SelectContent>
-                {COUPON_FILTERS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {t(item.key)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
+              {COUPON_FILTERS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.key)}
+                </SelectItem>
+              ))}
+            </FilterSelect>
+            <FilterSelect
               value={period === "all" ? "" : period}
-              onValueChange={(value) => setPeriod(value as Period)}
+              onValueChange={(value) => setPeriod((value || "all") as Period)}
+              placeholder={t("adminOrders.period")}
+              label={
+                period === "all"
+                  ? t("adminOrders.period")
+                  : t(PERIODS.find((item) => item.value === period)?.key ?? "adminOrders.period")
+              }
             >
-              <SelectTrigger
-                className="h-11 w-full min-w-0 rounded-xl border bg-surface px-2 sm:w-36 sm:px-3 lg:w-40"
-                aria-label={t("adminOrders.period")}
-              >
-                <SelectValue placeholder={t("adminOrders.period")} />
-              </SelectTrigger>
-              <SelectContent>
-                {PERIODS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {t(item.key)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              {PERIODS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.key)}
+                </SelectItem>
+              ))}
+            </FilterSelect>
+          </FilterRow>
         </>
       }
     >
-      <OrderTable {...{ active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to }} />
+      <OrderTable
+        {...{ active, app, couponFilter, filtered, from, q, showStatus, start, t, tierFilter, to }}
+      />
     </AdminPage>
   );
 }

@@ -1,6 +1,7 @@
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
+import { FilterButton, filterControlClass } from "@/shared/ui/filter-select";
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
@@ -43,8 +44,7 @@ export function AdminSearch({
 }
 
 /** Shared look for every filter trigger in the admin toolbar. */
-export const adminFilterButton =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted";
+export const adminFilterButton = filterControlClass;
 
 export function AdminFilterMenu({
   label,
@@ -52,16 +52,15 @@ export function AdminFilterMenu({
   className,
   width = "w-64",
 }: {
-  label: ReactNode;
+  label: string;
   children: ReactNode;
   className?: string;
   width?: string;
 }) {
   return (
     <Popover>
-      <PopoverTrigger className={cn(adminFilterButton, className)}>
-        {label}
-        <ChevronDown className="size-4" aria-hidden />
+      <PopoverTrigger asChild>
+        <FilterButton label={label} className={className} />
       </PopoverTrigger>
       <PopoverContent align="end" className={width}>
         {children}

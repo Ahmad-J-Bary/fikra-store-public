@@ -15,6 +15,12 @@ export {
   DiscountPreview,
 } from "./components/molecules/price-block.tsx";
 export { Field, Chip } from "./components/molecules/field.tsx";
+export {
+  FilterButton,
+  FilterRow,
+  FilterSelect,
+  filterControlClass,
+} from "./components/molecules/filter-select.tsx";
 export { CopyChip } from "./components/molecules/copy-chip.tsx";
 export { QtyStepper } from "./components/molecules/qty-stepper.tsx";
 export { ConfirmDialog } from "./components/molecules/confirm-dialog.tsx";
