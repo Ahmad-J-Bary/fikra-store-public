@@ -1,25 +1,18 @@
-import { DEMO_ADMIN } from "./demo-admin.ts";
 import { request } from "@fikra/lib";
 import type { ApiUser } from "./types.ts";
 
 let adminSession: Promise<void> | null = null;
 
 async function openAdminSession() {
-  try {
-    const me = await request<{ success: boolean; user: ApiUser }>("/auth/me");
-    if (me.user.role === "admin") return;
-  } catch {
-    /* no session cookie yet */
+  const me = await request<{ success: boolean; user: ApiUser }>("/auth/me");
+  if (me.user.role !== "admin") {
+    throw new Error("Admin session required");
   }
-  await request<{ success: boolean; user: ApiUser }>("/auth/login", {
-    method: "POST",
-    body: JSON.stringify(DEMO_ADMIN),
-  });
 }
 
 /**
- * The admin area can be opened from the demo role switch without a login form.
- * The media endpoints need a real session, so open one with the seed admin.
+ * Admin API calls need a real session cookie from the login form.
+ * Do not sign in with a built-in password: that locks the live login rate limit.
  */
 export function ensureAdminSession(): Promise<void> {
   if (!adminSession) {

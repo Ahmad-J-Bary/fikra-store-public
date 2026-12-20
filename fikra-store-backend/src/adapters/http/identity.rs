@@ -66,7 +66,22 @@ pub fn admin_router() -> Router<AppState> {
     Router::new().route("/users", get(list_users))
 }
 
-fn client_ip(addr: Option<ConnectInfo<SocketAddr>>) -> String {
+fn client_ip(addr: Option<ConnectInfo<SocketAddr>>, headers: &HeaderMap) -> String {
+    let peer_is_loopback = addr
+        .as_ref()
+        .map(|ConnectInfo(socket)| socket.ip().is_loopback())
+        .unwrap_or(false);
+    // Nginx terminates TLS on this host and forwards the real client address.
+    if peer_is_loopback {
+        if let Some(value) = headers
+            .get("x-real-ip")
+            .and_then(|value| value.to_str().ok())
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            return value.to_string();
+        }
+    }
     addr.map(|ConnectInfo(socket)| socket.ip().to_string())
         .unwrap_or_else(|| "unknown".to_string())
 }
@@ -89,9 +104,10 @@ fn remember_flag(value: Option<bool>) -> bool {
 async fn register(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
     Json(body): Json<RegisterRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    limit_auth(&state, &client_ip(addr), "register")?;
+    limit_auth(&state, &client_ip(addr, &headers), "register")?;
     let user = identity_use_cases::register(
         &state,
         &body.email,
@@ -114,9 +130,10 @@ async fn register(
 async fn login(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
     Json(body): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    limit_auth(&state, &client_ip(addr), "login")?;
+    limit_auth(&state, &client_ip(addr, &headers), "login")?;
     let user = identity_use_cases::login(&state, &body.email, &body.password).await?;
     let remember = remember_flag(body.remember);
     let token = create_session(&state, user.id, remember).await?;
@@ -156,9 +173,10 @@ async fn me(
 async fn forgot_password(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
     Json(body): Json<ForgotPasswordRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    limit_auth(&state, &client_ip(addr), "password-forgot")?;
+    limit_auth(&state, &client_ip(addr, &headers), "password-forgot")?;
     let reset_url = identity_use_cases::forgot_password(&state, &body.email).await?;
     let mut response = serde_json::json!({ "success": true });
     if let Some(url) = reset_url {
@@ -170,9 +188,10 @@ async fn forgot_password(
 async fn reset_password(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
     Json(body): Json<ResetPasswordRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    limit_auth(&state, &client_ip(addr), "password-reset")?;
+    limit_auth(&state, &client_ip(addr, &headers), "password-reset")?;
     identity_use_cases::reset_password(&state, &body.token, &body.password).await?;
     Ok(Json(serde_json::json!({ "success": true })))
 }

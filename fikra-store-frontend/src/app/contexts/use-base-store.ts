@@ -187,6 +187,45 @@ export function useBaseStore() {
     setHydrated(true);
   }, []);
 
+  // Local storage can still say "admin" after the session cookie expired.
+  // Trust the API session, otherwise the admin screens open empty and keep calling 401s.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (state.role !== "admin" && state.role !== "customer") return;
+    let cancelled = false;
+    api
+      .me()
+      .then((result) => {
+        if (cancelled) return;
+        if (result.user.role === "admin") {
+          setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
+          return;
+        }
+        setState((prev) =>
+          prev.role === "customer"
+            ? prev
+            : {
+                ...prev,
+                role: "customer",
+                customer: {
+                  name: result.user.fullName,
+                  phone: result.user.phone,
+                  email: result.user.email,
+                },
+              },
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setState((prev) =>
+          prev.role === "guest" ? prev : { ...prev, role: "guest", customer: null, currency: "USD" },
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, state.role]);
+
   useEffect(() => {
     if (!hydrated) return;
     const { banners: _banners, sections: _sections, ...persisted } = state;
