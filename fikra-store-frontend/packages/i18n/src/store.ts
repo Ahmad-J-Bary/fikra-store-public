@@ -156,6 +156,7 @@ export const store = {
   "cart.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر عبر واتساب.",
   "cart.summaryTitle": "طلبك",
   "cart.personalTitle": "معلوماتك الشخصية",
+  "cart.invoiceTitle": "الفاتورة",
   "cart.chooseCurrency": "اختر العملة",
   "cart.yourName": "اسمك",
   "cart.yourPhone": "رقمك",

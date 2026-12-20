@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, FileText, Loader2, MessageCircle } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
@@ -136,10 +136,6 @@ export function CartOrderPanel({
       checkoutCurrency,
     );
 
-  const toggleInvoice = () => {
-    setInvoiceOpen((open) => !open);
-  };
-
   const place = async () => {
     if (blocked) return;
     if (!validate()) {
@@ -218,15 +214,19 @@ export function CartOrderPanel({
     <aside className="rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
       <h2 className="text-lg font-extrabold">{t("cart.summaryTitle")}</h2>
 
-      <Collapsible open={personalOpen} onOpenChange={setPersonalOpen} className="mt-4">
-        <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-2xl border bg-surface px-3 py-2.5 text-start">
+      <Collapsible
+        open={personalOpen}
+        onOpenChange={setPersonalOpen}
+        className="-mx-5 mt-4 overflow-hidden border-y bg-card sm:-mx-6"
+      >
+        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-2 px-5 py-3 text-start sm:px-6">
           <h3 className="text-sm font-black">{t("cart.personalTitle")}</h3>
           <ChevronDown
             className={cn("size-4 shrink-0 transition-transform", personalOpen && "rotate-180")}
             aria-hidden
           />
         </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-3 pt-3">
+        <CollapsibleContent className="grid gap-3 border-t px-5 pb-4 pt-3 sm:px-6">
           <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required>
             <Input
               id="cart-name"
@@ -331,19 +331,25 @@ export function CartOrderPanel({
             {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}
           </p>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 w-full rounded-2xl text-sm font-bold"
-          aria-expanded={invoiceOpen}
-          aria-controls="cart-order-invoice"
-          onClick={toggleInvoice}
+        <Collapsible
+          open={invoiceOpen}
+          onOpenChange={setInvoiceOpen}
+          className="-mx-5 overflow-hidden border-y bg-card sm:-mx-6"
         >
-          <FileText className="size-4" aria-hidden />
-          {invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
-        </Button>
-        {invoiceOpen ? (
-          <div id="cart-order-invoice" className="grid gap-3">
+          <CollapsibleTrigger
+            className="flex min-h-12 w-full items-center justify-between gap-2 px-5 py-3 text-start sm:px-6"
+            aria-label={invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
+          >
+            <h3 className="text-sm font-black">{t("cart.invoiceTitle")}</h3>
+            <ChevronDown
+              className={cn("size-4 shrink-0 transition-transform", invoiceOpen && "rotate-180")}
+              aria-hidden
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent
+            id="cart-order-invoice"
+            className="grid gap-3 border-t px-5 pb-4 pt-3 sm:px-6"
+          >
             <FittedPurchaseInvoice model={invoiceModel(draft)} />
             <Button
               type="button"
@@ -359,8 +365,8 @@ export function CartOrderPanel({
             >
               {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
             </Button>
-          </div>
-        ) : null}
+          </CollapsibleContent>
+        </Collapsible>
         <Button
           disabled={blocked || placing}
           className="h-12 w-full rounded-2xl text-base font-extrabold"

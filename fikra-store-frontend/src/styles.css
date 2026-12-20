@@ -583,24 +583,24 @@
 }
 .purchase-invoice-compact .purchase-invoice-table th,
 .purchase-invoice-compact .purchase-invoice-table td {
-  padding: 6px 3px;
+  padding: 6px 2px;
   font-size: 14px;
   line-height: 1.35;
   word-break: break-word;
 }
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(1),
 .purchase-invoice-compact .purchase-invoice-table td:nth-child(1) {
-  width: 40px;
+  width: 32px;
 }
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(3),
 .purchase-invoice-compact .purchase-invoice-table td:nth-child(3) {
-  width: 46px;
+  width: 40px;
 }
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
 .purchase-invoice-compact .purchase-invoice-table td:nth-child(4),
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(5),
 .purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
-  width: 76px;
+  width: 68px;
 }
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(3),
 .purchase-invoice-compact .purchase-invoice-table th:nth-child(4),
@@ -627,8 +627,8 @@
   overflow-wrap: break-word;
 }
 .purchase-invoice-compact .purchase-invoice-product {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
 }
 .purchase-invoice-compact .purchase-invoice-summary {
   padding-top: 8px;
