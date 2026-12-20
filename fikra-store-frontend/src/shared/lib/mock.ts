@@ -58,15 +58,22 @@ export function finalUsd(p: Product): number {
 }
 
 /**
- * Unit price for a wholesale tier at a given quantity.
- * Returns null when the customer has no wholesale access or no price is set.
+ * The price this tier pays. A merchant never borrows another tier's price.
+ * Returns null when the customer is retail or that tier has no positive price.
  */
 export function tierUnitUsd(p: Product, tier: PriceTier, _qty = 1): number | null {
   if (tier === "retail") return null;
-  const half = p.halfWholesalePrice;
-  const whole = p.wholesalePrice;
-  if (tier === "wholesale") return whole ?? half ?? null;
-  return half ?? whole ?? null;
+  const price = tier === "wholesale" ? p.wholesalePrice : p.halfWholesalePrice;
+  return price != null && price > 0 ? price : null;
+}
+
+/** The price shown to this customer. Retail uses the discounted list price. */
+export function customerPriceUsd(p: Product, tier: PriceTier): number | null {
+  if (tier === "retail") {
+    const price = finalUsd(p);
+    return price > 0 ? price : null;
+  }
+  return tierUnitUsd(p, tier);
 }
 
 /**
@@ -86,9 +93,16 @@ export function tierVisible(
   return item.visibleToRetail ?? true;
 }
 
-/** The unit price a customer pays: the tier price when it exists, else the retail price. */
-export function unitUsdFor(p: Product, tier: PriceTier, qty = 1): number {
-  return tierUnitUsd(p, tier, qty) ?? finalUsd(p);
+/** True when this customer type is offered the product: the switch is on and the tier price exists. */
+export function offeredToTier(p: Product, tier: PriceTier): boolean {
+  if (!tierVisible(p, tier)) return false;
+  if (tier === "retail") return p.priceUsd > 0;
+  return tierUnitUsd(p, tier) != null;
+}
+
+/** The unit price a customer pays. Null when this tier is not offered a price. */
+export function unitUsdFor(p: Product, tier: PriceTier, _qty = 1): number | null {
+  return customerPriceUsd(p, tier);
 }
 
 export function discountPct(p: Product): number {
@@ -99,6 +113,15 @@ export function discountPct(p: Product): number {
 /** A discount is shown only when it actually lowers the price. Zero stays hidden. */
 export function hasDiscount(p: Product): boolean {
   return discountPct(p) > 0;
+}
+
+/** Retail sales apply only to retail customers. Merchant tiers pay their own price. */
+export function customerDiscountPct(p: Product, tier: PriceTier): number {
+  return tier === "retail" ? discountPct(p) : 0;
+}
+
+export function customerHasDiscount(p: Product, tier: PriceTier): boolean {
+  return customerDiscountPct(p, tier) > 0;
 }
 
 export function orderTotalUsd(o: Order): number {

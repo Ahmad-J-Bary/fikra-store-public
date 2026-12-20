@@ -37,6 +37,20 @@ pub async fn account_taken(pool: &DbPool, email: &str) -> Result<bool, sqlx::Err
     Ok(taken.is_some())
 }
 
+/// True when this phone already belongs to a marketer account.
+pub async fn marketer_phone_taken(pool: &DbPool, phone: &str) -> Result<bool, sqlx::Error> {
+    let taken: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM users
+         WHERE role = 'marketer'
+           AND regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace($1, '[^0-9]', '', 'g')
+         LIMIT 1",
+    )
+    .bind(phone)
+    .fetch_optional(pool)
+    .await?;
+    Ok(taken.is_some())
+}
+
 pub async fn default_rates(pool: &DbPool) -> Result<(f64, f64), sqlx::Error> {
     let defaults: Option<(f64, f64)> = sqlx::query_as(
         "SELECT customer_discount_pct, commission_pct FROM marketer_defaults WHERE id = TRUE",

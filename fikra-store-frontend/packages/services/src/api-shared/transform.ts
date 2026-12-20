@@ -84,6 +84,9 @@ export function toMedia(m: ApiMedia): MediaItem {
 }
 
 export function productPayload(p: Product) {
+  const half =
+    p.halfWholesalePrice != null && p.halfWholesalePrice > 0 ? p.halfWholesalePrice : null;
+  const wholesale = p.wholesalePrice != null && p.wholesalePrice > 0 ? p.wholesalePrice : null;
   return {
     name_ar: p.name.ar,
     name_en: p.name.ar,
@@ -93,11 +96,11 @@ export function productPayload(p: Product) {
     details_en: p.details.ar,
     category: p.category,
     price_usd: p.priceUsd,
-    wholesale_price_usd: p.wholesalePrice ?? null,
-    half_wholesale_price_usd: p.halfWholesalePrice ?? null,
+    wholesale_price_usd: wholesale,
+    half_wholesale_price_usd: half,
     visible_to_retail: p.visibleToRetail ?? true,
-    visible_to_half: p.visibleToHalf ?? true,
-    visible_to_wholesale: p.visibleToWholesale ?? true,
+    visible_to_half: half != null && (p.visibleToHalf ?? true),
+    visible_to_wholesale: wholesale != null && (p.visibleToWholesale ?? true),
     discount: p.discount ? { type: p.discount.type, value: p.discount.value } : null,
     availability: p.availability,
     status: p.status,

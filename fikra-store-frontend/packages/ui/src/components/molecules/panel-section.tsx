@@ -60,10 +60,12 @@ export function SwitchRow({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-2 rounded-lg border bg-surface px-2 py-2.5 md:py-1.5">
@@ -71,6 +73,7 @@ export function SwitchRow({
       <Switch
         checked={checked}
         onCheckedChange={onChange}
+        disabled={disabled}
         aria-label={label}
         className="scale-90"
       />

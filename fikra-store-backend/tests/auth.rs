@@ -1,9 +1,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{
-    cleanup_phone, send, send_with_set_cookie, setup, test_phone, unique,
-};
+use common::{cleanup_phone, send, send_with_set_cookie, setup, test_phone, unique};
 use serde_json::json;
 
 #[tokio::test]

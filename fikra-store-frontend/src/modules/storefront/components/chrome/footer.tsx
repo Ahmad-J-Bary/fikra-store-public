@@ -66,12 +66,16 @@ export function Footer() {
           <Link to="/about" className="opacity-80 hover:opacity-100">
             {t("content.aboutTitle")}
           </Link>
-          <Link to="/marketer" className="opacity-80 hover:opacity-100">
-            {t("footer.joinMarketer")}
-          </Link>
-          <Link to="/merchant" className="opacity-80 hover:opacity-100">
-            {t("footer.joinMerchant")}
-          </Link>
+          {app.sessionChecked && !app.blocksMarketerJoin && (
+            <Link to="/marketer" className="opacity-80 hover:opacity-100">
+              {t("footer.joinMarketer")}
+            </Link>
+          )}
+          {app.sessionChecked && !app.marketerSignedIn && (
+            <Link to="/merchant" className="opacity-80 hover:opacity-100">
+              {t("footer.joinMerchant")}
+            </Link>
+          )}
         </nav>
 
         <div className="grid content-start gap-2 text-sm">

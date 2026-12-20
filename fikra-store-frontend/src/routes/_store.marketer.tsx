@@ -85,6 +85,7 @@ function MarketerPage() {
       .then((data) => {
         setMe(data);
         resetForm();
+        void app.refreshProgramSession();
       })
       .catch(() => setError(t("marketer.loginError")))
       .finally(() => setBusy(false));
@@ -116,6 +117,7 @@ function MarketerPage() {
         setWhatsapp("");
         setNote("");
         toast.success(t("common.done"));
+        void app.refreshProgramSession();
       })
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : t("marketer.applyError")),
@@ -130,42 +132,62 @@ function MarketerPage() {
       .finally(() => {
         setMe(null);
         setMode("login");
+        void app.refreshProgramSession();
       });
   };
 
+  const merchantBlocked = !loading && app.sessionChecked && app.blocksMarketerJoin && !me;
+
   return (
     <div className="mx-auto max-w-3xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("marketer.title")}</span>
-      </nav>
-
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("marketer.title")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("marketer.subtitle")}</p>
-        </div>
-        {me && (
-          <button
-            type="button"
-            onClick={signOut}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold text-danger hover:bg-muted"
+      {!merchantBlocked && (
+        <>
+          <nav
+            aria-label={t("content.home")}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
           >
-            <LogOut className="size-4" aria-hidden />
-            {t("common.signOut")}
-          </button>
-        )}
-      </div>
+            <Link to="/" className="hover:text-foreground">
+              {t("content.home")}
+            </Link>
+            <ChevronLeft className="size-3.5" aria-hidden />
+            <span className="font-bold text-foreground">{t("marketer.title")}</span>
+          </nav>
 
-      {loading ? (
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("marketer.title")}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{t("marketer.subtitle")}</p>
+            </div>
+            {me && (
+              <button
+                type="button"
+                onClick={signOut}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold text-danger hover:bg-muted"
+              >
+                <LogOut className="size-4" aria-hidden />
+                {t("common.signOut")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {loading || !app.sessionChecked ? (
         <div className="mt-10 flex justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+        </div>
+      ) : app.blocksMarketerJoin && !me ? (
+        <div className="mt-8 rounded-3xl border bg-card p-5">
+          <h2 className="text-center text-lg font-black">{t("marketer.merchantBlockedTitle")}</h2>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            {t("marketer.merchantBlockedBody")}
+          </p>
+          <Link
+            to="/merchant"
+            className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground"
+          >
+            {t("marketer.openMerchant")}
+          </Link>
         </div>
       ) : !me ? (
         <>

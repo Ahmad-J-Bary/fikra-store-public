@@ -22,7 +22,9 @@ pub struct RateDto {
 
 impl RateRow {
     pub fn into_dto(self) -> Option<RateDto> {
-        let usd_to_syp = self.usd_to_syp.filter(|value| value.is_finite() && *value > 0.0)?;
+        let usd_to_syp = self
+            .usd_to_syp
+            .filter(|value| value.is_finite() && *value > 0.0)?;
         Some(RateDto {
             usd_to_syp,
             source: self.source,

@@ -106,6 +106,10 @@ export const account = {
   "marketer.note": "نبذة عنك أو عن طريقة تسويقك (اختياري)",
   "marketer.loginError": "البريد أو كلمة المرور غير صحيحة",
   "marketer.applyError": "تعذر إرسال الطلب",
+  "marketer.merchantBlockedTitle": "هذه الصفحة غير متاحة لحسابك",
+  "marketer.merchantBlockedBody":
+    "حسابك مسجّل كتاجر أو لديه طلب انضمام كتاجر قيد المراجعة. لا يمكن الجمع بين البرنامجين.",
+  "marketer.openMerchant": "عرض طلب التاجر",
   "marketer.pendingTitle": "طلبك قيد المراجعة",
   "marketer.pendingBody": "سيراجع المتجر طلبك ويحدد كودك ونسبتك، ثم يمكنك الدخول لاحقاً لرؤية كودك.",
   "marketer.rejectedTitle": "طلب الانضمام مرفوض",
@@ -138,6 +142,10 @@ export const account = {
   "merchant.subtitle":
     "للتجار وأصحاب المحلات وزبائن الجملة ونصف الجملة. قدّم معلومات نشاطك ليراجعه فريق المتجر.",
   "merchant.loginRequired": "سجّل الدخول بحسابك أولاً ثم أكمل طلب الانضمام.",
+  "merchant.marketerBlockedTitle": "هذه الصفحة غير متاحة لحسابك",
+  "merchant.marketerBlockedBody":
+    "حسابك مسجّل كمسوق. لا يمكن الجمع بين برنامج المسوقين وبرنامج التجار.",
+  "merchant.openMarketer": "الانتقال إلى برنامج المسوقين",
   "merchant.signIn": "تسجيل الدخول",
   "merchant.formTitle": "معلومات النشاط التجاري",
   "merchant.formHint": "سيُرسل الطلب باسم حسابك المسجّل، ويظهر لدى إدارة المتجر.",

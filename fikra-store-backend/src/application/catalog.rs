@@ -111,11 +111,21 @@ pub async fn requested_tier(
     }
 }
 
-/// Wholesale prices are for the admin and for customers whose tier uses them.
-pub fn reveal_wholesale_prices(user: Option<&UserRow>) -> bool {
+/// Which merchant price, if any, this viewer may receive.
+pub fn price_audience(user: Option<&UserRow>) -> PriceAudience {
     match user {
-        Some(row) if row.role == "admin" => true,
-        Some(row) => row.price_tier == "half" || row.price_tier == "wholesale",
-        None => false,
+        Some(row) if row.role == "admin" => PriceAudience::Admin,
+        Some(row) if row.price_tier == "half" => PriceAudience::Half,
+        Some(row) if row.price_tier == "wholesale" => PriceAudience::Wholesale,
+        _ => PriceAudience::Retail,
     }
+}
+
+/// The prices included in a catalog response.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PriceAudience {
+    Admin,
+    Retail,
+    Half,
+    Wholesale,
 }

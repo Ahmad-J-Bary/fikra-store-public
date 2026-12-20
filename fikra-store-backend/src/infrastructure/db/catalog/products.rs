@@ -1,6 +1,6 @@
 //! Product queries: list, read, create, update, and delete.
 
-use super::rows::{COLUMNS, COLUMNS_P, ProductRow, category_tier_column, product_tier_column};
+use super::rows::{COLUMNS, COLUMNS_P, ProductRow, category_tier_column, product_tier_offer};
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
@@ -24,7 +24,7 @@ pub async fn list_products(
         // A hidden category hides every product inside it.
         sql.push_str(&format!(
             " AND ({}) AND (c.slug IS NULL OR (c.active AND {}))",
-            product_tier_column(tier),
+            product_tier_offer(tier),
             category_tier_column(tier)
         ));
     }
@@ -53,7 +53,7 @@ pub async fn get_product(
     if let Some(tier) = tier {
         sql.push_str(&format!(
             " AND ({}) AND (c.slug IS NULL OR (c.active AND {}))",
-            product_tier_column(tier),
+            product_tier_offer(tier),
             category_tier_column(tier)
         ));
     }

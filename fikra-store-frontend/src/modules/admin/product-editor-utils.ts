@@ -149,8 +149,8 @@ const discount: Discount | null = form.discountOn
     wholesalePrice: num(form.wholesalePrice) > 0 ? num(form.wholesalePrice) : undefined,
     halfWholesalePrice:
       num(form.halfWholesalePrice) > 0 ? num(form.halfWholesalePrice) : undefined,
-    visibleToHalf: form.visibleToHalf,
-    visibleToWholesale: form.visibleToWholesale,
+    visibleToHalf: form.visibleToHalf && num(form.halfWholesalePrice) > 0,
+    visibleToWholesale: form.visibleToWholesale && num(form.wholesalePrice) > 0,
     discount,
     availability: form.availability,
     status: form.status,

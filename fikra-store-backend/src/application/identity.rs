@@ -45,6 +45,7 @@ pub async fn register(
         .map_err(AppError::Internal)?;
     let id = Uuid::new_v4();
     db::identity::insert_user(pool, id, &email, &hash, full_name.trim(), phone.trim()).await?;
+    db::customers::apply_phone_tier(pool, id).await?;
     Ok(db::identity::load_user(pool, id).await?)
 }
 
@@ -64,7 +65,8 @@ pub async fn login(state: &AppState, email: &str, password: &str) -> Result<User
     if !user.is_active {
         return Err(AppError::Unauthorized("Wrong email or password".into()));
     }
-    Ok(user)
+    db::customers::apply_phone_tier(pool, id).await?;
+    Ok(db::identity::load_user(pool, id).await?)
 }
 
 /// Always succeeds for a well-formed email so the response does not reveal accounts.
@@ -116,11 +118,7 @@ pub async fn forgot_password(state: &AppState, email: &str) -> Result<Option<Str
     ))
 }
 
-pub async fn reset_password(
-    state: &AppState,
-    token: &str,
-    password: &str,
-) -> Result<(), AppError> {
+pub async fn reset_password(state: &AppState, token: &str, password: &str) -> Result<(), AppError> {
     if token.trim().is_empty() {
         return Err(AppError::validation_error("Reset token is required"));
     }

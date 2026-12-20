@@ -99,6 +99,9 @@ export function useBaseStore() {
   const [state, setState] = useState<PersistedState>(initialState);
   const [device, setDevice] = useState<DeviceWidth>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [marketerSignedIn, setMarketerSignedIn] = useState(false);
+  const [blocksMarketerJoin, setBlocksMarketerJoin] = useState(false);
   const [rateStamp, setRateStamp] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsUnread, setNotificationsUnread] = useState(0);
@@ -189,46 +192,79 @@ export function useBaseStore() {
     setHydrated(true);
   }, []);
 
-  // Local storage can still say "admin" after the session cookie expired.
-  // Trust the API session, otherwise the admin screens open empty and keep calling 401s.
-  useEffect(() => {
-    if (!hydrated) return;
-    if (state.role !== "admin" && state.role !== "customer") return;
-    let cancelled = false;
-    api
-      .me()
-      .then((result) => {
-        if (cancelled) return;
-        if (result.user.role === "admin") {
-          setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
-          return;
+  // Trust the API session. A marketer cookie is not a storefront customer,
+  // and a merchant or pending merchant application cannot join as a marketer.
+  const refreshProgramSession = useCallback(async () => {
+    try {
+      const result = await api.me();
+      if (result.user.role === "marketer") {
+        setMarketerSignedIn(true);
+        setBlocksMarketerJoin(false);
+        setState((prev) =>
+          prev.role === "guest" && prev.customer == null
+            ? prev
+            : { ...prev, role: "guest", customer: null },
+        );
+        return;
+      }
+      setMarketerSignedIn(false);
+      if (result.user.role === "admin") {
+        setBlocksMarketerJoin(false);
+        setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
+        return;
+      }
+      if (result.user.role === "customer") {
+        try {
+          const merchant = await api.merchantApplication();
+          const status = merchant.application?.status ?? null;
+          setBlocksMarketerJoin(
+            merchant.priceTier === "half" ||
+              merchant.priceTier === "wholesale" ||
+              status === "pending" ||
+              status === "approved",
+          );
+        } catch {
+          setBlocksMarketerJoin(
+            result.user.priceTier === "half" || result.user.priceTier === "wholesale",
+          );
         }
+        // A guest local role still ignores a customer cookie until login writes the customer.
         setState((prev) =>
           prev.role === "customer"
             ? prev
-            : {
-                ...prev,
-                role: "customer",
-                customer: {
-                  name: result.user.fullName,
-                  phone: result.user.phone,
-                  email: result.user.email,
+            : prev.role === "guest"
+              ? prev
+              : {
+                  ...prev,
+                  role: "customer",
+                  customer: {
+                    name: result.user.fullName,
+                    phone: result.user.phone,
+                    email: result.user.email,
+                  },
                 },
-              },
         );
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setState((prev) =>
-          prev.role === "guest"
-            ? prev
-            : { ...prev, role: "guest", customer: null, currency: "USD" },
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [hydrated, state.role]);
+        return;
+      }
+      setBlocksMarketerJoin(false);
+    } catch {
+      setMarketerSignedIn(false);
+      setBlocksMarketerJoin(false);
+      setState((prev) =>
+        prev.role === "guest" ? prev : { ...prev, role: "guest", customer: null, currency: "USD" },
+      );
+    } finally {
+      setSessionChecked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void refreshProgramSession();
+    const refresh = () => void refreshProgramSession();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [hydrated, state.role, refreshProgramSession]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -509,5 +545,9 @@ export function useBaseStore() {
     date,
     patch,
     customerTier,
+    sessionChecked,
+    marketerSignedIn,
+    blocksMarketerJoin,
+    refreshProgramSession,
   };
 }

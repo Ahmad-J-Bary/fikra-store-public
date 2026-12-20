@@ -27,7 +27,7 @@ pub(super) async fn list_products(
     .await?;
     // Only an admin session may see drafts. A guest query flag is ignored.
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
-    let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
+    let audience = catalog_use_cases::price_audience(user.as_ref());
     let rows = catalog_use_cases::list_products(
         pool,
         all_rows,
@@ -39,7 +39,7 @@ pub(super) async fn list_products(
     .await?;
     Ok(Json(
         rows.into_iter()
-            .map(|row| ProductDto::from_row(row, reveal))
+            .map(|row| ProductDto::for_audience(row, audience))
             .collect(),
     ))
 }
@@ -60,11 +60,11 @@ pub(super) async fn get_product(
     )
     .await?;
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
-    let reveal = catalog_use_cases::reveal_wholesale_prices(user.as_ref());
+    let audience = catalog_use_cases::price_audience(user.as_ref());
     let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref(), all_rows)
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
-    Ok(Json(ProductDto::from_row(row, reveal)))
+    Ok(Json(ProductDto::for_audience(row, audience)))
 }
 
 fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
@@ -93,8 +93,10 @@ fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
             "Half-wholesale price must not be negative",
         ));
     }
-    if let (Some(whole), Some(half)) = (body.wholesale_price_usd, body.half_wholesale_price_usd)
-        && whole > half
+    if let (Some(whole), Some(half)) = (
+        positive_price(body.wholesale_price_usd),
+        positive_price(body.half_wholesale_price_usd),
+    ) && whole > half
     {
         return Err(AppError::validation_error(
             "Wholesale price must not be higher than the half-wholesale price",
@@ -191,6 +193,10 @@ pub(super) async fn delete_product(
     Ok(Json(ProductDto::from(row)))
 }
 
+fn positive_price(value: Option<f64>) -> Option<f64> {
+    value.filter(|price| *price > 0.0)
+}
+
 fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
     let colors = serde_json::to_string(&body.colors).unwrap_or_else(|_| "[]".to_string());
     ProductInput {
@@ -212,11 +218,14 @@ fn product_input(body: &SaveProductRequest) -> ProductInput<'_> {
         colors,
         video_url: body.video_url.as_deref(),
         stock: body.stock,
-        wholesale_price_usd: body.wholesale_price_usd,
-        half_wholesale_price_usd: body.half_wholesale_price_usd,
+        wholesale_price_usd: positive_price(body.wholesale_price_usd),
+        half_wholesale_price_usd: positive_price(body.half_wholesale_price_usd),
         visible_to_retail: body.visible_to_retail.unwrap_or(true),
-        visible_to_half: body.visible_to_half.unwrap_or(true),
-        visible_to_wholesale: body.visible_to_wholesale.unwrap_or(true),
+        // A merchant tier with no price is not offered, even if the switch was left on.
+        visible_to_half: positive_price(body.half_wholesale_price_usd).is_some()
+            && body.visible_to_half.unwrap_or(true),
+        visible_to_wholesale: positive_price(body.wholesale_price_usd).is_some()
+            && body.visible_to_wholesale.unwrap_or(true),
         sku: body.sku.as_deref(),
         barcode: body.barcode.as_deref(),
     }

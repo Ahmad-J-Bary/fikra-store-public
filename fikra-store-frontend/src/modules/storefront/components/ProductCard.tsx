@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ProductCard as ProductCardView } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
-import { discountPct, type Product } from "@/shared/lib/mock";
+import { customerDiscountPct, type Product } from "@/shared/lib/mock";
 import { AvailabilityBadge, PriceBlock } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 
@@ -12,7 +12,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
   const fav = app.favorites.includes(product.id);
   const soldOut = product.availability === "soldout";
   const disabled = soldOut || !app.canOrder;
-  const pct = discountPct(product);
+  const pct = customerDiscountPct(product, app.customerTier);
 
   return (
     <ProductCardView

@@ -9,11 +9,13 @@ export function useStorefrontActions({
   state: _state,
   setState,
   patch,
+  refreshProgramSession,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   patch: (next: Partial<PersistedState>) => void;
   customerTier: PriceTier;
+  refreshProgramSession: () => Promise<void>;
 }): Pick<
   AppContextValue,
   | "setRole"
@@ -93,10 +95,15 @@ export function useStorefrontActions({
         addresses: prev.addresses,
       })),
     signOut: () => {
-      void authApi.logout().catch(() => {
-        /* offline: clear the local session anyway */
-      });
       setState((prev) => ({ ...prev, role: "guest", customer: null, currency: "USD" }));
+      void authApi
+        .logout()
+        .catch(() => {
+          /* offline: clear the local session anyway */
+        })
+        .finally(() => {
+          void refreshProgramSession();
+        });
     },
     signInAdmin: () => setState((prev) => ({ ...prev, role: "admin" })),
     addToCart: (productId, qty = 1, colorId = null) =>

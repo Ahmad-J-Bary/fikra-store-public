@@ -70,9 +70,13 @@ export function EditorWholesaleFields(props: Record<string, any>) {
                 <Input
                   id="product-half-wholesale"
                   value={form.halfWholesalePrice}
-                  onChange={(event) =>
-                    patch({ halfWholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
-                  }
+                  onChange={(event) => {
+                    const halfWholesalePrice = event.target.value.replace(/[^\d.]/g, "");
+                    patch({
+                      halfWholesalePrice,
+                      ...(Number(halfWholesalePrice) > 0 ? {} : { visibleToHalf: false }),
+                    });
+                  }}
                   inputMode="decimal"
                   className="ltr-iso h-11"
                   placeholder="0.00"
@@ -86,9 +90,13 @@ export function EditorWholesaleFields(props: Record<string, any>) {
                 <Input
                   id="product-wholesale"
                   value={form.wholesalePrice}
-                  onChange={(event) =>
-                    patch({ wholesalePrice: event.target.value.replace(/[^\d.]/g, "") })
-                  }
+                  onChange={(event) => {
+                    const wholesalePrice = event.target.value.replace(/[^\d.]/g, "");
+                    patch({
+                      wholesalePrice,
+                      ...(Number(wholesalePrice) > 0 ? {} : { visibleToWholesale: false }),
+                    });
+                  }}
                   inputMode="decimal"
                   className="ltr-iso h-11"
                   placeholder="0.00"
@@ -99,14 +107,16 @@ export function EditorWholesaleFields(props: Record<string, any>) {
               <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
                 {t("editor.showToHalf")}
                 <Switch
-                  checked={form.visibleToHalf}
+                  checked={form.visibleToHalf && Number(form.halfWholesalePrice) > 0}
+                  disabled={!(Number(form.halfWholesalePrice) > 0)}
                   onCheckedChange={(checked) => patch({ visibleToHalf: checked })}
                 />
               </label>
               <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm font-bold">
                 {t("editor.showToWholesale")}
                 <Switch
-                  checked={form.visibleToWholesale}
+                  checked={form.visibleToWholesale && Number(form.wholesalePrice) > 0}
+                  disabled={!(Number(form.wholesalePrice) > 0)}
                   onCheckedChange={(checked) => patch({ visibleToWholesale: checked })}
                 />
               </label>

@@ -3,11 +3,14 @@
 use crate::infrastructure::db::orders::ProductPick;
 
 pub(crate) fn visible_for_tier(product: &ProductPick, tier: &str) -> bool {
-    match tier {
-        "half" => product.visible_to_half,
-        "wholesale" => product.visible_to_wholesale,
-        _ => product.visible_to_retail,
-    }
+    crate::domain::catalog::product_offered(
+        tier,
+        product.visible_to_retail,
+        product.visible_to_half,
+        product.visible_to_wholesale,
+        product.half_wholesale_price_usd,
+        product.wholesale_price_usd,
+    )
 }
 
 pub(crate) fn category_visible(category: Option<(bool, bool, bool, bool)>, tier: &str) -> bool {

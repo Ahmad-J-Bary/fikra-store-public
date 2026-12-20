@@ -12,9 +12,9 @@ pub async fn read_rate(pool: &db::DbPool) -> Result<RateDto, AppError> {
     if let Some(dto) = row.clone().into_dto() {
         return Ok(dto);
     }
-    refresh_live_rate(pool).await?.ok_or_else(|| {
-        AppError::service_unavailable("No stored USD sell rate is available yet")
-    })
+    refresh_live_rate(pool)
+        .await?
+        .ok_or_else(|| AppError::service_unavailable("No stored USD sell rate is available yet"))
 }
 
 /// Fetch the sell rate and store it when the shop is in live mode.
@@ -27,9 +27,10 @@ pub async fn refresh_live_rate(pool: &db::DbPool) -> Result<Option<RateDto>, App
     match fetch_usd_sell_rate().await {
         Ok(rate) => {
             let saved = db::rate::save_live_rate(pool, rate).await?;
-            saved.into_dto().map(Some).ok_or_else(|| {
-                AppError::service_unavailable("Stored USD sell rate is not valid")
-            })
+            saved
+                .into_dto()
+                .map(Some)
+                .ok_or_else(|| AppError::service_unavailable("Stored USD sell rate is not valid"))
         }
         Err(err) => {
             if current.into_dto().is_some() {
@@ -53,7 +54,9 @@ pub async fn refresh_from_source(pool: &db::DbPool) -> Result<RateDto, AppError>
 
 pub async fn save_manual_rate(pool: &db::DbPool, usd_to_syp: f64) -> Result<RateDto, AppError> {
     if !usd_to_syp.is_finite() || usd_to_syp <= 0.0 {
-        return Err(AppError::validation_error("Exchange rate must be greater than zero"));
+        return Err(AppError::validation_error(
+            "Exchange rate must be greater than zero",
+        ));
     }
     db::rate::save_manual_rate(pool, usd_to_syp)
         .await?

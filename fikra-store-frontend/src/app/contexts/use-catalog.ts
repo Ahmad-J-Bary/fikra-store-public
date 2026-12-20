@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import type { PriceTier } from "@/shared/lib/mock";
 import { api } from "@/shared/lib/api";
-import { finalUsd, tierUnitUsd, tierVisible } from "@/shared/lib/mock";
+import { customerPriceUsd, offeredToTier, tierVisible } from "@/shared/lib/mock";
 import { phoneDigits } from "@/shared/lib/phone";
 import { mergeCategories } from "./persistence";
 import type { CartDetail, CartLine, PersistedState, Role } from "./model";
@@ -102,16 +102,21 @@ export function useCatalog({
     [storeCategories],
   );
 
-  // The rows this customer type may see. The API already drops the hidden ones.
+  const knownCategorySlugs = useMemo(
+    () => new Set(state.categories.map((category) => category.slug)),
+    [state.categories],
+  );
+
+  // The rows this customer type may see. A merchant tier also needs its own price.
+  // A missing category row does not hide the product; a hidden category does.
   const storeProducts = useMemo(
     () =>
-      state.products.filter(
-        (p) =>
-          p.status === "active" &&
-          tierVisible(p, customerTier) &&
-          (!p.category || visibleCategorySlugs.has(p.category)),
-      ),
-    [state.products, customerTier, visibleCategorySlugs],
+      state.products.filter((p) => {
+        if (p.status !== "active" || !offeredToTier(p, customerTier)) return false;
+        if (!p.category || !knownCategorySlugs.has(p.category)) return true;
+        return visibleCategorySlugs.has(p.category);
+      }),
+    [state.products, customerTier, visibleCategorySlugs, knownCategorySlugs],
   );
 
   const visibleProductIds = useMemo(() => new Set(storeProducts.map((p) => p.id)), [storeProducts]);
@@ -173,7 +178,8 @@ export function useCatalog({
           const product = state.products.find((p) => p.id === line.productId);
           // A hidden product stays out of the cart, even before the cleanup runs.
           if (!product || !visibleProductIds.has(product.id)) return null;
-          const unit = tierUnitUsd(product, customerTier, line.qty) ?? finalUsd(product);
+          const unit = customerPriceUsd(product, customerTier);
+          if (unit == null) return null;
           const colorId = line.colorId ?? null;
           const color = colorId ? product.colors?.find((item) => item.id === colorId) : undefined;
           return { product, color, colorId, qty: line.qty, lineUsd: unit * line.qty };

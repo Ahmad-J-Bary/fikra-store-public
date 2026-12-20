@@ -34,7 +34,21 @@ export { AppProvider };
 
 function AppProvider({ children }: { children: ReactNode }) {
   const base = useBaseStore();
-  const { state, setState, patch, customerTier, device, hydrated, t, money, date } = base;
+  const {
+    state,
+    setState,
+    patch,
+    customerTier,
+    device,
+    hydrated,
+    sessionChecked,
+    marketerSignedIn,
+    blocksMarketerJoin,
+    refreshProgramSession,
+    t,
+    money,
+    date,
+  } = base;
   const catalog = useCatalog({ state, setState, customerTier });
   const data = useAdminData({
     state,
@@ -53,7 +67,13 @@ function AppProvider({ children }: { children: ReactNode }) {
     patch,
     reloadCatalog: catalog.reloadCatalog,
   });
-  const storefront = useStorefrontActions({ state, setState, patch, customerTier });
+  const storefront = useStorefrontActions({
+    state,
+    setState,
+    patch,
+    customerTier,
+    refreshProgramSession,
+  });
   const pathname = useRouterState({ select: (router) => router.location.pathname });
   const surfaceMode = pathname.startsWith("/admin") ? state.adminMode : state.customerMode;
   const theme = useMemo(() => themeForMode(state.theme, surfaceMode), [state.theme, surfaceMode]);
@@ -98,6 +118,10 @@ function AppProvider({ children }: { children: ReactNode }) {
       couponDiscountUsd: catalog.couponDiscountUsd,
       cartGrandTotalUsd: catalog.cartGrandTotalUsd,
       customerTier,
+      sessionChecked,
+      marketerSignedIn,
+      blocksMarketerJoin,
+      refreshProgramSession,
       storeCategories: catalog.storeCategories,
       t,
       money,
@@ -120,6 +144,10 @@ function AppProvider({ children }: { children: ReactNode }) {
       device,
       hydrated,
       customerTier,
+      sessionChecked,
+      marketerSignedIn,
+      blocksMarketerJoin,
+      refreshProgramSession,
       catalog,
       orders,
       storefront,

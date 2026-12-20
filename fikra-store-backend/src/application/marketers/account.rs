@@ -5,8 +5,32 @@ use crate::domain::identity::{normalize_email, valid_email};
 use crate::domain::marketers::normalize_code;
 use crate::errors::AppError;
 use crate::infrastructure::db;
+use crate::infrastructure::db::identity::UserRow;
 use crate::infrastructure::db::marketers::{MarketerMe, NewMarketer};
 use uuid::Uuid;
+
+/// A merchant, or a customer waiting on a merchant application, cannot join as a marketer.
+pub async fn customer_blocks_marketer(pool: &db::DbPool, user: &UserRow) -> Result<bool, AppError> {
+    if user.role != "customer" {
+        return Ok(false);
+    }
+    phone_blocks_marketer(pool, &user.phone).await
+}
+
+async fn phone_blocks_marketer(pool: &db::DbPool, phone: &str) -> Result<bool, AppError> {
+    let tier = db::customers::tier_for_phone(pool, phone).await?;
+    if tier == "half" || tier == "wholesale" {
+        return Ok(true);
+    }
+    let digits = digits_only(phone);
+    if digits.is_empty() {
+        return Ok(false);
+    }
+    let Some(application) = db::customers::find_application_by_phone(pool, &digits).await? else {
+        return Ok(false);
+    };
+    Ok(application.status == "pending" || application.status == "approved")
+}
 
 pub async fn default_rates(pool: &db::DbPool) -> Result<(f64, f64), AppError> {
     Ok(db::marketers::default_rates(pool).await?)
@@ -46,6 +70,11 @@ pub async fn apply_marketer(
     if db::marketers::account_taken(pool, &email).await? {
         return Err(AppError::validation_error(
             "This email is already registered",
+        ));
+    }
+    if phone_blocks_marketer(pool, &digits).await? {
+        return Err(AppError::Forbidden(
+            "This phone already belongs to a merchant account".into(),
         ));
     }
     let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;

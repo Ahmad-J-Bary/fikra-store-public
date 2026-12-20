@@ -20,30 +20,110 @@ pub async fn set_phone_tier(
     tier: &str,
 ) -> Result<PhoneTier, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    sqlx::query(
-        "INSERT INTO customer_tiers (phone, tier, updated_at) VALUES ($1, $2, now())
-         ON CONFLICT (phone) DO UPDATE SET tier = EXCLUDED.tier, updated_at = now()",
-    )
-    .bind(phone)
-    .bind(tier)
-    .execute(&mut *tx)
-    .await?;
+    let digits = upsert_phone_tier(&mut tx, phone, tier).await?;
     sqlx::query(
         "UPDATE users SET price_tier = $1
          WHERE role = 'customer'
-           AND regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace($2, '[^0-9]', '', 'g')",
+           AND regexp_replace(phone, '[^0-9]', '', 'g') = $2",
     )
     .bind(tier)
-    .bind(phone)
+    .bind(&digits)
     .execute(&mut *tx)
     .await?;
-    approve_pending_application(&mut tx, phone, tier).await?;
-    sync_customer_tier(&mut tx, phone, tier).await?;
+    approve_pending_application(&mut tx, &digits, tier).await?;
+    sync_customer_tier(&mut tx, &digits, tier).await?;
     tx.commit().await?;
     Ok(PhoneTier {
-        phone: phone.to_string(),
+        phone: digits,
         tier: tier.to_string(),
     })
+}
+
+/// Copy the phone's saved tier onto this customer. Used after register and login
+/// so an account created after approval sees the approved tier immediately.
+pub async fn apply_phone_tier(pool: &DbPool, user_id: Uuid) -> Result<(), sqlx::Error> {
+    let row: Option<(String, String, String)> =
+        sqlx::query_as("SELECT role, phone, price_tier FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(pool)
+            .await?;
+    let Some((role, phone, current)) = row else {
+        return Ok(());
+    };
+    if role != "customer" {
+        return Ok(());
+    }
+    let digits = digits_only(&phone);
+    if digits.is_empty() {
+        return Ok(());
+    }
+    let tier: Option<(String,)> = sqlx::query_as(
+        "SELECT tier FROM customer_tiers
+         WHERE regexp_replace(phone, '[^0-9]', '', 'g') = $1
+         ORDER BY updated_at DESC
+         LIMIT 1",
+    )
+    .bind(&digits)
+    .fetch_optional(pool)
+    .await?;
+    let Some((tier,)) = tier else {
+        return Ok(());
+    };
+    if tier != current {
+        sqlx::query("UPDATE users SET price_tier = $1 WHERE id = $2 AND role = 'customer'")
+            .bind(&tier)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Keep one customer_tiers row per digit form and store the phone as digits.
+async fn upsert_phone_tier(
+    tx: &mut Transaction<'_, Postgres>,
+    phone: &str,
+    tier: &str,
+) -> Result<String, sqlx::Error> {
+    let digits = digits_only(phone);
+    if digits.is_empty() {
+        return Err(sqlx::Error::Protocol("Phone is required".to_string()));
+    }
+    sqlx::query(
+        "DELETE FROM customer_tiers a
+         USING customer_tiers b
+         WHERE regexp_replace(a.phone, '[^0-9]', '', 'g') = $1
+           AND regexp_replace(b.phone, '[^0-9]', '', 'g') = $1
+           AND a.ctid <> b.ctid
+           AND (
+             a.updated_at < b.updated_at
+             OR (a.updated_at = b.updated_at AND a.ctid < b.ctid)
+           )",
+    )
+    .bind(&digits)
+    .execute(&mut **tx)
+    .await?;
+    let updated = sqlx::query(
+        "UPDATE customer_tiers
+         SET phone = $1, tier = $2, updated_at = now()
+         WHERE regexp_replace(phone, '[^0-9]', '', 'g') = $1",
+    )
+    .bind(&digits)
+    .bind(tier)
+    .execute(&mut **tx)
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        sqlx::query(
+            "INSERT INTO customer_tiers (phone, tier, updated_at) VALUES ($1, $2, now())
+             ON CONFLICT (phone) DO UPDATE SET tier = EXCLUDED.tier, updated_at = now()",
+        )
+        .bind(&digits)
+        .bind(tier)
+        .execute(&mut **tx)
+        .await?;
+    }
+    Ok(digits)
 }
 
 /// A merchant application becomes approved when the admin raises the customer
@@ -194,16 +274,9 @@ pub async fn set_user_tier(
     let Some(row) = row else {
         return Ok(None);
     };
-    sqlx::query(
-        "INSERT INTO customer_tiers (phone, tier, updated_at) VALUES ($1, $2, now())
-         ON CONFLICT (phone) DO UPDATE SET tier = EXCLUDED.tier, updated_at = now()",
-    )
-    .bind(&row.phone)
-    .bind(tier)
-    .execute(&mut *tx)
-    .await?;
-    approve_pending_application(&mut tx, &row.phone, tier).await?;
-    sync_customer_tier(&mut tx, &row.phone, tier).await?;
+    let digits = upsert_phone_tier(&mut tx, &row.phone, tier).await?;
+    approve_pending_application(&mut tx, &digits, tier).await?;
+    sync_customer_tier(&mut tx, &digits, tier).await?;
     tx.commit().await?;
     Ok(Some(CustomerDto::from(row)))
 }

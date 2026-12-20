@@ -29,6 +29,24 @@ impl Availability {
     }
 }
 
+/// A merchant tier is offered the product only when its own switch is on and
+/// its own price is set. Retail does not need a merchant price.
+pub fn product_offered(
+    tier: &str,
+    visible_retail: bool,
+    visible_half: bool,
+    visible_wholesale: bool,
+    half_price: Option<f64>,
+    wholesale_price: Option<f64>,
+) -> bool {
+    let priced = |price: Option<f64>| price.is_some_and(|value| value > 0.0);
+    match tier {
+        "half" => visible_half && priced(half_price),
+        "wholesale" => visible_wholesale && priced(wholesale_price),
+        _ => visible_retail,
+    }
+}
+
 /// A product is visible to a customer type when both the product switch and
 /// its category switch are on (or the category is missing).
 pub fn visible_to_tier(
@@ -54,5 +72,58 @@ pub fn visible_to_tier(
                     _ => retail,
                 }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::product_offered;
+
+    #[test]
+    fn half_needs_its_own_price() {
+        assert!(product_offered("half", true, true, true, Some(115.0), None));
+        assert!(!product_offered("half", true, true, true, None, Some(29.0)));
+        assert!(!product_offered("half", true, true, true, Some(0.0), None));
+        assert!(!product_offered(
+            "half",
+            true,
+            false,
+            true,
+            Some(115.0),
+            None
+        ));
+    }
+
+    #[test]
+    fn wholesale_needs_its_own_price() {
+        assert!(product_offered(
+            "wholesale",
+            true,
+            true,
+            true,
+            None,
+            Some(29.0)
+        ));
+        assert!(!product_offered(
+            "wholesale",
+            true,
+            true,
+            true,
+            Some(115.0),
+            None
+        ));
+    }
+
+    #[test]
+    fn retail_does_not_need_a_merchant_price() {
+        assert!(product_offered("retail", true, false, false, None, None));
+        assert!(!product_offered(
+            "retail",
+            false,
+            true,
+            true,
+            Some(10.0),
+            Some(8.0)
+        ));
     }
 }

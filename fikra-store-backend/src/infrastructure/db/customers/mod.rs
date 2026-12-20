@@ -14,4 +14,4 @@ pub use rows::{
     CustomerDto, CustomerRow, MerchantApplicationDto, MerchantApplicationRow,
     MerchantApplicationState, NewApplication, PhoneTier,
 };
-pub use tiers::{list_tiers, set_phone_tier, set_user_tier, tier_for_phone};
+pub use tiers::{apply_phone_tier, list_tiers, set_phone_tier, set_user_tier, tier_for_phone};

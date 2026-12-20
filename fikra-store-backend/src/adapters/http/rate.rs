@@ -43,13 +43,15 @@ async fn write_rate(
     let pool = state.db()?;
     match body.mode.as_str() {
         "manual" => {
-            let rate = body.usd_to_syp.ok_or_else(|| {
-                AppError::validation_error("Manual exchange rate is required")
-            })?;
+            let rate = body
+                .usd_to_syp
+                .ok_or_else(|| AppError::validation_error("Manual exchange rate is required"))?;
             Ok(Json(rate_use_cases::save_manual_rate(pool, rate).await?))
         }
         "live" => Ok(Json(rate_use_cases::refresh_from_source(pool).await?)),
-        _ => Err(AppError::validation_error("Rate mode must be live or manual")),
+        _ => Err(AppError::validation_error(
+            "Rate mode must be live or manual",
+        )),
     }
 }
 

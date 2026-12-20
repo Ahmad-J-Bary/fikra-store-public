@@ -143,7 +143,11 @@ pub async fn customer_cookie(app: &TestApp, phone: &str) -> String {
         None,
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "customer register must succeed: {body}");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "customer register must succeed: {body}"
+    );
     cookie.expect("register sets a session cookie")
 }
 

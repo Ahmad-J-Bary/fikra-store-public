@@ -146,10 +146,13 @@ export function useAdminActions({
   | "uploadMedia"
   | "deleteMedia"
 > {
-  void setMerchantApplications;
   return {
     setCustomerTier: (phone, tier) => {
+      let previousTiers = {} as PersistedState["priceTiers"];
+      let previousCustomers: PersistedState["customers"] = [];
       setState((prev) => {
+        previousTiers = prev.priceTiers;
+        previousCustomers = prev.customers;
         const next = { ...prev, priceTiers: { ...prev.priceTiers, [phoneDigits(phone)]: tier } };
         // An approved merchant with no order must appear in the customers
         // table at once. Add the row now; the reload below replaces its id
@@ -181,11 +184,18 @@ export function useAdminActions({
       // and the server adds the customer row when the phone has no order yet.
       return api
         .setCustomerTier(phone, tier)
+        .catch((error: unknown) => {
+          setState((prev) => ({
+            ...prev,
+            priceTiers: previousTiers,
+            customers: previousCustomers,
+          }));
+          throw error;
+        })
         .then(() => reloadAdminOrders())
         .then(() => api.adminMerchantApplications())
-        .then((applications) => setMerchantApplications(applications))
-        .catch(() => {
-          /* API offline: the local tier stays visible */
+        .then((applications) => {
+          setMerchantApplications(applications);
         });
     },
     deleteProduct: async (id) => {

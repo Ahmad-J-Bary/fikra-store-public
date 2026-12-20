@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, MessageCircle, ShieldCheck, Truck } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
-import { hasDiscount } from "@/shared/lib/mock";
+import { customerHasDiscount } from "@/shared/lib/mock";
 import { mediaUrl } from "@/shared/lib/api";
 import { STORE } from "@/shared/lib/store-config";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
@@ -43,7 +43,7 @@ function HomePage() {
   const home = Route.useLoaderData();
   const products = app.activeProducts;
   const featured = products.filter((p) => p.featured).slice(0, 8);
-  const offers = products.filter((p) => hasDiscount(p)).slice(0, 8);
+  const offers = products.filter((p) => customerHasDiscount(p, app.customerTier)).slice(0, 8);
   const fresh = products.slice(0, 8);
   const sections = home.sections;
   const banners = home.banners.map((banner) => ({

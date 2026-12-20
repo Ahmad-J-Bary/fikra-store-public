@@ -33,7 +33,9 @@ pub async fn create_order(
     }
     let payment_currency = body.payment_currency.trim().to_ascii_uppercase();
     if payment_currency != "USD" && payment_currency != "SYP" {
-        return Err(AppError::validation_error("Payment currency must be USD or SYP"));
+        return Err(AppError::validation_error(
+            "Payment currency must be USD or SYP",
+        ));
     }
     let Some(user) = user else {
         return Err(AppError::Unauthorized("Not signed in".into()));
@@ -113,7 +115,12 @@ pub async fn create_order(
             product.half_wholesale_price_usd,
             product.wholesale_price_usd,
         );
-        let unit = pricing.unit_price(tier_enum);
+        let Some(unit) = pricing.unit_price(tier_enum) else {
+            return Err(AppError::unavailable(&format!(
+                "{} is not available for your account",
+                product.name_en
+            )));
+        };
         let pct = discount_pct(pricing.price, unit);
 
         subtotal += unit * Decimal::from(item.qty);

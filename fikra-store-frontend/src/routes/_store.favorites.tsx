@@ -12,9 +12,7 @@ export const Route = createFileRoute("/_store/favorites")({
 function FavoritesPage() {
   const app = useApp();
   const { t } = app;
-  const favorites = app.products.filter(
-    (product) => app.favorites.includes(product.id) && product.status === "active",
-  );
+  const favorites = app.activeProducts.filter((product) => app.favorites.includes(product.id));
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-5">

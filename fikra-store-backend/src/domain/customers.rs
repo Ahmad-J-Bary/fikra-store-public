@@ -96,19 +96,17 @@ impl PricingInput {
         }
     }
 
-    /// Unit price for a customer tier. Wholesale and half-wholesale prices no longer depend on quantity.
-    pub fn unit_price(&self, tier: PriceTier) -> Decimal {
-        let retail = self.retail_unit();
-        match tier {
-            PriceTier::Retail => retail,
-            PriceTier::Half => self
-                .half_wholesale_price
-                .or(self.wholesale_price)
-                .unwrap_or(retail),
-            PriceTier::Wholesale => self
-                .wholesale_price
-                .or(self.half_wholesale_price)
-                .unwrap_or(retail),
+    /// The price this tier pays. A merchant tier never borrows another tier's price.
+    pub fn unit_price(&self, tier: PriceTier) -> Option<Decimal> {
+        let price = match tier {
+            PriceTier::Retail => self.retail_unit(),
+            PriceTier::Half => self.half_wholesale_price?,
+            PriceTier::Wholesale => self.wholesale_price?,
+        };
+        if price > Decimal::ZERO {
+            Some(price)
+        } else {
+            None
         }
     }
 }
@@ -160,19 +158,52 @@ mod tests {
     #[test]
     fn retail_pays_the_discounted_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Retail), dec!(90));
+        assert_eq!(p.unit_price(PriceTier::Retail), Some(dec!(90)));
     }
 
     #[test]
     fn wholesale_uses_wholesale_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Wholesale), dec!(70));
+        assert_eq!(p.unit_price(PriceTier::Wholesale), Some(dec!(70)));
     }
 
     #[test]
     fn half_tier_uses_half_wholesale_price() {
         let p = input();
-        assert_eq!(p.unit_price(PriceTier::Half), dec!(85));
+        assert_eq!(p.unit_price(PriceTier::Half), Some(dec!(85)));
+    }
+
+    #[test]
+    fn merchant_tiers_do_not_borrow_another_price() {
+        let half_only = PricingInput {
+            half_wholesale_price: Some(dec!(85)),
+            wholesale_price: None,
+            ..input()
+        };
+        assert_eq!(half_only.unit_price(PriceTier::Half), Some(dec!(85)));
+        assert_eq!(half_only.unit_price(PriceTier::Wholesale), None);
+
+        let wholesale_only = PricingInput {
+            half_wholesale_price: None,
+            wholesale_price: Some(dec!(70)),
+            ..input()
+        };
+        assert_eq!(
+            wholesale_only.unit_price(PriceTier::Wholesale),
+            Some(dec!(70))
+        );
+        assert_eq!(wholesale_only.unit_price(PriceTier::Half), None);
+    }
+
+    #[test]
+    fn a_zero_merchant_price_is_not_a_price() {
+        let p = PricingInput {
+            half_wholesale_price: Some(dec!(0)),
+            wholesale_price: Some(dec!(0)),
+            ..input()
+        };
+        assert_eq!(p.unit_price(PriceTier::Half), None);
+        assert_eq!(p.unit_price(PriceTier::Wholesale), None);
     }
 
     #[test]
@@ -212,7 +243,7 @@ mod tests {
             (10, PriceTier::Wholesale),
             (1, PriceTier::Retail),
         ] {
-            total += p.unit_price(tier) * Decimal::from(qty);
+            total += p.unit_price(tier).expect("priced") * Decimal::from(qty);
         }
         assert_eq!(total, dec!(930));
     }

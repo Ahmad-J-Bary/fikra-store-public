@@ -3,7 +3,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
-import { finalUsd, hasDiscount, type Availability } from "@/shared/lib/mock";
+import { customerHasDiscount, customerPriceUsd, type Availability } from "@/shared/lib/mock";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
@@ -112,10 +112,14 @@ function ShopPage() {
     const list = app.activeProducts.filter((product) => {
       if (search.featured && !product.featured) return false;
       if (search.fresh && !product.isNew) return false;
-      if ((search.offers || discounted) && !hasDiscount(product)) return false;
+      if ((search.offers || discounted) && !customerHasDiscount(product, app.customerTier)) {
+        return false;
+      }
       if (cat && product.category !== cat) return false;
       if (availability && product.availability !== availability) return false;
-      const display = convert(finalUsd(product), app.currency);
+      const price = customerPriceUsd(product, app.customerTier);
+      if (price == null) return false;
+      const display = convert(price, app.currency);
       if (display < minValue || display > maxValue) return false;
       if (search.q) {
         const needle = search.q.toLowerCase();
@@ -128,9 +132,17 @@ function ShopPage() {
       case "oldest":
         return [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       case "priceAsc":
-        return [...list].sort((a, b) => finalUsd(a) - finalUsd(b));
+        return [...list].sort(
+          (a, b) =>
+            (customerPriceUsd(a, app.customerTier) ?? 0) -
+            (customerPriceUsd(b, app.customerTier) ?? 0),
+        );
       case "priceDesc":
-        return [...list].sort((a, b) => finalUsd(b) - finalUsd(a));
+        return [...list].sort(
+          (a, b) =>
+            (customerPriceUsd(b, app.customerTier) ?? 0) -
+            (customerPriceUsd(a, app.customerTier) ?? 0),
+        );
       case "nameAsc":
         return [...list].sort((a, b) => a.name.ar.localeCompare(b.name.ar, "ar"));
       case "nameDesc":
@@ -141,6 +153,7 @@ function ShopPage() {
   }, [
     app.activeProducts,
     app.currency,
+    app.customerTier,
     app.lang,
     availability,
     cat,

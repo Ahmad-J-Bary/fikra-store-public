@@ -150,18 +150,13 @@ export function PriceBlock({
   const { t, customerTier } = useApp();
   const pct = discountPct(product);
   const tierPrice = tierUnitUsd(product, customerTier, qty);
-  const wholesale =
-    customerTier !== "retail" &&
-    product.wholesalePrice != null &&
-    tierPrice === product.wholesalePrice;
 
-  if (tierPrice != null) {
+  if (customerTier !== "retail") {
+    if (tierPrice == null) return null;
     return (
       <PriceBlockView
         price={<Money usd={tierPrice} {...(currency ? { currency } : {})} />}
-        compareAt={<Money usd={finalUsd(product)} {...(currency ? { currency } : {})} />}
-        compareAtClassName="text-xs"
-        badge={t(wholesale ? "price.wholesale" : "price.halfWholesale")}
+        badge={t(customerTier === "wholesale" ? "price.wholesale" : "price.halfWholesale")}
         badgeClassName="bg-secondary text-secondary-foreground"
         {...(large ? { large } : {})}
         {...(stacked ? { stacked } : {})}
@@ -187,28 +182,20 @@ export function PriceBlock({
 
 export function WholesalePrices({ product, currency }: { product: Product; currency?: Currency }) {
   const { t, customerTier } = useApp();
-  const half = product.halfWholesalePrice;
-  const whole = product.wholesalePrice;
-  if (customerTier === "retail" || (half == null && whole == null)) return null;
-  const rows = [
-    ...(half != null
-      ? [
-          {
-            label: t("price.halfWholesale"),
-            value: <Money usd={half} {...(currency ? { currency } : {})} />,
-          },
-        ]
-      : []),
-    ...(whole != null
-      ? [
-          {
-            label: t("price.wholesale"),
-            value: <Money usd={whole} {...(currency ? { currency } : {})} />,
-          },
-        ]
-      : []),
-  ];
-  return <WholesalePricesView title={t("price.wholesaleTitle")} rows={rows} />;
+  if (customerTier === "retail") return null;
+  const price = tierUnitUsd(product, customerTier);
+  if (price == null) return null;
+  return (
+    <WholesalePricesView
+      title={t("price.wholesaleTitle")}
+      rows={[
+        {
+          label: t(customerTier === "wholesale" ? "price.wholesale" : "price.halfWholesale"),
+          value: <Money usd={price} {...(currency ? { currency } : {})} />,
+        },
+      ]}
+    />
+  );
 }
 
 export function DiscountPreview({

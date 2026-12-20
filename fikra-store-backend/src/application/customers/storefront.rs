@@ -61,6 +61,11 @@ pub async fn apply_merchant(
     let city = input.city.trim();
     let expected_quantity = input.expected_quantity.trim();
 
+    if db::marketers::marketer_phone_taken(pool, &phone).await? {
+        return Err(AppError::Forbidden(
+            "This phone already belongs to a marketer account".into(),
+        ));
+    }
     if let Some(existing) = db::customers::find_application_by_phone(pool, &phone).await?
         && existing.status == "approved"
     {
@@ -100,7 +105,10 @@ pub async fn update_profile(
     phone: Option<&str>,
     display_currency: Option<&str>,
 ) -> Result<UserRow, AppError> {
-    let display_currency = match display_currency.map(str::trim).filter(|value| !value.is_empty()) {
+    let display_currency = match display_currency
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
         Some(value) if value == "USD" || value == "SYP" => Some(value),
         Some(_) => {
             return Err(AppError::validation_error(

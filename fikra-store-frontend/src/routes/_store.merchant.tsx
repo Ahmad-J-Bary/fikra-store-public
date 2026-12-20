@@ -102,6 +102,7 @@ function MerchantPage() {
         setData(res);
         setEditing(false);
         toast.success(t("merchant.sent"));
+        void app.refreshProgramSession();
       })
       .catch(() => setError(t("merchant.applyError")))
       .finally(() => setBusy(false));
@@ -112,9 +113,22 @@ function MerchantPage() {
 
   return (
     <div className={authPageClass}>
-      {loading ? (
+      {loading || !app.sessionChecked ? (
         <div className="mt-10 flex justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+        </div>
+      ) : app.marketerSignedIn ? (
+        <div className={authFormClass}>
+          <h1 className={authTitleClass}>{t("merchant.marketerBlockedTitle")}</h1>
+          <p className="text-center text-sm text-muted-foreground">
+            {t("merchant.marketerBlockedBody")}
+          </p>
+          <Link
+            to="/marketer"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground"
+          >
+            {t("merchant.openMarketer")}
+          </Link>
         </div>
       ) : !customer ? (
         <div className={authFormClass}>

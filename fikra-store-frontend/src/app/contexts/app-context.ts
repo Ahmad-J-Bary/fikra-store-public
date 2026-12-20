@@ -50,6 +50,13 @@ export interface AppContextValue extends PersistedState {
   removeCoupon: () => void;
   /** Wholesale tier of the signed-in customer. Guests always get retail. */
   customerTier: PriceTier;
+  /** True after the session cookie has been checked for marketer or merchant status. */
+  sessionChecked: boolean;
+  /** True when the current cookie belongs to a marketer account. */
+  marketerSignedIn: boolean;
+  /** True when this customer is a merchant or has a pending merchant application. */
+  blocksMarketerJoin: boolean;
+  refreshProgramSession: () => Promise<void>;
   t: (key: string, vars?: Record<string, string | number>) => string;
   money: (usd: number, currency?: Currency) => string;
   date: (iso: string, withTime?: boolean) => string;

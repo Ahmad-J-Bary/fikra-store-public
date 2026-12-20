@@ -59,11 +59,11 @@ pub(super) const COLUMNS_P: &str = "p.id, p.slug, p.name_ar, p.name_en, p.descri
 
 pub(super) const CATEGORY_COLUMNS: &str = "slug, name_ar, name_en, sort_order, active, image_url, visible_to_retail, visible_to_half, visible_to_wholesale";
 
-/// Product column that holds the switch of this tier.
-pub(super) fn product_tier_column(tier: &str) -> &'static str {
+/// A product is offered to this tier. Merchant tiers also need their own price.
+pub(super) fn product_tier_offer(tier: &str) -> &'static str {
     match tier {
-        "half" => "p.visible_to_half",
-        "wholesale" => "p.visible_to_wholesale",
+        "half" => "p.visible_to_half AND p.half_wholesale_price_usd > 0",
+        "wholesale" => "p.visible_to_wholesale AND p.wholesale_price_usd > 0",
         _ => "p.visible_to_retail",
     }
 }

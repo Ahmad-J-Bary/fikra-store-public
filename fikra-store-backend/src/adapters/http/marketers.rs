@@ -1,6 +1,8 @@
 //! Marketers: apply, sign in, read the code and commission, and admin screens.
 
-use crate::adapters::http::auth::{create_session, current_admin, current_user, session_cookie};
+use crate::adapters::http::auth::{
+    create_session, current_admin, current_user, optional_user, session_cookie,
+};
 use crate::application::marketers as marketer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db;
@@ -106,10 +108,18 @@ fn parse_id(raw: &str) -> Result<Uuid, AppError> {
 async fn apply(
     State(state): State<AppState>,
     addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
     Json(body): Json<ApplyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "marketer-apply")?;
     let pool = state.db()?;
+    if let Some(user) = optional_user(&state, &headers).await?
+        && marketer_use_cases::customer_blocks_marketer(pool, &user).await?
+    {
+        return Err(AppError::Forbidden(
+            "A merchant account cannot join as a marketer".into(),
+        ));
+    }
     let (id, me) = marketer_use_cases::apply_marketer(
         pool,
         &body.full_name,

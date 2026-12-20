@@ -54,7 +54,12 @@ export function PanelTiers(props: Record<string, any>) {
                 label={t("editor.halfWholesalePrice")}
                 unit={symbol}
                 value={form.halfWholesalePrice}
-                onChange={(value) => patch({ halfWholesalePrice: value })}
+                onChange={(value) =>
+                  patch({
+                    halfWholesalePrice: value,
+                    ...(Number(value) > 0 ? {} : { visibleToHalf: false }),
+                  })
+                }
               />
               <DiscountBlock
                 label={t("editor.discountToggle")}
@@ -73,7 +78,8 @@ export function PanelTiers(props: Record<string, any>) {
               />
               <SwitchRow
                 label={t("editor.showToHalf")}
-                checked={form.visibleToHalf}
+                checked={form.visibleToHalf && prices.halfFinal > 0}
+                disabled={!(prices.halfFinal > 0)}
                 onChange={(checked) => patch({ visibleToHalf: checked })}
               />
             </PanelSection>
@@ -89,7 +95,12 @@ export function PanelTiers(props: Record<string, any>) {
                 label={t("editor.wholesalePrice")}
                 unit={symbol}
                 value={form.wholesalePrice}
-                onChange={(value) => patch({ wholesalePrice: value })}
+                onChange={(value) =>
+                  patch({
+                    wholesalePrice: value,
+                    ...(Number(value) > 0 ? {} : { visibleToWholesale: false }),
+                  })
+                }
               />
               <DiscountBlock
                 label={t("editor.discountToggle")}
@@ -108,7 +119,8 @@ export function PanelTiers(props: Record<string, any>) {
               />
               <SwitchRow
                 label={t("editor.showToWholesale")}
-                checked={form.visibleToWholesale}
+                checked={form.visibleToWholesale && prices.wholesaleFinal > 0}
+                disabled={!(prices.wholesaleFinal > 0)}
                 onChange={(checked) => patch({ visibleToWholesale: checked })}
               />
             </PanelSection>

@@ -1,7 +1,9 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{cleanup_phone, customer_cookie, insert_product, send, setup, test_phone, unique};
+use common::{
+    admin_cookie, cleanup_phone, customer_cookie, insert_product, send, setup, test_phone, unique,
+};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -105,6 +107,169 @@ async fn merchant_application_and_tier_require_a_customer_session() {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+async fn cleanup_program_phone(app: &common::TestApp, phone: &str) {
+    let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
+    let _ = sqlx::query("DELETE FROM merchant_applications WHERE phone = $1 OR phone = $2")
+        .bind(phone)
+        .bind(&digits)
+        .execute(&app.pool)
+        .await;
+    cleanup_phone(app, phone).await;
+}
+
+fn marketer_apply_body(email: &str, phone: &str) -> serde_json::Value {
+    json!({
+        "full_name": "مسوق",
+        "email": email,
+        "phone": phone,
+        "password": "marketer12",
+    })
+}
+
+#[tokio::test]
+async fn merchant_cannot_apply_as_marketer() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+    let admin = admin_cookie(&app).await;
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/admin/customers/tiers",
+        Some(json!({ "phone": phone, "tier": "half" })),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let email = format!("{}@example.test", unique("marketer"));
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body(&email, &test_phone())),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body(
+            &format!("{}@example.test", unique("marketer")),
+            &phone,
+        )),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    cleanup_program_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn pending_merchant_application_blocks_marketer_apply() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/customers/merchant-application",
+        Some(json!({
+            "phone": phone,
+            "store_name": "محل اختبار",
+            "business_type": "",
+            "city": "الدانا",
+            "expected_quantity": ""
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body(
+            &format!("{}@example.test", unique("marketer")),
+            &test_phone(),
+        )),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    cleanup_program_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn marketer_phone_cannot_apply_as_merchant() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("marketer"));
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body(&email, &phone)),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let customer_phone = phone.clone();
+    let cookie = customer_cookie(&app, &customer_phone).await;
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/customers/merchant-application",
+        Some(json!({
+            "phone": customer_phone,
+            "store_name": "محل اختبار",
+            "business_type": "",
+            "city": "الدانا",
+            "expected_quantity": ""
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let marketer_cookie = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/login",
+        Some(json!({ "email": email, "password": "marketer12", "remember": true })),
+        None,
+    )
+    .await
+    .2
+    .expect("marketer session");
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/customers/merchant-application",
+        Some(json!({
+            "phone": phone,
+            "store_name": "محل اختبار",
+            "business_type": "",
+            "city": "الدانا",
+            "expected_quantity": ""
+        })),
+        Some(&marketer_cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    cleanup_program_phone(&app, &phone).await;
 }
 
 #[tokio::test]

@@ -68,11 +68,28 @@ pub struct ProductDto {
 }
 
 impl ProductDto {
-    pub fn from_row(row: ProductRow, reveal_wholesale: bool) -> Self {
+    /// A merchant receives only the price of their own tier. Retail receives neither.
+    /// Retail discounts stay off merchant catalog responses.
+    pub fn for_audience(
+        row: ProductRow,
+        audience: crate::application::catalog::PriceAudience,
+    ) -> Self {
+        use crate::application::catalog::PriceAudience;
         let mut dto = Self::from(row);
-        if !reveal_wholesale {
-            dto.wholesale_price_usd = None;
-            dto.half_wholesale_price_usd = None;
+        match audience {
+            PriceAudience::Admin => {}
+            PriceAudience::Half => {
+                dto.wholesale_price_usd = None;
+                dto.discount = None;
+            }
+            PriceAudience::Wholesale => {
+                dto.half_wholesale_price_usd = None;
+                dto.discount = None;
+            }
+            PriceAudience::Retail => {
+                dto.wholesale_price_usd = None;
+                dto.half_wholesale_price_usd = None;
+            }
         }
         dto
     }
