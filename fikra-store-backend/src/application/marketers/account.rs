@@ -1,12 +1,15 @@
 //! Marketer signup, sign-in, and public discount codes.
 
 use crate::domain::digits_only;
-use crate::domain::identity::{normalize_email, valid_email};
-use crate::domain::marketers::normalize_code;
+use crate::domain::marketers::{
+    normalize_code, valid_channels, valid_note, valid_payouts, valid_profile_link,
+};
 use crate::errors::AppError;
 use crate::infrastructure::db;
 use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::db::marketers::{MarketerMe, NewMarketer};
+use crate::infrastructure::db::marketers::{
+    ConvertMarketer, MarketerMe, PayoutDetails, PayoutMethod,
+};
 use uuid::Uuid;
 
 /// A merchant, or a customer waiting on a merchant application, cannot join as a marketer.
@@ -40,68 +43,87 @@ pub async fn account_taken(pool: &db::DbPool, email: &str) -> Result<bool, AppEr
     Ok(db::marketers::account_taken(pool, email).await?)
 }
 
+pub struct ApplyInput<'a> {
+    pub channels: &'a [String],
+    pub link: &'a str,
+    pub note: &'a str,
+    pub methods: &'a [(String, String)],
+    pub fav: &'a str,
+    pub agree: bool,
+}
+
+/// Convert the signed-in retail customer into a pending marketer.
 pub async fn apply_marketer(
     pool: &db::DbPool,
-    full_name: &str,
-    email: &str,
-    phone: &str,
-    password: &str,
-    instagram: &str,
-    whatsapp: &str,
-    note: &str,
-) -> Result<(Uuid, MarketerMe), AppError> {
-    let full_name = full_name.trim();
-    if full_name.is_empty() {
-        return Err(AppError::validation_error("Full name is required"));
+    user: &UserRow,
+    input: ApplyInput<'_>,
+) -> Result<MarketerMe, AppError> {
+    if user.role != "customer" {
+        return Err(AppError::Forbidden("Customer session required".into()));
     }
-    let email = normalize_email(email);
-    if !valid_email(&email) {
-        return Err(AppError::validation_error("A valid email is required"));
+    if !input.agree {
+        return Err(AppError::validation_error("You must agree to the terms"));
     }
-    let digits = digits_only(phone);
-    if !(8..=15).contains(&digits.len()) {
-        return Err(AppError::validation_error("Phone number is not valid"));
-    }
-    if !crate::infrastructure::security::password_length_ok(password) {
-        return Err(AppError::validation_error(
-            "Password must be between 8 and 128 characters",
-        ));
-    }
-    if db::marketers::account_taken(pool, &email).await? {
-        return Err(AppError::validation_error(
-            "This email is already registered",
-        ));
-    }
-    if phone_blocks_marketer(pool, &digits).await? {
+    if customer_blocks_marketer(pool, user).await? {
         return Err(AppError::Forbidden(
-            "This phone already belongs to a merchant account".into(),
+            "A merchant account cannot join as a marketer".into(),
         ));
     }
+    if db::marketers::marketer_phone_taken(pool, &user.phone).await? {
+        return Err(AppError::Forbidden(
+            "This phone already belongs to a marketer account".into(),
+        ));
+    }
+
+    let channels = valid_channels(input.channels)?;
+    let link = valid_profile_link(input.link)?;
+    let note = valid_note(input.note)?;
+    let (payouts, fav) = valid_payouts(input.methods, input.fav)?;
+
+    let instagram = if channels.iter().any(|item| item == "instagram") {
+        link.clone()
+    } else {
+        String::new()
+    };
+    let whatsapp = if channels.iter().any(|item| item == "whatsapp") {
+        user.phone.clone()
+    } else {
+        String::new()
+    };
+    let channels_json = serde_json::to_string(&channels)?;
+    let payout_json = serde_json::to_string(
+        &payouts
+            .iter()
+            .map(|item| PayoutMethod {
+                k: item.k.clone(),
+                details: PayoutDetails {
+                    number: item.number.clone(),
+                },
+            })
+            .collect::<Vec<_>>(),
+    )?;
+
     let (discount_pct, commission_pct) = db::marketers::default_rates(pool).await?;
-    let password_hash = crate::infrastructure::security::hash_secret_async(password.to_string())
-        .await
-        .map_err(AppError::Internal)?;
-    let id = Uuid::new_v4();
-    db::marketers::insert_marketer(
+    let converted = db::marketers::convert_customer_to_marketer(
         pool,
-        &NewMarketer {
-            id,
-            email: &email,
-            password_hash: &password_hash,
-            full_name,
-            phone: phone.trim(),
-            instagram: instagram.trim(),
-            whatsapp: whatsapp.trim(),
-            note: note.trim(),
+        &ConvertMarketer {
+            user_id: user.id,
+            instagram: &instagram,
+            whatsapp: &whatsapp,
+            note: &note,
+            channels: &channels_json,
+            profile_link: &link,
+            payout_methods: &payout_json,
+            payout_fav: &fav,
         },
         discount_pct,
         commission_pct,
     )
     .await?;
-    let me = db::marketers::load_me(pool, id)
-        .await?
-        .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))?;
-    Ok((id, me))
+    if !converted {
+        return Err(AppError::Forbidden("Customer session required".into()));
+    }
+    load_me(pool, user.id).await
 }
 
 pub async fn login_marketer(
@@ -109,7 +131,7 @@ pub async fn login_marketer(
     email: &str,
     password: &str,
 ) -> Result<(Uuid, MarketerMe), AppError> {
-    let email = normalize_email(email);
+    let email = crate::domain::identity::normalize_email(email);
     if email.is_empty() || password.is_empty() {
         return Err(AppError::Unauthorized("Wrong email or password".into()));
     }

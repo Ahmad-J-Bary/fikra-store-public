@@ -1,7 +1,7 @@
 //! Marketer shapes for the storefront account and the admin screens.
 
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -49,7 +49,44 @@ pub struct MarketerMe {
     pub orders: Vec<MarketerOrder>,
 }
 
-#[derive(FromRow, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PayoutDetails {
+    #[serde(default)]
+    pub number: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PayoutMethod {
+    pub k: String,
+    #[serde(default)]
+    pub details: PayoutDetails,
+}
+
+#[derive(FromRow)]
+pub struct MarketerAdminDbRow {
+    pub id: Uuid,
+    pub full_name: String,
+    pub phone: String,
+    pub code: String,
+    pub status: String,
+    pub customer_discount_pct: f64,
+    pub commission_pct: f64,
+    pub instagram: String,
+    pub whatsapp: String,
+    pub note: String,
+    pub channels: String,
+    pub profile_link: String,
+    pub payout_methods: String,
+    pub payout_fav: String,
+    pub created_at: DateTime<Utc>,
+    pub orders_count: i64,
+    pub orders_total_usd: f64,
+    pub pending_usd: f64,
+    pub earned_usd: f64,
+    pub paid_usd: f64,
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MarketerAdminRow {
     pub id: Uuid,
@@ -62,12 +99,43 @@ pub struct MarketerAdminRow {
     pub instagram: String,
     pub whatsapp: String,
     pub note: String,
+    pub channels: Vec<String>,
+    pub profile_link: String,
+    pub payout_methods: Vec<PayoutMethod>,
+    pub payout_fav: String,
     pub created_at: DateTime<Utc>,
     pub orders_count: i64,
     pub orders_total_usd: f64,
     pub pending_usd: f64,
     pub earned_usd: f64,
     pub paid_usd: f64,
+}
+
+impl From<MarketerAdminDbRow> for MarketerAdminRow {
+    fn from(row: MarketerAdminDbRow) -> Self {
+        Self {
+            id: row.id,
+            full_name: row.full_name,
+            phone: row.phone,
+            code: row.code,
+            status: row.status,
+            customer_discount_pct: row.customer_discount_pct,
+            commission_pct: row.commission_pct,
+            instagram: row.instagram,
+            whatsapp: row.whatsapp,
+            note: row.note,
+            channels: serde_json::from_str(&row.channels).unwrap_or_default(),
+            profile_link: row.profile_link,
+            payout_methods: serde_json::from_str(&row.payout_methods).unwrap_or_default(),
+            payout_fav: row.payout_fav,
+            created_at: row.created_at,
+            orders_count: row.orders_count,
+            orders_total_usd: row.orders_total_usd,
+            pending_usd: row.pending_usd,
+            earned_usd: row.earned_usd,
+            paid_usd: row.paid_usd,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -99,13 +167,13 @@ pub struct DefaultsDto {
     pub commission_pct: f64,
 }
 
-pub struct NewMarketer<'a> {
-    pub id: Uuid,
-    pub email: &'a str,
-    pub password_hash: &'a str,
-    pub full_name: &'a str,
-    pub phone: &'a str,
+pub struct ConvertMarketer<'a> {
+    pub user_id: Uuid,
     pub instagram: &'a str,
     pub whatsapp: &'a str,
     pub note: &'a str,
+    pub channels: &'a str,
+    pub profile_link: &'a str,
+    pub payout_methods: &'a str,
+    pub payout_fav: &'a str,
 }

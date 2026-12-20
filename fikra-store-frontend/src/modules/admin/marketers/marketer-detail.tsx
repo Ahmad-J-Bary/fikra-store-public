@@ -32,6 +32,28 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 
+function channelLabel(t: (key: string) => string, channel: string) {
+  const keys: Record<string, string> = {
+    instagram: "adminMarketers.channelInstagram",
+    tiktok: "adminMarketers.channelTiktok",
+    facebook: "adminMarketers.channelFacebook",
+    whatsapp: "adminMarketers.channelWhatsapp",
+    snapchat: "adminMarketers.channelSnapchat",
+    website: "adminMarketers.channelWebsite",
+    other: "adminMarketers.channelOther",
+  };
+  return keys[channel] ? t(keys[channel]) : channel;
+}
+
+function payoutLabel(t: (key: string) => string, method: string) {
+  const keys: Record<string, string> = {
+    cash: "adminMarketers.payoutCash",
+    shamcash: "adminMarketers.payoutShamcash",
+    syriatel: "adminMarketers.payoutSyriatel",
+  };
+  return keys[method] ? t(keys[method]) : method;
+}
+
 export function MarketerDetail(props: Record<string, any>) {
   const { app, busy, commissionKey, confirm, detailFor, detailLoading, earnedOrders, marketerOrders, payCommission, runConfirm, setConfirm, setDetailFor, setDetailOrders, statusKey, statusTone, t } = props;
   return (
@@ -92,7 +114,43 @@ export function MarketerDetail(props: Record<string, any>) {
                   </div>
                 </dl>
                 <div className="mt-2 border-t pt-2">
-                  <p className="font-bold">{t("adminMarketers.contact")}</p>
+                  <p className="font-bold">{t("adminMarketers.channels")}</p>
+                  {Array.isArray(detailFor.channels) && detailFor.channels.length > 0 ? (
+                    <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
+                      {detailFor.channels.map((channel: string) => (
+                        <span key={channel}>{channelLabel(t, channel)}</span>
+                      ))}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-muted-foreground">{t("adminMarketers.noChannels")}</p>
+                  )}
+                  {detailFor.profileLink ? (
+                    <p className="mt-2">
+                      <span className="font-bold">{t("adminMarketers.profileLink")}:</span>{" "}
+                      <span className="ltr-iso text-muted-foreground">{detailFor.profileLink}</span>
+                    </p>
+                  ) : null}
+                  <p className="mt-2 font-bold">{t("adminMarketers.payouts")}</p>
+                  {Array.isArray(detailFor.payoutMethods) && detailFor.payoutMethods.length > 0 ? (
+                    <ul className="mt-1 grid gap-1 text-muted-foreground">
+                      {detailFor.payoutMethods.map(
+                        (method: { k: string; details?: { number?: string } }) => (
+                          <li key={method.k}>
+                            {payoutLabel(t, method.k)}
+                            {method.details?.number ? (
+                              <span className="ltr-iso"> — {method.details.number}</span>
+                            ) : null}
+                            {detailFor.payoutFav === method.k
+                              ? ` (${t("adminMarketers.payoutFav")})`
+                              : ""}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-muted-foreground">{t("adminMarketers.noPayouts")}</p>
+                  )}
+                  <p className="mt-2 font-bold">{t("adminMarketers.contact")}</p>
                   {detailFor.instagram || detailFor.whatsapp ? (
                     <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
                       {detailFor.instagram && (

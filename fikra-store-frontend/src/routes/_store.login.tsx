@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   authDescribedBy,
@@ -54,14 +54,23 @@ function LoginPage() {
   const [focusToken, setFocusToken] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  const afterLogin = () => {
+  const afterLogin = (role: string) => {
     toast.success(t("common.signIn"));
     if (redirect) {
       void navigate({ to: redirect });
       return;
     }
+    if (role === "marketer") {
+      void navigate({ to: "/marketer" });
+      return;
+    }
     void navigate({ to: "/account", search: { tab: "profile" } });
   };
+
+  useEffect(() => {
+    if (!app.sessionChecked || !app.marketerSignedIn) return;
+    void navigate({ to: redirect || "/marketer" });
+  }, [app.marketerSignedIn, app.sessionChecked, navigate, redirect]);
 
   const submit = async () => {
     const next = compactErrors([
@@ -79,6 +88,11 @@ function LoginPage() {
     setBusy(true);
     try {
       const result = await api.login(email.trim(), password, remember);
+      if (result.user.role === "marketer") {
+        await app.refreshProgramSession();
+        afterLogin("marketer");
+        return;
+      }
       if (result.user.role !== "customer") {
         await api.logout();
         setAttempted(true);
@@ -91,7 +105,7 @@ function LoginPage() {
         phone: result.user.phone,
         email: result.user.email,
       });
-      afterLogin();
+      afterLogin("customer");
     } catch (err) {
       const mapped = serverAuthMessage(err, t);
       setAttempted(true);

@@ -1,8 +1,6 @@
 //! Marketers: apply, sign in, read the code and commission, and admin screens.
 
-use crate::adapters::http::auth::{
-    create_session, current_admin, current_user, optional_user, session_cookie,
-};
+use crate::adapters::http::auth::{create_session, current_admin, current_user, session_cookie};
 use crate::application::marketers as marketer_use_cases;
 use crate::errors::AppError;
 use crate::infrastructure::db;
@@ -56,18 +54,33 @@ pub fn admin_router() -> Router<AppState> {
         .route("/:id", get(marketer_detail).put(update_marketer))
 }
 
+#[derive(Deserialize, Default)]
+pub struct ApplyPayoutDetails {
+    #[serde(default)]
+    pub number: String,
+}
+
+#[derive(Deserialize)]
+pub struct ApplyPayoutMethod {
+    pub k: String,
+    #[serde(default)]
+    pub details: ApplyPayoutDetails,
+}
+
 #[derive(Deserialize)]
 pub struct ApplyRequest {
-    pub full_name: String,
-    pub email: String,
-    pub phone: String,
-    pub password: String,
     #[serde(default)]
-    pub instagram: String,
+    pub channels: Vec<String>,
     #[serde(default)]
-    pub whatsapp: String,
+    pub link: String,
     #[serde(default)]
     pub note: String,
+    #[serde(default)]
+    pub methods: Vec<ApplyPayoutMethod>,
+    #[serde(default)]
+    pub fav: String,
+    #[serde(default)]
+    pub agree: bool,
 }
 
 #[derive(Deserialize)]
@@ -112,31 +125,27 @@ async fn apply(
     Json(body): Json<ApplyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "marketer-apply")?;
+    let user = current_user(&state, &headers).await?;
     let pool = state.db()?;
-    if let Some(user) = optional_user(&state, &headers).await?
-        && marketer_use_cases::customer_blocks_marketer(pool, &user).await?
-    {
-        return Err(AppError::Forbidden(
-            "A merchant account cannot join as a marketer".into(),
-        ));
-    }
-    let (id, me) = marketer_use_cases::apply_marketer(
+    let methods: Vec<(String, String)> = body
+        .methods
+        .iter()
+        .map(|item| (item.k.clone(), item.details.number.clone()))
+        .collect();
+    let me = marketer_use_cases::apply_marketer(
         pool,
-        &body.full_name,
-        &body.email,
-        &body.phone,
-        &body.password,
-        &body.instagram,
-        &body.whatsapp,
-        &body.note,
+        &user,
+        marketer_use_cases::ApplyInput {
+            channels: &body.channels,
+            link: &body.link,
+            note: &body.note,
+            methods: &methods,
+            fav: &body.fav,
+            agree: body.agree,
+        },
     )
     .await?;
-    let remember = true;
-    let token = create_session(&state, id, remember).await?;
-    Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
-        Json(me),
-    ))
+    Ok(Json(me))
 }
 
 async fn login(

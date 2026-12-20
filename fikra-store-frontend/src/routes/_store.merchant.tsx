@@ -1,15 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Clock, Loader2, LogIn, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   AuthField,
   authFormClass,
-  authPageClass,
   authSubmitClass,
   authTitleClass,
 } from "@/modules/storefront/auth/auth-form";
 import { authInputClass } from "@/modules/storefront/auth/auth-fields";
+import {
+  ProgramBlockedCard,
+  ProgramCard,
+  ProgramGuestCard,
+  ProgramLoading,
+  ProgramPage,
+  programPrimaryLinkClass,
+} from "@/modules/storefront/program-page";
 import { api, type MerchantApplicationState } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { Button } from "@/shared/ui/button";
@@ -112,42 +119,31 @@ function MerchantPage() {
   const tier = data?.priceTier ?? app.customerTier;
 
   return (
-    <div className={authPageClass}>
+    <ProgramPage>
       {loading || !app.sessionChecked ? (
-        <div className="mt-10 flex justify-center">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
-        </div>
+        <ProgramLoading />
       ) : app.marketerSignedIn ? (
-        <div className={authFormClass}>
-          <h1 className={authTitleClass}>{t("merchant.marketerBlockedTitle")}</h1>
-          <p className="text-center text-sm text-muted-foreground">
-            {t("merchant.marketerBlockedBody")}
-          </p>
-          <Link
-            to="/marketer"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground"
-          >
-            {t("merchant.openMarketer")}
-          </Link>
-        </div>
+        <ProgramBlockedCard
+          title={t("merchant.marketerBlockedTitle")}
+          body={t("merchant.marketerBlockedBody")}
+          action={
+            <Link to="/marketer" className={programPrimaryLinkClass}>
+              {t("merchant.openMarketer")}
+            </Link>
+          }
+        />
       ) : !customer ? (
-        <div className={authFormClass}>
-          <h1 className={authTitleClass}>{t("merchant.title")}</h1>
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-surface-muted">
-            <LogIn className="size-5 text-muted-foreground" aria-hidden />
-          </span>
-          <p className="text-center text-sm text-muted-foreground">{t("merchant.loginRequired")}</p>
-          <Link
-            to="/login"
-            search={{ redirect: "/merchant" }}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground"
-          >
-            {t("merchant.signIn")}
-          </Link>
-        </div>
+        <ProgramGuestCard
+          title={t("merchant.title")}
+          body={t("merchant.loginRequired")}
+          action={
+            <Link to="/login" search={{ redirect: "/merchant" }} className={programPrimaryLinkClass}>
+              {t("merchant.signIn")}
+            </Link>
+          }
+        />
       ) : application && !editing ? (
-        <div className={authFormClass}>
-          <h1 className={authTitleClass}>{t("merchant.title")}</h1>
+        <ProgramCard title={t("merchant.title")}>
           {application.status === "pending" && (
             <>
               <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
@@ -219,7 +215,7 @@ function MerchantPage() {
           >
             {t("merchant.backHome")}
           </Link>
-        </div>
+        </ProgramCard>
       ) : (
         <form
           className={authFormClass}
@@ -302,6 +298,6 @@ function MerchantPage() {
           </div>
         </form>
       )}
-    </div>
+    </ProgramPage>
   );
 }

@@ -1,6 +1,6 @@
 //! The marketer's own account: signup, login, and the personal dashboard.
 
-use super::rows::{CodeInfo, MarketerMe, MarketerOrder, MarketerStats, NewMarketer};
+use super::rows::{CodeInfo, ConvertMarketer, MarketerMe, MarketerOrder, MarketerStats};
 use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -60,38 +60,45 @@ pub async fn default_rates(pool: &DbPool) -> Result<(f64, f64), sqlx::Error> {
     Ok(defaults.unwrap_or((5.0, 5.0)))
 }
 
-pub async fn insert_marketer(
+/// Turn a signed-in customer into a pending marketer on the same account.
+pub async fn convert_customer_to_marketer(
     pool: &DbPool,
-    body: &NewMarketer<'_>,
+    body: &ConvertMarketer<'_>,
     discount_pct: f64,
     commission_pct: f64,
-) -> Result<(), sqlx::Error> {
+) -> Result<bool, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    sqlx::query(
-        "INSERT INTO users (id, email, password_hash, full_name, phone, role)
-         VALUES ($1,$2,$3,$4,$5,'marketer')",
+    let updated = sqlx::query(
+        "UPDATE users SET role = 'marketer' WHERE id = $1 AND role = 'customer' AND is_active = TRUE",
     )
-    .bind(body.id)
-    .bind(body.email)
-    .bind(body.password_hash)
-    .bind(body.full_name)
-    .bind(body.phone)
+    .bind(body.user_id)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        tx.rollback().await?;
+        return Ok(false);
+    }
     sqlx::query(
-        "INSERT INTO marketers (user_id, status, customer_discount_pct, commission_pct, instagram, whatsapp, note)
-         VALUES ($1, 'pending', $2, $3, $4, $5, $6)",
+        "INSERT INTO marketers (
+            user_id, status, customer_discount_pct, commission_pct,
+            instagram, whatsapp, note, channels, profile_link, payout_methods, payout_fav
+         ) VALUES ($1, 'pending', $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
-    .bind(body.id)
+    .bind(body.user_id)
     .bind(discount_pct)
     .bind(commission_pct)
     .bind(body.instagram)
     .bind(body.whatsapp)
     .bind(body.note)
+    .bind(body.channels)
+    .bind(body.profile_link)
+    .bind(body.payout_methods)
+    .bind(body.payout_fav)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(())
+    Ok(true)
 }
 
 pub async fn find_marketer_login(

@@ -158,6 +158,10 @@ export interface MarketerAdminRow {
   instagram: string;
   whatsapp: string;
   note: string;
+  channels: string[];
+  profileLink: string;
+  payoutMethods: MarketerPayoutMethod[];
+  payoutFav: string;
   createdAt: string;
   ordersCount: number;
   ordersTotalUsd: number;
@@ -187,14 +191,29 @@ export interface MarketerDefaults {
   commissionPct: number;
 }
 
+export type MarketerChannel =
+  | "instagram"
+  | "tiktok"
+  | "facebook"
+  | "whatsapp"
+  | "snapchat"
+  | "website"
+  | "other";
+
+export type MarketerPayoutKey = "cash" | "shamcash" | "syriatel";
+
+export interface MarketerPayoutMethod {
+  k: string;
+  details: { number: string };
+}
+
 export interface MarketerApplyInput {
-  fullName: string;
-  email: string;
-  phone: string;
-  password: string;
-  instagram?: string | undefined;
-  whatsapp?: string | undefined;
+  channels: string[];
+  link?: string | undefined;
   note?: string | undefined;
+  methods: MarketerPayoutMethod[];
+  fav: string;
+  agree: boolean;
 }
 
 export type MerchantApplicationStatus = "pending" | "approved" | "rejected";

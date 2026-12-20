@@ -1,6 +1,8 @@
 //! Admin queries and commands for marketers.
 
-use super::rows::{DefaultsDto, MarketerAdminDetail, MarketerAdminOrder, MarketerAdminRow};
+use super::rows::{
+    DefaultsDto, MarketerAdminDbRow, MarketerAdminDetail, MarketerAdminOrder, MarketerAdminRow,
+};
 use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -20,7 +22,8 @@ struct AdminOrderRow {
 }
 
 const ADMIN_SELECT: &str = "SELECT u.id, u.full_name, u.phone, m.code, m.status,
-        m.customer_discount_pct, m.commission_pct, m.instagram, m.whatsapp, m.note, m.created_at,
+        m.customer_discount_pct, m.commission_pct, m.instagram, m.whatsapp, m.note,
+        m.channels, m.profile_link, m.payout_methods, m.payout_fav, m.created_at,
         COALESCE(s.orders_count, 0) AS orders_count,
         COALESCE(s.orders_total, 0) AS orders_total_usd,
         COALESCE(s.pending, 0) AS pending_usd,
@@ -38,12 +41,13 @@ const ADMIN_SELECT: &str = "SELECT u.id, u.full_name, u.phone, m.code, m.status,
  ) s ON TRUE";
 
 pub async fn list_marketers(pool: &DbPool) -> Result<Vec<MarketerAdminRow>, sqlx::Error> {
-    sqlx::query_as::<_, MarketerAdminRow>(&format!(
+    let rows = sqlx::query_as::<_, MarketerAdminDbRow>(&format!(
         "{ADMIN_SELECT}
          ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, m.created_at DESC"
     ))
     .fetch_all(pool)
-    .await
+    .await?;
+    Ok(rows.into_iter().map(MarketerAdminRow::from).collect())
 }
 
 pub async fn marketer_detail(
@@ -51,7 +55,7 @@ pub async fn marketer_detail(
     id: Uuid,
 ) -> Result<Option<MarketerAdminDetail>, sqlx::Error> {
     let Some(row) =
-        sqlx::query_as::<_, MarketerAdminRow>(&format!("{ADMIN_SELECT} WHERE m.user_id = $1"))
+        sqlx::query_as::<_, MarketerAdminDbRow>(&format!("{ADMIN_SELECT} WHERE m.user_id = $1"))
             .bind(id)
             .fetch_optional(pool)
             .await?
@@ -67,7 +71,7 @@ pub async fn marketer_detail(
     .fetch_all(pool)
     .await?;
     Ok(Some(MarketerAdminDetail {
-        marketer: row,
+        marketer: row.into(),
         orders: orders
             .into_iter()
             .map(|o| MarketerAdminOrder {

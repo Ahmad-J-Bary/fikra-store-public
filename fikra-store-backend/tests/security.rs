@@ -119,12 +119,14 @@ async fn cleanup_program_phone(app: &common::TestApp, phone: &str) {
     cleanup_phone(app, phone).await;
 }
 
-fn marketer_apply_body(email: &str, phone: &str) -> serde_json::Value {
+fn marketer_apply_body() -> serde_json::Value {
     json!({
-        "full_name": "مسوق",
-        "email": email,
-        "phone": phone,
-        "password": "marketer12",
+        "channels": ["instagram"],
+        "link": "instagram.com/test",
+        "note": "",
+        "methods": [{ "k": "cash", "details": { "number": "" } }],
+        "fav": "cash",
+        "agree": true
     })
 }
 
@@ -145,12 +147,11 @@ async fn merchant_cannot_apply_as_marketer() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
 
-    let email = format!("{}@example.test", unique("marketer"));
     let (status, _, _) = send(
         &app,
         Method::POST,
         "/api/v1/marketers/apply",
-        Some(marketer_apply_body(&email, &test_phone())),
+        Some(marketer_apply_body()),
         Some(&cookie),
     )
     .await;
@@ -160,14 +161,11 @@ async fn merchant_cannot_apply_as_marketer() {
         &app,
         Method::POST,
         "/api/v1/marketers/apply",
-        Some(marketer_apply_body(
-            &format!("{}@example.test", unique("marketer")),
-            &phone,
-        )),
+        Some(marketer_apply_body()),
         None,
     )
     .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     cleanup_program_phone(&app, &phone).await;
 }
@@ -198,10 +196,7 @@ async fn pending_merchant_application_blocks_marketer_apply() {
         &app,
         Method::POST,
         "/api/v1/marketers/apply",
-        Some(marketer_apply_body(
-            &format!("{}@example.test", unique("marketer")),
-            &test_phone(),
-        )),
+        Some(marketer_apply_body()),
         Some(&cookie),
     )
     .await;
@@ -214,45 +209,36 @@ async fn pending_merchant_application_blocks_marketer_apply() {
 async fn marketer_phone_cannot_apply_as_merchant() {
     let app = setup().await;
     let phone = test_phone();
-    let email = format!("{}@example.test", unique("marketer"));
+    let cookie = customer_cookie(&app, &phone).await;
     let (status, body, _) = send(
         &app,
         Method::POST,
         "/api/v1/marketers/apply",
-        Some(marketer_apply_body(&email, &phone)),
-        None,
+        Some(marketer_apply_body()),
+        Some(&cookie),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
 
-    let customer_phone = phone.clone();
-    let cookie = customer_cookie(&app, &customer_phone).await;
+    let other_phone = phone.clone();
+    let other_cookie = customer_cookie(&app, &other_phone).await;
     let (status, _, _) = send(
         &app,
         Method::POST,
         "/api/v1/customers/merchant-application",
         Some(json!({
-            "phone": customer_phone,
+            "phone": other_phone,
             "store_name": "محل اختبار",
             "business_type": "",
             "city": "الدانا",
             "expected_quantity": ""
         })),
-        Some(&cookie),
+        Some(&other_cookie),
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    let marketer_cookie = send(
-        &app,
-        Method::POST,
-        "/api/v1/marketers/login",
-        Some(json!({ "email": email, "password": "marketer12", "remember": true })),
-        None,
-    )
-    .await
-    .2
-    .expect("marketer session");
+    let marketer_cookie = cookie;
     let (status, _, _) = send(
         &app,
         Method::POST,

@@ -1,7 +1,9 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{cleanup_phone, send, send_with_set_cookie, setup, test_phone, unique};
+use common::{
+    cleanup_phone, customer_cookie, send, send_with_set_cookie, setup, test_phone, unique,
+};
 use serde_json::json;
 
 #[tokio::test]
@@ -249,27 +251,80 @@ async fn forgot_password_hides_unknown_emails_and_resets_a_known_one() {
     cleanup_phone(&app, &phone).await;
 }
 
+fn marketer_apply_body() -> serde_json::Value {
+    json!({
+        "channels": ["instagram"],
+        "link": "instagram.com/test",
+        "note": "",
+        "methods": [{ "k": "cash", "details": { "number": "" } }],
+        "fav": "cash",
+        "agree": true
+    })
+}
+
 #[tokio::test]
 async fn marketer_applies_and_signs_in_with_email() {
     let app = setup().await;
     let phone = test_phone();
     let email = format!("{}@example.test", unique("marketer"));
 
-    let (status, body, cookie) = send(
+    let (status, _, _) = send(
         &app,
         Method::POST,
         "/api/v1/marketers/apply",
+        Some(marketer_apply_body()),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, body, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
         Some(json!({
-            "full_name": "مسوق",
             "email": email,
+            "password": "customer12",
+            "full_name": "مسوق",
             "phone": phone,
-            "password": "marketer12",
         })),
         None,
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(cookie.is_some());
+    let cookie = cookie.expect("customer session");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(json!({
+            "channels": ["instagram"],
+            "methods": [{ "k": "shamcash", "details": { "number": "" } }],
+            "fav": "shamcash",
+            "agree": true
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body()),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["status"], "pending");
+    assert_eq!(body["phone"], phone);
+
+    let (status, me, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&cookie)).await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["user"]["role"], "marketer");
+    assert_eq!(me["user"]["id"], body["id"]);
 
     let (status, _, _) = send(
         &app,
@@ -281,15 +336,16 @@ async fn marketer_applies_and_signs_in_with_email() {
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    let (status, me, cookie) = send(
+    let (status, login, cookie) = send(
         &app,
         Method::POST,
-        "/api/v1/marketers/login",
-        Some(json!({ "email": email, "password": "marketer12", "remember": true })),
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "customer12", "remember": true })),
         None,
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(status, StatusCode::OK, "{login}");
+    assert_eq!(login["user"]["role"], "marketer");
     let cookie = cookie.expect("marketer session");
 
     let (status, profile, _) = send(
@@ -303,6 +359,33 @@ async fn marketer_applies_and_signs_in_with_email() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(profile["phone"], phone);
 
+    let (status, me, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/login",
+        Some(json!({ "email": email, "password": "customer12", "remember": true })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+
+    cleanup_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn signed_in_customer_can_apply_as_marketer() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/marketers/apply",
+        Some(marketer_apply_body()),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     cleanup_phone(&app, &phone).await;
 }
 

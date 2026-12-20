@@ -13,13 +13,15 @@ export const marketersApi = {
     request<MarketerMe>("/marketers/apply", {
       method: "POST",
       body: JSON.stringify({
-        full_name: input.fullName,
-        email: input.email,
-        phone: input.phone,
-        password: input.password,
-        instagram: input.instagram ?? "",
-        whatsapp: input.whatsapp ?? "",
+        channels: input.channels,
+        link: input.link ?? "",
         note: input.note ?? "",
+        methods: input.methods.map((item) => ({
+          k: item.k,
+          details: { number: item.details.number ?? "" },
+        })),
+        fav: input.fav,
+        agree: input.agree,
       }),
     }),
   loginMarketer: (email: string, password: string, remember = true): Promise<MarketerMe> =>

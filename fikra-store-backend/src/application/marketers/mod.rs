@@ -4,8 +4,8 @@ mod account;
 mod admin;
 
 pub use account::{
-    account_taken, apply_marketer, code_info, customer_blocks_marketer, default_rates, load_me,
-    login_marketer,
+    ApplyInput, account_taken, apply_marketer, code_info, customer_blocks_marketer, default_rates,
+    load_me, login_marketer,
 };
 pub use admin::{
     approve, get_defaults, list_marketers, marketer_detail, pay_commissions, reject, save_defaults,
