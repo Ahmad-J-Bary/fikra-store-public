@@ -1,7 +1,7 @@
 import type { Order, OrderStatus } from "@fikra/types";
 import type { ApiOrder } from "./api-shared/types.ts";
 import { toOrder } from "./api-shared/transform.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const ordersApi = {
   myOrders: async (): Promise<Order[]> => (await request<ApiOrder[]>("/orders")).map(toOrder),

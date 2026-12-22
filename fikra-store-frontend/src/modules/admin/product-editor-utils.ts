@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useAppNavigate } from "@/shared/navigation";
 import {
   ArrowLeft,
   Bold,

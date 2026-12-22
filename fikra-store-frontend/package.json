@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "generate:api": "node scripts/generate-api-client.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -24,9 +25,11 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@fikra/api-client": "workspace:*",
     "@fikra/hooks": "workspace:*",
     "@fikra/i18n": "workspace:*",
     "@fikra/lib": "workspace:*",
+    "@fikra/query": "workspace:*",
     "@fikra/services": "workspace:*",
     "@fikra/types": "workspace:*",
     "@fikra/ui": "workspace:*",
@@ -102,6 +105,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0",

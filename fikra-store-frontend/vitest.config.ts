@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@fikra/api-client": path.resolve(__dirname, "./packages/api-client/src/index.ts"),
+      "@fikra/query": path.resolve(__dirname, "./packages/query/src/index.ts"),
       "@fikra/hooks": path.resolve(__dirname, "./packages/hooks/src/index.ts"),
       "@fikra/i18n": path.resolve(__dirname, "./packages/i18n/src/index.ts"),
       "@fikra/lib": path.resolve(__dirname, "./packages/lib/src/index.ts"),

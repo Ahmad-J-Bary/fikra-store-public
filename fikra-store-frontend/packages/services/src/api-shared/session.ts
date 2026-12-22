@@ -1,4 +1,4 @@
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 import type { ApiUser } from "./types.ts";
 
 let adminSession: Promise<void> | null = null;

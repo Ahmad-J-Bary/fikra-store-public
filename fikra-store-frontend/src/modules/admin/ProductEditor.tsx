@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { AppLink, useAppNavigate } from "@/shared/navigation";
 import {
   ArrowLeft,
   Bold,
@@ -61,7 +61,7 @@ import { EditorActions } from "@/modules/admin/editor/editor-actions";
 export function ProductEditor({ initial }: { initial?: Product }) {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const isEdit = Boolean(initial);
 
   const [form, setForm] = useState<FormState>({
@@ -167,18 +167,18 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     toast.success(t("editor.savedToast"), {
       action: {
         label: t("editor.viewOnStore"),
-        onClick: () => void navigate({ to: "/product/$", params: { _splat: saved.slug } }),
+        onClick: () => void navigate(`/product/${saved.slug }`),
       },
       cancel: {
         label: t("editor.addAnother"),
         onClick: () => {
           setForm(emptyForm());
           setSettled(false);
-          if (isEdit) void navigate({ to: "/admin/products" });
+          if (isEdit) void navigate("/admin/products");
         },
       },
     });
-    if (!isEdit) void navigate({ to: "/admin/products" });
+    if (!isEdit) void navigate("/admin/products");
   };
 
   useEffect(() => {
@@ -223,13 +223,13 @@ export function ProductEditor({ initial }: { initial?: Product }) {
           aria-label={t("admin.area")}
           className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
         >
-          <Link to="/admin" className="hover:text-foreground">
+          <AppLink href="/admin" className="hover:text-foreground">
             {t("admin.navHome")}
-          </Link>
+          </AppLink>
           <span aria-hidden>›</span>
-          <Link to="/admin/products" className="hover:text-foreground">
+          <AppLink href="/admin/products" className="hover:text-foreground">
             {t("adminProducts.title")}
-          </Link>
+          </AppLink>
           <span aria-hidden>›</span>
           <span className="line-clamp-1 font-bold text-foreground">
             {form.name || t("editor.newTitle")}
@@ -266,7 +266,7 @@ export function ProductEditor({ initial }: { initial?: Product }) {
                   onSelect={() => {
                     app.duplicateProduct(initial.id);
                     toast.success(t("adminProducts.duplicate"));
-                    void navigate({ to: "/admin/products" });
+                    void navigate("/admin/products");
                   }}
                 >
                   {t("adminProducts.duplicate")}

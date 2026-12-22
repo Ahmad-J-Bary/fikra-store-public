@@ -6,7 +6,7 @@ import type {
   MarketerMe,
 } from "./api-shared/types.ts";
 import { ensureAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const marketersApi = {
   applyMarketer: (input: MarketerApplyInput): Promise<MarketerMe> =>

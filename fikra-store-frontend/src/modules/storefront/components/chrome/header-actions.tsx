@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { AppLink } from "@/shared/navigation";
 import { Heart, Search, ShoppingBag, User } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
@@ -26,8 +26,8 @@ export function HeaderActions({
         <Search className="size-5" aria-hidden />
       </button>
       <ModeToggle />
-      <Link
-        to="/favorites"
+      <AppLink
+        href="/favorites"
         className={cn(iconBtn, "max-md:hidden")}
         aria-label={`${t("store.favorites")} (${app.favorites.length})`}
       >
@@ -35,33 +35,32 @@ export function HeaderActions({
         {app.favorites.length > 0 && (
           <span className={headerBadge}>{app.favorites.length}</span>
         )}
-      </Link>
+      </AppLink>
       {!app.hydrated || (app.role === "customer" && app.customer) ? (
-        <Link
-          to="/account"
-          search={{ tab: "profile" }}
+        <AppLink
+          href="/account?tab=profile"
           className={cn(iconBtn, "max-md:hidden")}
           aria-label={t("store.account")}
         >
           <User className="size-5" aria-hidden />
-        </Link>
+        </AppLink>
       ) : (
-        <Link
-          to="/login"
+        <AppLink
+          href="/login"
           className={cn(iconBtn, "max-md:hidden")}
           aria-label={t("store.account")}
         >
           <User className="size-5" aria-hidden />
-        </Link>
+        </AppLink>
       )}
-      <Link
-        to="/cart"
+      <AppLink
+        href="/cart"
         className={iconBtn}
         aria-label={`${t("store.cart")} (${app.cartCount})`}
       >
         <ShoppingBag className="size-5" aria-hidden />
         {app.cartCount > 0 && <span className={headerBadge}>{app.cartCount}</span>}
-      </Link>
+      </AppLink>
     </div>
   );
 }

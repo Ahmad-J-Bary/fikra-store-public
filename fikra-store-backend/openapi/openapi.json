@@ -1,6 +1,424 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "target",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AdminUser": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priceTier": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "phone",
+          "role",
+          "priceTier",
+          "isActive",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AuthResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "success",
+          "user"
+        ],
+        "type": "object"
+      },
+      "Banner": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "body": {
+            "$ref": "#/components/schemas/HomeLocalized"
+          },
+          "bodyKey": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hue": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "title": {
+            "$ref": "#/components/schemas/HomeLocalized"
+          },
+          "titleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titleKey",
+          "bodyKey",
+          "hue",
+          "active",
+          "href",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
+      "BannerActiveWrite": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "type": "object"
+      },
+      "BannerWrite": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "body": {
+            "$ref": "#/components/schemas/HomeLocalized"
+          },
+          "bodyKey": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hue": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/HomeLocalized"
+          },
+          "titleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "Branding": {
+        "properties": {
+          "logoUrl": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "storeName",
+          "logoUrl",
+          "whatsapp"
+        ],
+        "type": "object"
+      },
+      "BrandingWrite": {
+        "properties": {
+          "logo_url": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "store_name": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_name"
+        ],
+        "type": "object"
+      },
+      "Category": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "visibleToHalf": {
+            "type": "boolean"
+          },
+          "visibleToRetail": {
+            "type": "boolean"
+          },
+          "visibleToWholesale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "active",
+          "order",
+          "image",
+          "visibleToRetail",
+          "visibleToHalf",
+          "visibleToWholesale"
+        ],
+        "type": "object"
+      },
+      "CodeInfo": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "customerDiscountPct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "customerDiscountPct"
+        ],
+        "type": "object"
+      },
+      "CreateActivityRequest": {
+        "properties": {
+          "action_ar": {
+            "type": "string"
+          },
+          "action_en": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "target_ar": {
+            "type": "string"
+          },
+          "target_en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "kind",
+          "action_ar",
+          "action_en"
+        ],
+        "type": "object"
+      },
+      "CreateOrderItem": {
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "qty"
+        ],
+        "type": "object"
+      },
+      "CreateOrderRequest": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "discount_code": {
+            "type": "string"
+          },
+          "expected_total": {
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreateOrderItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "payment_currency": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "name",
+          "phone",
+          "city",
+          "address"
+        ],
+        "type": "object"
+      },
+      "Customer": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priceTier": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "phone",
+          "role",
+          "priceTier",
+          "isActive",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "Discount": {
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "type": "object"
+      },
       "ErrorEnvelope": {
         "properties": {
           "code": {
@@ -41,6 +459,1559 @@
           "field_errors"
         ],
         "type": "object"
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "ForgotPasswordResponse": {
+        "properties": {
+          "resetUrl": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "HomeLocalized": {
+        "properties": {
+          "ar": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ar"
+        ],
+        "type": "object"
+      },
+      "HomePayload": {
+        "properties": {
+          "banners": {
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/HomeSections"
+          }
+        },
+        "required": [
+          "banners",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "HomeSections": {
+        "properties": {
+          "about": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": "boolean"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "hero": {
+            "type": "boolean"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "offers": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hero",
+          "categories",
+          "featured",
+          "offers",
+          "new",
+          "about"
+        ],
+        "type": "object"
+      },
+      "Localized": {
+        "properties": {
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ],
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "client_mode": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "MarketerAdmin": {
+        "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "commissionPct": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerDiscountPct": {
+            "type": "number"
+          },
+          "earnedUsd": {
+            "type": "number"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "instagram": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "ordersCount": {
+            "type": "integer"
+          },
+          "ordersTotalUsd": {
+            "type": "number"
+          },
+          "paidUsd": {
+            "type": "number"
+          },
+          "payoutFav": {
+            "type": "string"
+          },
+          "payoutMethods": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutMethod"
+            },
+            "type": "array"
+          },
+          "pendingUsd": {
+            "type": "number"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "profileLink": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone",
+          "code",
+          "status",
+          "customerDiscountPct",
+          "commissionPct",
+          "instagram",
+          "whatsapp",
+          "note",
+          "channels",
+          "profileLink",
+          "payoutMethods",
+          "payoutFav",
+          "createdAt",
+          "ordersCount",
+          "ordersTotalUsd",
+          "pendingUsd",
+          "earnedUsd",
+          "paidUsd"
+        ],
+        "type": "object"
+      },
+      "MarketerAdminDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MarketerAdmin"
+          },
+          {
+            "properties": {
+              "orders": {
+                "items": {
+                  "$ref": "#/components/schemas/MarketerAdminOrder"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "orders"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MarketerAdminOrder": {
+        "properties": {
+          "commissionPaidAt": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "commissionStatus": {
+            "type": "string"
+          },
+          "commissionUsd": {
+            "type": "number"
+          },
+          "couponDiscountUsd": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "no",
+          "createdAt",
+          "status",
+          "customerName",
+          "totalUsd",
+          "couponDiscountUsd",
+          "commissionUsd",
+          "commissionStatus",
+          "commissionPaidAt"
+        ],
+        "type": "object"
+      },
+      "MarketerApplyRequest": {
+        "properties": {
+          "agree": {
+            "type": "boolean"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fav": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutMethod"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "MarketerDefaults": {
+        "properties": {
+          "commissionPct": {
+            "type": "number"
+          },
+          "customerDiscountPct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "customerDiscountPct",
+          "commissionPct"
+        ],
+        "type": "object"
+      },
+      "MarketerDefaultsWrite": {
+        "properties": {
+          "commission_pct": {
+            "type": "number"
+          },
+          "customer_discount_pct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "customer_discount_pct",
+          "commission_pct"
+        ],
+        "type": "object"
+      },
+      "MarketerMe": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "commissionPct": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerDiscountPct": {
+            "type": "number"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/MarketerOrder"
+            },
+            "type": "array"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/MarketerStats"
+          },
+          "status": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone",
+          "code",
+          "status",
+          "customerDiscountPct",
+          "commissionPct",
+          "createdAt",
+          "stats",
+          "orders"
+        ],
+        "type": "object"
+      },
+      "MarketerOrder": {
+        "properties": {
+          "commissionStatus": {
+            "type": "string"
+          },
+          "commissionUsd": {
+            "type": "number"
+          },
+          "couponDiscountUsd": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "no": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "no",
+          "createdAt",
+          "status",
+          "totalUsd",
+          "couponDiscountUsd",
+          "commissionUsd",
+          "commissionStatus"
+        ],
+        "type": "object"
+      },
+      "MarketerRatesRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "commission_pct": {
+            "type": "number"
+          },
+          "customer_discount_pct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "customer_discount_pct",
+          "commission_pct"
+        ],
+        "type": "object"
+      },
+      "MarketerStats": {
+        "properties": {
+          "earnedUsd": {
+            "type": "number"
+          },
+          "ordersCount": {
+            "type": "integer"
+          },
+          "ordersTotalUsd": {
+            "type": "number"
+          },
+          "paidUsd": {
+            "type": "number"
+          },
+          "pendingUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ordersCount",
+          "ordersTotalUsd",
+          "pendingUsd",
+          "earnedUsd",
+          "paidUsd"
+        ],
+        "type": "object"
+      },
+      "MediaItem": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "usedIn": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "fileName",
+          "originalName",
+          "mime",
+          "kind",
+          "sizeBytes",
+          "createdAt",
+          "usedIn"
+        ],
+        "type": "object"
+      },
+      "MediaList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaItem"
+            },
+            "type": "array"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/MediaQuota"
+          }
+        },
+        "required": [
+          "items",
+          "quota"
+        ],
+        "type": "object"
+      },
+      "MediaQuota": {
+        "properties": {
+          "fileCount": {
+            "type": "integer"
+          },
+          "totalBytes": {
+            "type": "integer"
+          },
+          "usedBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "totalBytes",
+          "fileCount"
+        ],
+        "type": "object"
+      },
+      "MediaUpload": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MerchantApplication": {
+        "properties": {
+          "businessType": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expectedQuantity": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priceTier": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "fullName",
+          "storeName",
+          "businessType",
+          "city",
+          "expectedQuantity",
+          "whatsapp",
+          "note",
+          "status",
+          "rejectionReason",
+          "createdAt",
+          "updatedAt",
+          "priceTier"
+        ],
+        "type": "object"
+      },
+      "MerchantApplicationRequest": {
+        "properties": {
+          "business_type": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "expected_quantity": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "store_name": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "store_name"
+        ],
+        "type": "object"
+      },
+      "MerchantApplicationState": {
+        "properties": {
+          "application": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MerchantApplication"
+              }
+            ],
+            "nullable": true
+          },
+          "priceTier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "application",
+          "priceTier"
+        ],
+        "type": "object"
+      },
+      "Notification": {
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "link",
+          "read",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "NotificationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "type": "array"
+          },
+          "unread": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "unread"
+        ],
+        "type": "object"
+      },
+      "NotificationSummary": {
+        "properties": {
+          "latestAt": {
+            "type": "string"
+          },
+          "unread": {
+            "type": "integer"
+          },
+          "unreadOrders": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread",
+          "unreadOrders",
+          "latestAt"
+        ],
+        "type": "object"
+      },
+      "Order": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "commissionPct": {
+            "type": "number"
+          },
+          "commissionStatus": {
+            "type": "string"
+          },
+          "commissionUsd": {
+            "type": "number"
+          },
+          "couponCode": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "couponDiscountUsd": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerId": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoicePdfReady": {
+            "type": "boolean"
+          },
+          "invoicePdfToken": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            },
+            "type": "array"
+          },
+          "marketerId": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "marketerName": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "no": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "paymentRate": {
+            "type": "number"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "no",
+          "customerId",
+          "customerName",
+          "customerPhone",
+          "city",
+          "address",
+          "note",
+          "lines",
+          "status",
+          "paymentStatus",
+          "paymentCurrency",
+          "paymentRate",
+          "paymentMethod",
+          "totalUsd",
+          "couponCode",
+          "couponDiscountUsd",
+          "marketerId",
+          "marketerName",
+          "commissionPct",
+          "commissionUsd",
+          "commissionStatus",
+          "createdAt",
+          "invoicePdfToken",
+          "invoicePdfReady"
+        ],
+        "type": "object"
+      },
+      "OrderLine": {
+        "properties": {
+          "discountPct": {
+            "type": "integer"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer"
+          },
+          "unitUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "unitUsd",
+          "qty",
+          "discountPct"
+        ],
+        "type": "object"
+      },
+      "PayCommissionsRequest": {
+        "properties": {
+          "orders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "orders"
+        ],
+        "type": "object"
+      },
+      "PayCommissionsResult": {
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "updated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "success",
+          "updated"
+        ],
+        "type": "object"
+      },
+      "PayoutMethod": {
+        "properties": {
+          "details": {
+            "properties": {
+              "number": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "k": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "k",
+          "details"
+        ],
+        "type": "object"
+      },
+      "PhoneTier": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "tier"
+        ],
+        "type": "object"
+      },
+      "Product": {
+        "properties": {
+          "availability": {
+            "type": "string"
+          },
+          "barcode": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "colors": {
+            "items": {
+              "$ref": "#/components/schemas/ProductColor"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "details": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "discount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              }
+            ],
+            "nullable": true
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "halfWholesalePriceUsd": {
+            "type": "number"
+          },
+          "hues": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "priceUsd": {
+            "type": "number"
+          },
+          "sku": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "videoUrl": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "visibleToHalf": {
+            "type": "boolean"
+          },
+          "visibleToRetail": {
+            "type": "boolean"
+          },
+          "visibleToWholesale": {
+            "type": "boolean"
+          },
+          "wholesalePriceUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "details",
+          "category",
+          "priceUsd",
+          "visibleToRetail",
+          "visibleToHalf",
+          "visibleToWholesale",
+          "discount",
+          "availability",
+          "status",
+          "featured",
+          "isNew",
+          "hues",
+          "imageUrl",
+          "images",
+          "colors",
+          "videoUrl",
+          "stock",
+          "sku",
+          "barcode",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ProductColor": {
+        "properties": {
+          "hex": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Rate": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "usdToSyp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "usdToSyp",
+          "source",
+          "mode",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RateWrite": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "usdToSyp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "ReadNotificationsRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "client_mode": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "full_name",
+          "phone"
+        ],
+        "type": "object"
+      },
+      "RejectApplicationRequest": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "ReorderBannersRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "ReorderCategoriesRequest": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "slugs"
+        ],
+        "type": "object"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "type": "object"
+      },
+      "SaveCategoryRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "visible_to_half": {
+            "type": "boolean"
+          },
+          "visible_to_retail": {
+            "type": "boolean"
+          },
+          "visible_to_wholesale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name_ar",
+          "name_en"
+        ],
+        "type": "object"
+      },
+      "SaveProductRequest": {
+        "properties": {
+          "availability": {
+            "type": "string"
+          },
+          "barcode": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "colors": {
+            "items": {
+              "$ref": "#/components/schemas/ProductColor"
+            },
+            "type": "array"
+          },
+          "description_ar": {
+            "type": "string"
+          },
+          "description_en": {
+            "type": "string"
+          },
+          "details_ar": {
+            "type": "string"
+          },
+          "details_en": {
+            "type": "string"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Discount"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "half_wholesale_price_usd": {
+            "type": "number"
+          },
+          "hues": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "price_usd": {
+            "type": "number"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "video_url": {
+            "type": "string"
+          },
+          "visible_to_half": {
+            "type": "boolean"
+          },
+          "visible_to_retail": {
+            "type": "boolean"
+          },
+          "visible_to_wholesale": {
+            "type": "boolean"
+          },
+          "wholesale_price_usd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name_ar",
+          "name_en",
+          "category",
+          "price_usd"
+        ],
+        "type": "object"
+      },
+      "StatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "SuccessFlag": {
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "TierRequest": {
+        "properties": {
+          "tier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "type": "object"
+      },
+      "TierResponse": {
+        "properties": {
+          "tier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "type": "object"
+      },
+      "UpdateProfileRequest": {
+        "properties": {
+          "displayCurrency": {
+            "type": "string"
+          },
+          "display_currency": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "User": {
+        "properties": {
+          "displayCurrency": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priceTier": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "phone",
+          "role",
+          "isActive",
+          "priceTier",
+          "displayCurrency"
+        ],
+        "type": "object"
+      },
+      "WhatsAppPdfRequest": {
+        "properties": {
+          "file_name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "pdf_base64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pdf_base64"
+        ],
+        "type": "object"
+      },
+      "WhatsAppPdfResult": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent",
+          "configured"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -67,9 +2038,9 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "type": "object"
+                  "type": "string"
                 }
               }
             },
@@ -101,12 +2072,33 @@
     },
     "/api/v1/admin/activity": {
       "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Activity"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -144,12 +2136,22 @@
         "summary": "List activity"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Activity"
                 }
               }
             },
@@ -189,12 +2191,22 @@
     },
     "/api/v1/admin/banners": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Banner"
                 }
               }
             },
@@ -234,12 +2246,22 @@
     },
     "/api/v1/admin/banners/reorder": {
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderBannersRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomePayload"
                 }
               }
             },
@@ -279,12 +2301,22 @@
     },
     "/api/v1/admin/banners/{id}": {
       "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -322,12 +2354,32 @@
         "summary": "Delete a banner"
       },
       "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Banner"
                 }
               }
             },
@@ -367,12 +2419,32 @@
     },
     "/api/v1/admin/banners/{id}/active": {
       "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerActiveWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Banner"
                 }
               }
             },
@@ -417,7 +2489,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -457,12 +2532,25 @@
     },
     "/api/v1/admin/categories/reorder": {
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderCategoriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -502,12 +2590,22 @@
     },
     "/api/v1/admin/categories/{slug}": {
       "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             },
@@ -545,12 +2643,32 @@
         "summary": "Delete a category"
       },
       "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             },
@@ -595,7 +2713,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Customer"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -640,7 +2761,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/MerchantApplication"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -680,12 +2804,32 @@
     },
     "/api/v1/admin/customers/applications/{id}/reject": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MerchantApplication"
                 }
               }
             },
@@ -730,7 +2874,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneTier"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -768,12 +2915,22 @@
         "summary": "List phone tiers"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneTier"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PhoneTier"
                 }
               }
             },
@@ -813,12 +2970,32 @@
     },
     "/api/v1/admin/customers/{id}/tier": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Customer"
                 }
               }
             },
@@ -863,7 +3040,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomePayload"
                 }
               }
             },
@@ -903,12 +3080,22 @@
     },
     "/api/v1/admin/home/sections": {
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeSections"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomePayload"
                 }
               }
             },
@@ -953,7 +3140,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/MarketerAdmin"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -998,7 +3188,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerDefaults"
                 }
               }
             },
@@ -1036,12 +3226,22 @@
         "summary": "Marketer defaults"
       },
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketerDefaultsWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerDefaults"
                 }
               }
             },
@@ -1081,12 +3281,22 @@
     },
     "/api/v1/admin/marketers/{id}": {
       "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerAdminDetail"
                 }
               }
             },
@@ -1124,12 +3334,32 @@
         "summary": "Marketer detail"
       },
       "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketerRatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -1169,12 +3399,32 @@
     },
     "/api/v1/admin/marketers/{id}/approve": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketerRatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -1214,12 +3464,32 @@
     },
     "/api/v1/admin/marketers/{id}/commissions/pay": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayCommissionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PayCommissionsResult"
                 }
               }
             },
@@ -1259,12 +3529,22 @@
     },
     "/api/v1/admin/marketers/{id}/reject": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -1304,12 +3584,32 @@
     },
     "/api/v1/admin/marketers/{id}/status": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -1354,7 +3654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MediaList"
                 }
               }
             },
@@ -1399,7 +3699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MediaUpload"
                 }
               }
             },
@@ -1439,12 +3739,22 @@
     },
     "/api/v1/admin/media/{id}": {
       "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MediaUpload"
                 }
               }
             },
@@ -1489,7 +3799,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/NotificationList"
                 }
               }
             },
@@ -1529,12 +3839,22 @@
     },
     "/api/v1/admin/notifications/read": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNotificationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/NotificationSummary"
                 }
               }
             },
@@ -1579,7 +3899,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/NotificationSummary"
                 }
               }
             },
@@ -1624,7 +3944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/NotificationSummary"
                 }
               }
             },
@@ -1664,12 +3984,22 @@
     },
     "/api/v1/admin/notifications/{id}": {
       "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -1714,7 +4044,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -1754,12 +4087,32 @@
     },
     "/api/v1/admin/orders/{no}/status": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -1799,12 +4152,22 @@
     },
     "/api/v1/admin/rate": {
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Rate"
                 }
               }
             },
@@ -1849,7 +4212,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Rate"
                 }
               }
             },
@@ -1889,12 +4252,22 @@
     },
     "/api/v1/admin/settings": {
       "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandingWrite"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Branding"
                 }
               }
             },
@@ -1939,7 +4312,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUser"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -1979,12 +4355,22 @@
     },
     "/api/v1/auth/login": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuthResponse"
                 }
               }
             },
@@ -2021,7 +4407,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -2066,7 +4452,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuthResponse"
                 }
               }
             },
@@ -2106,12 +4492,22 @@
     },
     "/api/v1/auth/password/forgot": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
                 }
               }
             },
@@ -2143,12 +4539,22 @@
     },
     "/api/v1/auth/password/reset": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SuccessFlag"
                 }
               }
             },
@@ -2180,12 +4586,22 @@
     },
     "/api/v1/auth/register": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuthResponse"
                 }
               }
             },
@@ -2222,7 +4638,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MerchantApplicationState"
                 }
               }
             },
@@ -2260,12 +4676,22 @@
         "summary": "Read merchant application"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MerchantApplicationState"
                 }
               }
             },
@@ -2310,7 +4736,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/User"
                 }
               }
             },
@@ -2348,12 +4774,22 @@
         "summary": "Customer profile"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/User"
                 }
               }
             },
@@ -2398,7 +4834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/TierResponse"
                 }
               }
             },
@@ -2443,7 +4879,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomePayload"
                 }
               }
             },
@@ -2475,12 +4911,22 @@
     },
     "/api/v1/invoices/{id}": {
       "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -2512,12 +4958,22 @@
     },
     "/api/v1/marketers/apply": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketerApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerMe"
                 }
               }
             },
@@ -2557,12 +5013,22 @@
     },
     "/api/v1/marketers/code/{code}": {
       "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CodeInfo"
                 }
               }
             },
@@ -2594,12 +5060,22 @@
     },
     "/api/v1/marketers/login": {
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerMe"
                 }
               }
             },
@@ -2636,7 +5112,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketerMe"
                 }
               }
             },
@@ -2681,7 +5157,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -2719,12 +5198,22 @@
         "summary": "List the signed-in customer orders"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -2764,12 +5253,22 @@
     },
     "/api/v1/orders/{no}": {
       "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -2809,12 +5308,22 @@
     },
     "/api/v1/orders/{no}/cancel": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -2854,12 +5363,32 @@
     },
     "/api/v1/orders/{no}/invoice-pdf": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Order"
                 }
               }
             },
@@ -2899,12 +5428,32 @@
     },
     "/api/v1/orders/{no}/whatsapp": {
       "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/WhatsAppPdfResult"
                 }
               }
             },
@@ -2944,12 +5493,57 @@
     },
     "/api/v1/products": {
       "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "featured",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Product"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -2979,12 +5573,22 @@
         "summary": "List products"
       },
       "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             },
@@ -3024,12 +5628,33 @@
     },
     "/api/v1/products/categories": {
       "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -3061,12 +5686,22 @@
     },
     "/api/v1/products/{id}": {
       "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             },
@@ -3104,12 +5739,38 @@
         "summary": "Delete a product"
       },
       "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             },
@@ -3139,12 +5800,32 @@
         "summary": "Read a product"
       },
       "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             },
@@ -3189,7 +5870,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Rate"
                 }
               }
             },
@@ -3226,7 +5907,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Branding"
                 }
               }
             },
@@ -3261,9 +5942,9 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "type": "object"
+                  "type": "string"
                 }
               }
             },

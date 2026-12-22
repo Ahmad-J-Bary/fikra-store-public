@@ -11,6 +11,7 @@
     "./session": "./src/api-shared/session.ts"
   },
   "dependencies": {
+    "@fikra/api-client": "workspace:*",
     "@fikra/lib": "workspace:*",
     "@fikra/types": "workspace:*",
     "zod": "^4.6.7"

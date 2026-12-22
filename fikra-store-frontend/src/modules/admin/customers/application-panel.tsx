@@ -1,5 +1,5 @@
+import { useAppNavigate } from "@/shared/navigation";
 import { MessageCircle, Store } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
 import { useApp } from "@/shared/lib/app-state";
@@ -43,7 +43,7 @@ export function ApplicationPanel({
 }) {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const match = app.customers.find(
     (customer) => phoneDigits(customer.phone) === phoneDigits(application.phone),
   );
@@ -144,7 +144,7 @@ export function ApplicationPanel({
             <button
               type="button"
               onClick={() =>
-                void navigate({ to: "/admin/customers", search: { customer: match.id } })
+                void navigate(`/admin/customers?customer=${match.id }`)
               }
               className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted"
             >

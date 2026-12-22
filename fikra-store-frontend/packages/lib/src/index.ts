@@ -1,1 +1,1 @@
-export { ApiError, apiBase, apiOrigin, mediaUrl, request } from "./http.ts";
+export { ApiError, apiBase, apiOrigin, configureHttp, mediaUrl, request } from "./http.ts";

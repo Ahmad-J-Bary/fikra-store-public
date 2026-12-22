@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

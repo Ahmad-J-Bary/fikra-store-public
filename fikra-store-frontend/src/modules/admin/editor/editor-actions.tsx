@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Link, useNavigate } from "@tanstack/react-router";
+import { AppLink, useAppNavigate } from "@/shared/navigation";
 import {
   ArrowLeft,
   Bold,
@@ -165,7 +165,7 @@ export function EditorActions(props: Record<string, any>) {
         destructive
         onConfirm={() => {
           setDirty(false);
-          void navigate({ to: "/admin/products" });
+          void navigate("/admin/products");
         }}
       />
 
@@ -182,7 +182,7 @@ export function EditorActions(props: Record<string, any>) {
           const done = () => {
             setDirty(false);
             toast.success(t("common.done"));
-            void navigate({ to: "/admin/products" });
+            void navigate("/admin/products");
           };
           if (!id) {
             done();
@@ -198,8 +198,8 @@ export function EditorActions(props: Record<string, any>) {
       />
 
       <div className="mt-3 flex justify-start lg:hidden">
-        <Link
-          to="/admin/products"
+        <AppLink
+          href="/admin/products"
           className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold"
           onClick={(event) => {
             if (!dirty) return;
@@ -209,7 +209,7 @@ export function EditorActions(props: Record<string, any>) {
         >
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("adminProducts.title")}
-        </Link>
+        </AppLink>
       </div>
     </>
   );

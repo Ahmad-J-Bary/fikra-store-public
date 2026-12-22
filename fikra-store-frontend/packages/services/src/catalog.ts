@@ -2,7 +2,7 @@ import type { Category, Product } from "@fikra/types";
 import type { ApiCategory, ApiProduct } from "./api-shared/types.ts";
 import { toCategory, toProduct, productPayload, tierQuery } from "./api-shared/transform.ts";
 import { ensureAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const catalogApi = {
   products: async (tier?: string, phone?: string): Promise<Product[]> =>

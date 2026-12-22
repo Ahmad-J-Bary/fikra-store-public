@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   ArrowLeft,
   Heart,

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AppLink, useAppNavigate } from "@/shared/navigation";
 import {
   ChevronLeft,
   FileDown,
@@ -217,14 +217,13 @@ export function OrderCustomer(props: Record<string, any>) {
           {order.invoice ? (
             <div className="mt-2 grid gap-2">
               <InvoiceBadge order={order} />
-              <Link
-                to="/admin/invoices/$orderNo"
-                params={{ orderNo: order.no }}
+              <AppLink
+                href={`/admin/invoices/${order.no }`}
                 className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted"
               >
                 <FileText className="size-4" aria-hidden />
                 {t("adminOrders.viewInvoice")}
-              </Link>
+              </AppLink>
             </div>
           ) : (
             <p className="mt-2 text-xs text-muted-foreground">{t("status.invoiceNotIssued")}</p>

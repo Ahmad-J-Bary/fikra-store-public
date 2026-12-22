@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

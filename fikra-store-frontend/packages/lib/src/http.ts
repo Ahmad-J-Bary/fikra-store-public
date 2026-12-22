@@ -51,11 +51,37 @@ export class ApiError extends Error {
   code?: string;
 }
 
+type HttpConfig = {
+  /** Optional Bearer token for a later app client. The web store leaves this unset and keeps the cookie. */
+  getToken?: () => string | undefined;
+};
+
+let httpConfig: HttpConfig = {};
+
+/** Configure optional Bearer auth. Cookie credentials stay on for the live web client. */
+export function configureHttp(config: HttpConfig) {
+  httpConfig = config;
+}
+
+function withAuthHeaders(init: RequestInit | undefined, isForm: boolean): Headers {
+  const headers = new Headers(init?.headers);
+  if (!isForm && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const token = httpConfig.getToken?.();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return headers;
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isForm = init?.body instanceof FormData;
-  const options: RequestInit = isForm
-    ? { credentials: "include", ...init }
-    : { credentials: "include", headers: { "Content-Type": "application/json" }, ...init };
+  const options: RequestInit = {
+    credentials: "include",
+    ...init,
+    headers: withAuthHeaders(init, isForm),
+  };
   let response: Response;
   try {
     response = await fetch(`${apiBase()}${path}`, options);

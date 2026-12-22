@@ -5,7 +5,7 @@ import type {
   MerchantApplicationState,
 } from "./api-shared/types.ts";
 import { ensureAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const customersApi = {
   customerTier: async (_phone?: string): Promise<string> =>

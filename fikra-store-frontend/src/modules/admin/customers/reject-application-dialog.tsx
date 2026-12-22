@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageCircle, UserCheck, Users } from "lucide-react";
 import { PRICE_TIERS, type PriceTier } from "@/shared/lib/mock";
 import { useState } from "react";

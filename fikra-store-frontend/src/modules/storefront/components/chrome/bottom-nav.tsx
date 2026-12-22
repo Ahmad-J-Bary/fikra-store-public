@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { AppLink, useAppLocation } from "@/shared/navigation";
 import { BadgePercent, Grid2x2, Heart, House, Package, User } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
@@ -7,7 +7,7 @@ import { useActiveNav } from "./use-active-nav";
 export function BottomNav() {
   const app = useApp();
   const { t } = app;
-  const location = useLocation();
+  const location = useAppLocation();
   const pathname = location.pathname;
   const active = useActiveNav();
   const items = [
@@ -62,10 +62,15 @@ export function BottomNav() {
     >
       <div className="grid h-16 grid-cols-6">
         {items.map(({ to, search, label, Icon, active: isActive, count, exactSearch }) => (
-          <Link
+          <AppLink
             key={`${to}-${label}`}
-            to={to}
-            {...(search ? { search } : {})}
+            href={
+              search
+                ? `${to}?${new URLSearchParams(
+                    Object.entries(search).map(([key, value]) => [key, String(value)]),
+                  ).toString()}`
+                : to
+            }
             {...(exactSearch ? { activeOptions: { exact: true, includeSearch: true } } : {})}
             aria-current={isActive ? "page" : undefined}
             aria-label={count ? `${label} (${count})` : label}
@@ -88,7 +93,7 @@ export function BottomNav() {
               ) : null}
             </span>
             <span className="max-w-full truncate">{label}</span>
-          </Link>
+          </AppLink>
         ))}
       </div>
     </nav>

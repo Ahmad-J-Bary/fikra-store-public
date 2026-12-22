@@ -3,7 +3,7 @@
  * state, catalog/cart, admin data, and action hooks. Pages keep using useApp().
  */
 import { useMemo, type ReactNode } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useAppLocation } from "@/shared/navigation";
 import { AppContext, type AppContextValue } from "@/app/contexts/app-context";
 import { themeForMode } from "@/shared/lib/palettes";
 import { ThemeRoot } from "@/modules/storefront/theme/ThemeRoot";
@@ -74,7 +74,7 @@ function AppProvider({ children }: { children: ReactNode }) {
     customerTier,
     refreshProgramSession,
   });
-  const pathname = useRouterState({ select: (router) => router.location.pathname });
+  const { pathname } = useAppLocation();
   const surfaceMode = pathname.startsWith("/admin") ? state.adminMode : state.customerMode;
   const theme = useMemo(() => themeForMode(state.theme, surfaceMode), [state.theme, surfaceMode]);
   const admin = useAdminActions({

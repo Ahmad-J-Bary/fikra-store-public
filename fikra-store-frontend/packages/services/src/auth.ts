@@ -1,6 +1,6 @@
 import type { ApiUser } from "./api-shared/types.ts";
 import { resetAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const authApi = {
   login: (email: string, password: string, remember = true) =>

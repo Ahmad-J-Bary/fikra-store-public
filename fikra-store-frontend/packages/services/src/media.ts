@@ -2,7 +2,7 @@ import type { MediaItem } from "@fikra/types";
 import type { ApiMedia, ApiMediaQuota, MediaLibrary } from "./api-shared/types.ts";
 import { toMedia } from "./api-shared/transform.ts";
 import { ensureAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const mediaApi = {
   media: async (): Promise<MediaLibrary> => {

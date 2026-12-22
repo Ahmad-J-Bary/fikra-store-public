@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { AppLink } from "@/shared/navigation";
 import { toast } from "sonner";
 import { ProductCard as ProductCardView } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
@@ -18,9 +18,8 @@ export function ProductCard({ product, className }: { product: Product; classNam
     <ProductCardView
       {...(className ? { className } : {})}
       media={
-        <Link
-          to="/product/$"
-          params={{ _splat: product.slug }}
+        <AppLink
+          href={`/product/${product.slug }`}
           className="block"
           aria-label={product.name.ar}
         >
@@ -28,7 +27,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
             product={product}
             className="transition duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
           />
-        </Link>
+        </AppLink>
       }
       {...(pct > 0 ? { discountLabel: `-${pct}%` } : {})}
       {...(product.isNew ? { newLabel: t("product.newTag") } : {})}
@@ -37,13 +36,12 @@ export function ProductCard({ product, className }: { product: Product; classNam
       onToggleFavorite={() => app.toggleFavorite(product.id)}
       availability={<AvailabilityBadge value={product.availability} />}
       title={
-        <Link
-          to="/product/$"
-          params={{ _splat: product.slug }}
+        <AppLink
+          href={`/product/${product.slug }`}
           className="line-clamp-2 text-sm font-bold leading-snug hover:underline sm:text-[15px]"
         >
           {product.name.ar}
-        </Link>
+        </AppLink>
       }
       price={<PriceBlock product={product} />}
       addDisabled={disabled}

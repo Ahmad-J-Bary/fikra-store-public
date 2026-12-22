@@ -22,7 +22,9 @@ export default defineConfig({
   },
   ssr: {
     noExternal: [
+      "@fikra/api-client",
       "@fikra/hooks",
+      "@fikra/query",
       "@fikra/i18n",
       "@fikra/lib",
       "@fikra/services",

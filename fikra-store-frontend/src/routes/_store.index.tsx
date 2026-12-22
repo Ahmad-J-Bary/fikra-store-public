@@ -7,7 +7,7 @@ import { STORE } from "@/shared/lib/store-config";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import { categoryIcon } from "@/modules/storefront/components/categories";
 import { SocialLinks } from "@/modules/storefront/components/SocialBar";
-import { getHome } from "@fikra/services/public";
+import { homeQueryOptions } from "@fikra/query";
 
 import { HeroCarousel } from "@/modules/storefront/home/hero-carousel";
 import { RailHeading } from "@/modules/storefront/home/rail-heading";
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_store/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: () => getHome(),
+  loader: ({ context }) => context.queryClient.ensureQueryData(homeQueryOptions()),
   component: HomePage,
 });
 

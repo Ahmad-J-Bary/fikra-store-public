@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   ArrowLeft,
   Heart,
@@ -32,7 +32,7 @@ import { CouponBox } from "../CouponBox";
 export function SearchField({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: boolean }) {
   const app = useApp();
   const [value, setValue] = useState("");
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   return (
     <form
       role="search"
@@ -40,7 +40,7 @@ export function SearchField({ onDone, autoFocus }: { onDone?: () => void; autoFo
         event.preventDefault();
         const q = value.trim();
         if (!q) return;
-        void navigate({ to: "/search", search: { q } });
+        void navigate(`/search?q=${encodeURIComponent(q)}`);
         onDone?.();
       }}
       className="relative w-full"

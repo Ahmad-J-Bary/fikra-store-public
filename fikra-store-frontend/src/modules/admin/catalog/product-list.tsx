@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { AppLink } from "@/shared/navigation";
 import {
   Check,
   ChevronDown,
@@ -183,9 +183,9 @@ export function ProductList(props: Record<string, any>) {
                     {t("adminProducts.duplicate")}
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/product/$" params={{ _splat: product.slug }}>
+                    <AppLink href={`/product/${product.slug }`}>
                       {t("adminProducts.previewStore")}
-                    </Link>
+                    </AppLink>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

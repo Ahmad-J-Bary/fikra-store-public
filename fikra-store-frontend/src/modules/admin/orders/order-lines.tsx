@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useAppNavigate } from "@/shared/navigation";
 import {
   ChevronLeft,
   FileDown,

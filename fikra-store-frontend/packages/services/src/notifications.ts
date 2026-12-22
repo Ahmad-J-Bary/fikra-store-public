@@ -1,7 +1,7 @@
 import type { ActivityEntry } from "@fikra/types";
 import type { NotificationItem, NotificationSummary } from "./api-shared/types.ts";
 import { ensureAdminSession } from "./api-shared/session.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const notificationsApi = {
   notifications: async (): Promise<{ items: NotificationItem[]; unread: number }> => {

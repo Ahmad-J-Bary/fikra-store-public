@@ -1,6 +1,6 @@
+import { useAppNavigate } from "@/shared/navigation";
 import { ChevronDown, MessageCircle, UserRound } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
 import { useApp } from "@/shared/lib/app-state";
@@ -27,7 +27,7 @@ export function CustomerPanel({
 }) {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const customerDigits = phoneDigits(customer.phone);
   const orders = app.orders.filter((order) => phoneDigits(order.customerPhone) === customerDigits);
   const tier = app.priceTiers[customerDigits] ?? "retail";
@@ -192,7 +192,7 @@ export function CustomerPanel({
                     <button
                       type="button"
                       onClick={() =>
-                        void navigate({ to: "/admin/orders", search: { order: order.no } })
+                        void navigate(`/admin/orders?order=${order.no }`)
                       }
                       className="flex w-full flex-wrap items-center gap-2 rounded-xl border p-2.5 text-start text-sm hover:bg-muted"
                     >

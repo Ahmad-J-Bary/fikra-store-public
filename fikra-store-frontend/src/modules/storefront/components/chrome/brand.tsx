@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   ArrowLeft,
   Heart,
@@ -108,8 +108,8 @@ export function Logo({ compact, header }: { compact?: boolean; header?: boolean 
     : LOGO_SRC;
   const src = app.settings.logo || brandSrc;
   return (
-    <Link
-      to="/"
+    <AppLink
+      href="/"
       className="flex items-center gap-2.5 rounded-xl"
       aria-label={app.settings.storeName}
     >
@@ -149,6 +149,6 @@ export function Logo({ compact, header }: { compact?: boolean; header?: boolean 
           </span>
         </span>
       )}
-    </Link>
+    </AppLink>
   );
 }

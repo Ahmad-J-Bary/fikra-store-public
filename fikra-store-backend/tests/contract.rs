@@ -15,6 +15,58 @@ fn openapi_lists_live_auth_and_order_routes() {
     assert!(document["components"]["securitySchemes"]["bearerAuth"].is_object());
 }
 
+#[test]
+fn openapi_health_is_plain_text() {
+    let document = openapi_document();
+    assert_eq!(
+        document["paths"]["/health"]["get"]["responses"]["200"]["content"]["text/plain"]["schema"]
+            ["type"],
+        "string"
+    );
+}
+
+#[test]
+fn openapi_product_list_is_an_array_of_products() {
+    let document = openapi_document();
+    let schema = &document["paths"]["/api/v1/products"]["get"]["responses"]["200"]["content"]["application/json"]
+        ["schema"];
+    assert_eq!(schema["type"], "array");
+    assert_eq!(schema["items"]["$ref"], "#/components/schemas/Product");
+    assert!(document["components"]["schemas"]["Product"]["properties"]["priceUsd"].is_object());
+}
+
+#[test]
+fn openapi_login_returns_auth_response() {
+    let document = openapi_document();
+    assert_eq!(
+        document["paths"]["/api/v1/auth/login"]["post"]["responses"]["200"]["content"]["application/json"]
+            ["schema"]["$ref"],
+        "#/components/schemas/AuthResponse"
+    );
+    assert!(document["paths"]["/api/v1/auth/login"]["post"]["requestBody"].is_object());
+}
+
+#[test]
+fn openapi_order_list_is_an_array_of_orders() {
+    let document = openapi_document();
+    let schema = &document["paths"]["/api/v1/orders"]["get"]["responses"]["200"]["content"]["application/json"]
+        ["schema"];
+    assert_eq!(schema["type"], "array");
+    assert_eq!(schema["items"]["$ref"], "#/components/schemas/Order");
+    assert!(document["components"]["schemas"]["Order"]["properties"]["totalUsd"].is_object());
+}
+
+#[test]
+fn openapi_home_returns_home_payload() {
+    let document = openapi_document();
+    assert_eq!(
+        document["paths"]["/api/v1/home"]["get"]["responses"]["200"]["content"]["application/json"]
+            ["schema"]["$ref"],
+        "#/components/schemas/HomePayload"
+    );
+    assert!(document["components"]["schemas"]["HomePayload"]["properties"]["banners"].is_object());
+}
+
 #[tokio::test]
 async fn error_envelope_keeps_legacy_fields_and_adds_messages() {
     let app = setup().await;

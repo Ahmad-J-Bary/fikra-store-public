@@ -1,7 +1,7 @@
+import { useAppNavigate } from "@/shared/navigation";
 import { ArrowLeft, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useNavigate } from "@tanstack/react-router";
 import { useApp } from "@/shared/lib/app-state";
 import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { currencySymbol, formatOrderMoney, waLink, type Currency } from "@/shared/lib/format";
@@ -36,7 +36,7 @@ export function CartOrderPanel({
 }) {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const signedIn = app.role === "customer" && app.customer !== null;
   const blocked = app.cartHasSoldOut || !app.canOrder;
   const [contact, setContact] = useState<CartContact>(() => loadCartContact());
@@ -139,7 +139,7 @@ export function CartOrderPanel({
     }
     if (!signedIn) {
       toast.error(t("checkout.loginRequired"));
-      void navigate({ to: "/login", search: { redirect: "/cart" } });
+      void navigate("/login?redirect=/cart");
       return;
     }
     setPlacing(true);
@@ -181,7 +181,7 @@ export function CartOrderPanel({
       const opened = window.open(url, "_blank");
       if (!opened) window.location.href = url;
       toast.success(t("confirm.title"));
-      void navigate({ to: "/order-confirmation/$orderNo", params: { orderNo: order.no } });
+      void navigate(`/order-confirmation/${order.no }`);
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
         toast.error(t("checkout.itemUnavailable"));
@@ -190,7 +190,7 @@ export function CartOrderPanel({
       if (error instanceof ApiError && error.code === "unauthorized") {
         toast.error(t("checkout.loginRequired"));
         app.signOut();
-        void navigate({ to: "/login", search: { redirect: "/cart" } });
+        void navigate("/login?redirect=/cart");
         return;
       }
       if (error instanceof ApiError && error.code === "invalid_coupon") {
@@ -388,7 +388,7 @@ export function CartOrderPanel({
         <Button
           variant="outline"
           className="h-11 w-full rounded-2xl text-sm font-bold"
-          onClick={() => void navigate({ to: "/shop" })}
+          onClick={() => void navigate("/shop")}
         >
           {t("cart.continue")}
         </Button>

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { AppLink } from "@/shared/navigation";
 import { useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
@@ -56,36 +56,35 @@ export function Header() {
           aria-label={t("store.menu")}
           className="hidden min-w-0 items-center gap-1 md:flex lg:gap-1.5"
         >
-          <Link
-            to="/"
+          <AppLink
+            href="/"
             className={tabClass(active.home)}
             aria-current={active.home ? "page" : undefined}
           >
             {t("store.tabHome")}
-          </Link>
-          <Link
-            to="/shop"
+          </AppLink>
+          <AppLink
+            href="/shop"
             activeOptions={{ exact: true, includeSearch: true }}
             className={tabClass(active.shopAll)}
             aria-current={active.shopAll ? "page" : undefined}
           >
             {t("store.shopAll")}
-          </Link>
-          <Link
-            to="/categories"
+          </AppLink>
+          <AppLink
+            href="/categories"
             className={tabClass(active.categories)}
             aria-current={active.categories ? "page" : undefined}
           >
             {t("store.categories")}
-          </Link>
-          <Link
-            to="/shop"
-            search={{ offers: true }}
+          </AppLink>
+          <AppLink
+            href="/shop?offers=true"
             className={tabClass(active.offers)}
             aria-current={active.offers ? "page" : undefined}
           >
             {t("store.offers")}
-          </Link>
+          </AppLink>
         </nav>
         <div className="ms-auto hidden min-w-0 max-w-md flex-1 lg:block">
           <SearchField />

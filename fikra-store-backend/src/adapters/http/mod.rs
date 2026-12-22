@@ -8,6 +8,7 @@ pub mod marketers;
 pub mod media;
 pub mod notifications;
 pub mod openapi;
+mod openapi_schemas;
 pub mod orders;
 pub mod rate;
 pub mod router;

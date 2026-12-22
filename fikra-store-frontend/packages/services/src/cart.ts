@@ -1,4 +1,4 @@
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const cartApi = {
   lookupCoupon: (code: string): Promise<{ code: string; customerDiscountPct: number }> =>

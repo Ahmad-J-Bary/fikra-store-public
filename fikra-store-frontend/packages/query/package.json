@@ -1,0 +1,16 @@
+{
+  "name": "@fikra/query",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.101.1",
+    "react": "^19.2.0"
+  },
+  "dependencies": {
+    "@fikra/services": "workspace:*",
+    "@fikra/types": "workspace:*"
+  }
+}

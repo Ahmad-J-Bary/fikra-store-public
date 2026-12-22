@@ -1,4 +1,4 @@
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 import {
   bannerSchema,
   DEFAULT_HOME_BANNERS,

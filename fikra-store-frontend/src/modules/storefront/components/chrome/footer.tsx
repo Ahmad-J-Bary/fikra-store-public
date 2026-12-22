@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   ArrowLeft,
   Heart,
@@ -51,30 +51,30 @@ export function Footer() {
 
         <nav aria-label={t("store.quickLinks")} className="grid content-start gap-2 text-sm">
           <p className="font-extrabold">{t("store.quickLinks")}</p>
-          <Link to="/shop" className="opacity-80 hover:opacity-100">
+          <AppLink href="/shop" className="opacity-80 hover:opacity-100">
             {t("store.shopAll")}
-          </Link>
-          <Link to="/shop" search={{ offers: true }} className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/shop?offers=true" className="opacity-80 hover:opacity-100">
             {t("store.offers")}
-          </Link>
-          <Link to="/favorites" className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/favorites" className="opacity-80 hover:opacity-100">
             {t("store.favorites")}
-          </Link>
-          <Link to="/account" search={{ tab: "orders" }} className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/account?tab=orders" className="opacity-80 hover:opacity-100">
             {t("account.orders")}
-          </Link>
-          <Link to="/about" className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/about" className="opacity-80 hover:opacity-100">
             {t("content.aboutTitle")}
-          </Link>
+          </AppLink>
           {app.sessionChecked && !app.blocksMarketerJoin && (
-            <Link to="/marketer" className="opacity-80 hover:opacity-100">
+            <AppLink href="/marketer" className="opacity-80 hover:opacity-100">
               {t("footer.joinMarketer")}
-            </Link>
+            </AppLink>
           )}
           {app.sessionChecked && !app.marketerSignedIn && (
-            <Link to="/merchant" className="opacity-80 hover:opacity-100">
+            <AppLink href="/merchant" className="opacity-80 hover:opacity-100">
               {t("footer.joinMerchant")}
-            </Link>
+            </AppLink>
           )}
         </nav>
 
@@ -98,15 +98,15 @@ export function Footer() {
 
         <div className="grid content-start gap-2 text-sm">
           <p className="font-extrabold">{t("store.support")}</p>
-          <Link to="/contact" className="opacity-80 hover:opacity-100">
+          <AppLink href="/contact" className="opacity-80 hover:opacity-100">
             {t("content.contactTitle")}
-          </Link>
-          <Link to="/terms" className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/terms" className="opacity-80 hover:opacity-100">
             {t("content.termsTitle")}
-          </Link>
-          <Link to="/privacy" className="opacity-80 hover:opacity-100">
+          </AppLink>
+          <AppLink href="/privacy" className="opacity-80 hover:opacity-100">
             {t("content.privacyTitle")}
-          </Link>
+          </AppLink>
           <p className="mt-2 rounded-xl border border-current/20 p-3 text-xs opacity-80">
             {t("store.footerNote")}
           </p>

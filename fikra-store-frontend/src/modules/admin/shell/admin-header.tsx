@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   Activity,
   Bell,
@@ -79,7 +79,7 @@ export function AdminHeader(props: Record<string, any>) {
           <Menu className="size-5" aria-hidden />
         </button>
 
-        <Link to="/admin" aria-label={t("admin.area")} className="flex min-w-0 items-center gap-2">
+        <AppLink href="/admin" aria-label={t("admin.area")} className="flex min-w-0 items-center gap-2">
           <BrandMark
             className="size-10 shrink-0"
             header
@@ -92,18 +92,18 @@ export function AdminHeader(props: Record<string, any>) {
               {t("admin.area")}
             </span>
           </span>
-        </Link>
+        </AppLink>
 
         <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
 
         <div className="ms-auto flex items-center gap-1.5">
-          <Link
-            to="/"
+          <AppLink
+            href="/"
             className="hidden min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:inline-flex"
           >
             <ExternalLink className="size-4" aria-hidden />
             {t("common.viewStore")}
-          </Link>
+          </AppLink>
 
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -151,9 +151,9 @@ export function AdminHeader(props: Record<string, any>) {
                 );
                 return orderNo ? (
                   <DropdownMenuItem key={item.id} asChild onSelect={markRead}>
-                    <Link to="/admin/orders/$orderNo" params={{ orderNo }}>
+                    <AppLink href={`/admin/orders/${orderNo}`}>
                       {label}
-                    </Link>
+                    </AppLink>
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem key={item.id} onSelect={markRead}>
@@ -163,7 +163,7 @@ export function AdminHeader(props: Record<string, any>) {
               })}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link to="/admin/orders">{t("admin.viewAllOrders")}</Link>
+                <AppLink href="/admin/orders">{t("admin.viewAllOrders")}</AppLink>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -194,12 +194,12 @@ export function AdminHeader(props: Record<string, any>) {
               <DropdownMenuLabel>{t("demo.admin")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link to="/">{t("common.viewStore")}</Link>
+                <AppLink href="/">{t("common.viewStore")}</AppLink>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
                   app.setRole("guest");
-                  void navigate({ to: "/admin/login" });
+                  void navigate("/admin/login");
                 }}
               >
                 <LogOut className="size-4" aria-hidden />

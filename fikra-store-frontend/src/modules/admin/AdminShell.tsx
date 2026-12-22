@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   Activity,
   Handshake,
@@ -73,10 +73,10 @@ export function AdminGuard() {
       <p className="text-sm text-muted-foreground">{t("auth.guardBody")}</p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button asChild>
-          <Link to="/admin/login">{t("common.signIn")}</Link>
+          <AppLink href="/admin/login">{t("common.signIn")}</AppLink>
         </Button>
         <Button variant="ghost" asChild>
-          <Link to="/">{t("common.viewStore")}</Link>
+          <AppLink href="/">{t("common.viewStore")}</AppLink>
         </Button>
       </div>
     </div>
@@ -100,8 +100,8 @@ function NavRow({
   const { to, labelKey, Icon, badge } = item;
   const label = app.t(labelKey);
   return (
-    <Link
-      to={to}
+    <AppLink
+      href={to}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
@@ -127,7 +127,7 @@ function NavRow({
           aria-hidden
         />
       )}
-    </Link>
+    </AppLink>
   );
 }
 
@@ -139,7 +139,7 @@ function Sidebar({
   collapsed?: boolean;
 }) {
   const app = useApp();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { pathname } = useAppLocation();
   const newOrders = app.orders.filter((order) => order.status === "new").length;
 
   const isActive = (item: NavItem) =>
@@ -205,7 +205,7 @@ export function AdminShell({
 }) {
   const app = useApp();
   const { t } = app;
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const [mobileNav, setMobileNav] = useState(false);
   const [navCollapsedByUser, setNavCollapsedByUser] = useState(false);
   const collapsed = navCollapsedByUser || Boolean(navCollapsed);

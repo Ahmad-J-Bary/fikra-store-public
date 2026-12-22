@@ -1,4 +1,4 @@
-import { useLocation } from "@tanstack/react-router";
+import { useAppLocation } from "@/shared/navigation";
 import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SocialGlyph } from "../SocialIcons";
@@ -13,7 +13,7 @@ import { BottomNav } from "./bottom-nav";
 export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
-  const location = useLocation();
+  const location = useAppLocation();
   const onProduct = location.pathname.startsWith("/product/");
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const fabClass = cn(

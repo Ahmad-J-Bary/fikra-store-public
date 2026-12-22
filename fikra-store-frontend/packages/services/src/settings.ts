@@ -1,5 +1,5 @@
 import type { StoreBranding } from "./api-shared/types.ts";
-import { request } from "@fikra/lib";
+import { request } from "@fikra/api-client";
 
 export const settingsApi = {
   branding: (): Promise<StoreBranding> => request<StoreBranding>("/settings"),

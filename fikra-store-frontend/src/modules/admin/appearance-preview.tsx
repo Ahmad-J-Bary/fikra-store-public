@@ -1,4 +1,3 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties } from "react";

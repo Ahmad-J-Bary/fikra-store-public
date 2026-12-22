@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
   Activity,
   Bell,
@@ -128,14 +128,14 @@ export function AdminFrame(props: Record<string, any>) {
             </SheetHeader>
             <Sidebar onNavigate={() => setMobileNav(false)} />
             <div className="grid gap-1 border-t p-3">
-              <Link
-                to="/"
+              <AppLink
+                href="/"
                 onClick={() => setMobileNav(false)}
                 className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold hover:bg-muted"
               >
                 <ExternalLink className="size-4.5" aria-hidden />
                 {t("common.viewStore")}
-              </Link>
+              </AppLink>
             </div>
           </SheetContent>
         </Sheet>
