@@ -1,29 +1,33 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { MessageCircle, UserCheck, Users } from "lucide-react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PRICE_TIERS, type PriceTier } from "@/shared/lib/mock";
 import { useState } from "react";
-import { toast } from "sonner";
-import type { MerchantApplication } from "@/shared/lib/api";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
 import { phoneDigits } from "@/shared/lib/phone";
-import { waLink } from "@/shared/lib/format";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { ConfirmDialog, EmptyState } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { SelectItem } from "@/shared/ui/select";
+import { CustomerPanel } from "@/modules/admin/customers/customer-panel";
 import { MerchantApplications } from "@/modules/admin/customers/merchant-applications";
-import { RejectApplicationDialog } from "@/modules/admin/customers/reject-application-dialog";
+import { RecordWorkspace } from "@/modules/admin/record-workspace";
 
 export const Route = createFileRoute("/admin/customers/")({
+  validateSearch: (search: Record<string, unknown>): { customer?: string } => {
+    const customer = search["customer"];
+    return typeof customer === "string" && customer ? { customer } : {};
+  },
+  beforeLoad: ({ location }) => {
+    const application = new URLSearchParams(location.searchStr).get("application");
+    if (application) {
+      throw redirect({
+        to: "/admin/merchants",
+        search: { application },
+      });
+    }
+  },
   head: () => ({ meta: [{ title: "الزبائن | إدارة المتجر" }] }),
   component: CustomersPage,
 });
-
-function digits(value: string) {
-  return value.replace(/\D/g, "");
-}
 
 function tierLabel(t: (key: string) => string, tier: PriceTier) {
   return tier === "wholesale"
@@ -48,34 +52,13 @@ function TierBadge({ tier }: { tier: PriceTier }) {
   );
 }
 
-function AppStatusBadge({ status }: { status: MerchantApplication["status"] }) {
-  const { t } = useApp();
-  const tone =
-    status === "approved"
-      ? "bg-success-soft text-success"
-      : status === "rejected"
-        ? "bg-danger-soft text-danger"
-        : "bg-accent text-accent-foreground";
-  const label =
-    status === "approved"
-      ? t("customers.applicationApproved")
-      : status === "rejected"
-        ? t("customers.applicationRejected")
-        : t("customers.applicationPending");
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{label}</span>;
-}
-
 function CustomersPage() {
   const app = useApp();
   const { t } = app;
+  const { customer: selectedCustomer } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [q, setQ] = useState("");
   const [tier, setTier] = useAdminPref<PriceTier | "all">("customers.tier", "all");
-  const [tab, setTab] = useAdminPref<"customers" | "applications">("customers.tab", "customers");
-  const [rejectTarget, setRejectTarget] = useState<MerchantApplication | null>(null);
-
-  const pendingApplications = app.merchantApplications.filter(
-    (item) => item.status === "pending",
-  ).length;
 
   const customers = app.customers
     .filter((customer) => {
@@ -88,93 +71,58 @@ function CustomersPage() {
       return customer.name.toLowerCase().includes(needle) || customer.phone.includes(needle);
     });
 
-  const approve = async (application: MerchantApplication, nextTier: "half" | "wholesale") => {
-    const match = app.customers.find(
-      (customer) => digits(customer.phone) === digits(application.phone),
-    );
-    try {
-      await app.setCustomerTier(match?.phone ?? application.phone, nextTier);
-      toast.success(t("customers.approveDone"));
-    } catch {
-      toast.error(t("common.error"));
-    }
+  const customer = app.customers.find((item) => item.id === selectedCustomer) ?? null;
+  const panelOpen = Boolean(customer);
+
+  const openCustomer = (id: string) => {
+    void navigate({ to: "/admin/customers", search: { customer: id } });
+  };
+  const closePanel = () => {
+    void navigate({ to: "/admin/customers", search: {} });
   };
 
   return (
     <AdminPage
       title={t("customers.title")}
-      actions={
-        <div className="flex shrink-0 gap-1 rounded-xl bg-surface-muted p-1">
-          <button
-            type="button"
-            onClick={() => setTab("customers")}
-            aria-pressed={tab === "customers"}
-            className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
-              tab === "customers"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
+      navCollapsed={panelOpen}
+      search={{ value: q, onChange: setQ, placeholder: t("customers.search") }}
+      toolbar={
+        <FilterRow>
+          <FilterSelect
+            value={tier === "all" ? "" : tier}
+            onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
+            placeholder={t("customers.tier")}
+            label={tier === "all" ? t("customers.tier") : tierLabel(t, tier)}
           >
-            {t("customers.tabCustomers")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("applications")}
-            aria-pressed={tab === "applications"}
-            className={`min-h-9 rounded-lg px-3 text-sm font-bold transition ${
-              tab === "applications"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {t("customers.tabApplications")}
-            {pendingApplications > 0 && (
-              <span className="ltr-iso ms-1.5 rounded-full bg-danger px-1.5 text-[10px] font-black text-on-danger">
-                {pendingApplications}
-              </span>
-            )}
-          </button>
-        </div>
+            <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
+            {PRICE_TIERS.map((value) => (
+              <SelectItem key={value} value={value}>
+                {tierLabel(t, value)}
+              </SelectItem>
+            ))}
+          </FilterSelect>
+        </FilterRow>
       }
-      {...(tab === "customers"
-        ? {
-            search: { value: q, onChange: setQ, placeholder: t("customers.search") },
-            toolbar: (
-              <FilterRow>
-                <FilterSelect
-                  value={tier === "all" ? "" : tier}
-                  onValueChange={(value) => setTier((value || "all") as PriceTier | "all")}
-                  placeholder={t("customers.tier")}
-                  label={tier === "all" ? t("customers.tier") : tierLabel(t, tier)}
-                >
-                  <SelectItem value="all">{t("customers.tierAll")}</SelectItem>
-                  {PRICE_TIERS.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {tierLabel(t, value)}
-                    </SelectItem>
-                  ))}
-                </FilterSelect>
-              </FilterRow>
-            ),
-          }
-        : {})}
     >
-      <MerchantApplications
-        {...{
-          AppStatusBadge,
-          TierBadge,
-          app,
-          approve,
-          customers,
-          digits,
-          setRejectTarget,
-          t,
-          tab,
-          tier,
-        }}
-      />
-
-      <RejectApplicationDialog {...{ app, rejectTarget, setRejectTarget, t }} />
+      <RecordWorkspace
+        open={panelOpen}
+        isRtl={app.isRtl}
+        panel={
+          customer ? (
+            <CustomerPanel key={customer.id} customer={customer} onClose={closePanel} />
+          ) : null
+        }
+      >
+        <MerchantApplications
+          TierBadge={TierBadge}
+          app={app}
+          customers={customers}
+          onOpenCustomer={openCustomer}
+          selectedCustomer={selectedCustomer}
+          t={t}
+          tier={tier}
+        />
+      </RecordWorkspace>
     </AdminPage>
   );
 }

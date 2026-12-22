@@ -5,7 +5,6 @@ import type {
   Banner,
   Category,
   Currency,
-  Invoice,
   MediaItem,
   Order,
   OrderStatus,
@@ -108,7 +107,6 @@ export interface AppContextValue extends PersistedState {
   updateOrderStatus: (no: string, status: OrderStatus, note?: string) => void;
   setPayment: (no: string, status: PaymentStatus, currency?: Currency) => void;
   setInternalNotes: (no: string, notes: string) => void;
-  issueInvoice: (no: string, currency: Currency, rate: number) => Invoice;
   saveProduct: (product: Product) => Promise<Product>;
   mediaQuota: MediaQuota;
   refreshMedia: () => Promise<void>;

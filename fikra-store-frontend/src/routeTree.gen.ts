@@ -45,6 +45,7 @@ import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customer
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminInvoicesOrderNoRouteImport } from './routes/admin/invoices/$orderNo'
 import { Route as AdminMarketersIndexRouteImport } from './routes/admin/marketers/index'
+import { Route as AdminMerchantsIndexRouteImport } from './routes/admin/merchants/index'
 import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
 import { Route as AdminOrdersOrderNoRouteImport } from './routes/admin/orders/$orderNo'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
@@ -232,6 +233,11 @@ const AdminMarketersIndexRoute = AdminMarketersIndexRouteImport.update({
   path: '/admin/marketers/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminMerchantsIndexRoute = AdminMerchantsIndexRouteImport.update({
+  id: '/admin/merchants/',
+  path: '/admin/merchants/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
   id: '/admin/orders/',
   path: '/admin/orders/',
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
+  '/admin/merchants/': typeof AdminMerchantsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -346,6 +353,7 @@ export interface FileRoutesByTo {
   '/account': typeof StoreAccountIndexRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
   '/admin/marketers': typeof AdminMarketersIndexRoute
+  '/admin/merchants': typeof AdminMerchantsIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -391,6 +399,7 @@ export interface FileRoutesById {
   '/_store/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
+  '/admin/merchants/': typeof AdminMerchantsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/_store/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
@@ -436,6 +445,7 @@ export interface FileRouteTypes {
     | '/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
+    | '/admin/merchants/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/account/orders/$orderNo'
@@ -479,6 +489,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin/customers'
     | '/admin/marketers'
+    | '/admin/merchants'
     | '/admin/orders'
     | '/admin/products'
     | '/account/orders/$orderNo'
@@ -523,6 +534,7 @@ export interface FileRouteTypes {
     | '/_store/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
+    | '/admin/merchants/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/_store/account/orders/$orderNo'
@@ -546,6 +558,7 @@ export interface RootRouteChildren {
   AdminProductsNewRoute: typeof AdminProductsNewRoute
   AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
   AdminMarketersIndexRoute: typeof AdminMarketersIndexRoute
+  AdminMerchantsIndexRoute: typeof AdminMerchantsIndexRoute
   AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
 }
@@ -804,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMarketersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/merchants/': {
+      id: '/admin/merchants/'
+      path: '/admin/merchants'
+      fullPath: '/admin/merchants/'
+      preLoaderRoute: typeof AdminMerchantsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders/': {
       id: '/admin/orders/'
       path: '/admin/orders'
@@ -921,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminProductsNewRoute: AdminProductsNewRoute,
   AdminCustomersIndexRoute: AdminCustomersIndexRoute,
   AdminMarketersIndexRoute: AdminMarketersIndexRoute,
+  AdminMerchantsIndexRoute: AdminMerchantsIndexRoute,
   AdminOrdersIndexRoute: AdminOrdersIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
 }

@@ -69,4 +69,5 @@ export const adminMarketers = {
   "adminMarketers.commissionPending": "معلّقة",
   "adminMarketers.commissionEarned": "مستحقة",
   "adminMarketers.commissionPaid": "مدفوعة",
+  "adminMarketers.panelTitle": "بيانات المسوق",
 } as const;

@@ -25,7 +25,6 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { InvoiceBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import {
@@ -45,8 +44,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 export function OrderCustomer(props: Record<string, any>) {
-  const { app, label, order, paymentStatuses, sendingPdf, setIssueDialog, setSendingPdf, t } =
-    props;
+  const { app, label, order, paymentStatuses, sendingPdf, setSendingPdf, t } = props;
   return (
     <>
       <div className="grid content-start gap-3 lg:min-h-0 lg:overflow-y-auto lg:pe-1">
@@ -229,13 +227,7 @@ export function OrderCustomer(props: Record<string, any>) {
               </Link>
             </div>
           ) : (
-            <div className="mt-2 grid gap-2">
-              <p className="text-xs text-muted-foreground">{t("status.invoiceNotIssued")}</p>
-              <Button onClick={() => setIssueDialog(true)} className="h-10 rounded-xl font-bold">
-                <FileText className="size-4" aria-hidden />
-                {t("adminOrders.issueInvoice")}
-              </Button>
-            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{t("status.invoiceNotIssued")}</p>
           )}
         </section>
       </div>

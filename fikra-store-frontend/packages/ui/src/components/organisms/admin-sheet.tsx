@@ -13,8 +13,14 @@ export function AdminSheet({
 }) {
   const [dragY, setDragY] = useState(0);
   const startY = useRef<number | null>(null);
+  const dragYRef = useRef(0);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+
+  const setDrag = (next: number) => {
+    dragYRef.current = next;
+    setDragY(next);
+  };
 
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)");
@@ -60,16 +66,21 @@ export function AdminSheet({
           className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-2.5 active:cursor-grabbing md:hidden"
           onTouchStart={(event) => {
             startY.current = event.touches[0]?.clientY ?? null;
+            setDrag(0);
           }}
           onTouchMove={(event) => {
             if (startY.current == null) return;
             const dy = (event.touches[0]?.clientY ?? startY.current) - startY.current;
-            setDragY(Math.max(0, dy));
+            setDrag(Math.max(0, dy));
           }}
           onTouchEnd={() => {
-            if (dragY > 110) closeRef.current();
+            if (dragYRef.current > 110) closeRef.current();
             startY.current = null;
-            setDragY(0);
+            setDrag(0);
+          }}
+          onTouchCancel={() => {
+            startY.current = null;
+            setDrag(0);
           }}
         >
           <span className="h-1.5 w-12 rounded-full bg-border" />

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
@@ -16,7 +16,9 @@ import { AdminPeriodHeader, AdminPeriodRange } from "@/modules/admin/AdminPeriod
 import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { FilterRow, FilterSelect } from "@/shared/ui/filter-select";
 import { SelectItem } from "@/shared/ui/select";
+import { OrderPanel } from "@/modules/admin/orders/order-panel";
 import { OrderTable } from "@/modules/admin/orders/order-table";
+import { RecordWorkspace } from "@/modules/admin/record-workspace";
 import {
   DEFAULT_ORDERS_DATE,
   migrateOrdersDatePref,
@@ -42,9 +44,18 @@ function tierLabel(t: (key: string) => string, tier: PriceTier) {
 }
 
 export const Route = createFileRoute("/admin/orders/")({
-  validateSearch: (search: Record<string, unknown>): { status?: OrderStatus } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { status?: OrderStatus; order?: string; invoice?: boolean } => {
     const status = search["status"];
-    return ORDER_STATUSES.includes(status as OrderStatus) ? { status: status as OrderStatus } : {};
+    const order = search["order"];
+    const result: { status?: OrderStatus; order?: string; invoice?: boolean } = {};
+    if (ORDER_STATUSES.includes(status as OrderStatus)) result.status = status as OrderStatus;
+    if (typeof order === "string" && order) result.order = order;
+    if (search["invoice"] === true || search["invoice"] === "1" || search["invoice"] === 1) {
+      result.invoice = true;
+    }
+    return result;
   },
   head: () => ({ meta: [{ title: "الطلبات | إدارة المتجر" }] }),
   component: AdminOrders,
@@ -55,8 +66,9 @@ const tabs: (OrderStatus | "all")[] = ["all", ...ORDER_STATUSES];
 function AdminOrders() {
   const app = useApp();
   const { t } = app;
-  const { status } = Route.useSearch();
+  const { status, order: selectedOrder, invoice } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [invoiceOpen, setInvoiceOpen] = useState(Boolean(invoice));
   const [q, setQ] = useState("");
   migrateOrdersDatePref();
   const [dateFilter, setDateFilter] = useAdminPref<OrdersDateFilter>(
@@ -87,8 +99,28 @@ function AdminOrders() {
   useEffect(() => {
     if (!status) return;
     setStatusFilter(status);
+    void navigate({
+      to: "/admin/orders",
+      search: selectedOrder
+        ? { order: selectedOrder, ...(invoice ? { invoice: true } : {}) }
+        : {},
+    });
+  }, [status, navigate, setStatusFilter, selectedOrder, invoice]);
+
+  useEffect(() => {
+    setInvoiceOpen(Boolean(invoice));
+  }, [invoice, selectedOrder]);
+
+  const openOrder = (orderNo: string, openInvoice = false) => {
+    void navigate({
+      to: "/admin/orders",
+      search: openInvoice ? { order: orderNo, invoice: true } : { order: orderNo },
+    });
+  };
+
+  const closeOrder = () => {
     void navigate({ to: "/admin/orders", search: {} });
-  }, [status, navigate, setStatusFilter]);
+  };
 
   const active = statusFilter;
   const range = resolveOrdersDateRange(dateFilter);
@@ -124,9 +156,12 @@ function AdminOrders() {
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  const selected = app.orders.find((item) => item.no === selectedOrder) ?? null;
+
   return (
     <AdminPage
       title={t("adminOrders.title")}
+      navCollapsed={Boolean(selected)}
       search={{ value: q, onChange: setQ, placeholder: t("adminOrders.search") }}
       headerExtra={<AdminPeriodHeader value={dateFilter} onChange={setDateFilter} />}
       toolbar={
@@ -187,9 +222,37 @@ function AdminOrders() {
         </>
       }
     >
-      <OrderTable
-        {...{ active, app, couponFilter, dateActive, filtered, q, showStatus, t, tierFilter }}
-      />
+      <RecordWorkspace
+        open={Boolean(selected)}
+        isRtl={app.isRtl}
+        panel={
+          selected ? (
+            <OrderPanel
+              key={selected.no}
+              order={selected}
+              invoiceOpen={invoiceOpen}
+              onInvoiceOpenChange={setInvoiceOpen}
+              onClose={closeOrder}
+            />
+          ) : null
+        }
+      >
+        <OrderTable
+          {...{
+            active,
+            app,
+            couponFilter,
+            dateActive,
+            filtered,
+            onOpen: openOrder,
+            q,
+            selectedNo: selected?.no,
+            showStatus,
+            t,
+            tierFilter,
+          }}
+        />
+      </RecordWorkspace>
     </AdminPage>
   );
 }

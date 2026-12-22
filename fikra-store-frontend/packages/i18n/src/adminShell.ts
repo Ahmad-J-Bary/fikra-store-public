@@ -5,6 +5,7 @@ export const adminShell = {
   "admin.navProducts": "المنتجات",
   "admin.navCategories": "الأقسام",
   "admin.navCustomers": "الزبائن",
+  "admin.navMerchants": "طلبات التجار",
   "admin.navAppearance": "المظهر",
   "admin.navBanners": "البانرات والأقسام",
   "admin.navMedia": "الوسائط",

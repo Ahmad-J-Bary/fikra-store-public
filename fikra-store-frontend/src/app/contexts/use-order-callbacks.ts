@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { Currency, Invoice, OrderStatus, PaymentStatus } from "@/shared/lib/mock";
+import type { Currency, OrderStatus, PaymentStatus } from "@/shared/lib/mock";
 import { api, ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { phoneDigits } from "@/shared/lib/phone";
 import { persistPlacedOrder, uid } from "./persistence";
@@ -121,44 +121,5 @@ export function useOrderCallbacks({
     }));
   }, []);
 
-  const issueInvoice = useCallback(
-    (no: string, currency: Currency, rate: number) => {
-      const now = new Date().toISOString();
-      const target = state.orders.find((o) => o.no === no);
-      const sequence = state.orders.filter((o) => o.invoice).length + 12;
-      const invoice: Invoice = {
-        no: `${state.settings.invoicePrefix}-2026-${String(sequence).padStart(4, "0")}`,
-        currency,
-        rate,
-        issuedAt: now,
-      };
-      setState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((o) =>
-          o.no === no
-            ? {
-                ...o,
-                invoice,
-                status: o.status === "new" ? "confirmed" : o.status,
-              }
-            : o,
-        ),
-        activity: [
-          {
-            id: uid("act"),
-            at: now,
-            actor: "You",
-            action: { ar: "أصدر فاتورة" },
-            target: { ar: target?.no ?? no },
-            kind: "invoice",
-          },
-          ...prev.activity,
-        ],
-      }));
-      return invoice;
-    },
-    [state.orders, state.settings.invoicePrefix],
-  );
-
-  return { applyCoupon, removeCoupon, placeOrder, updateOrderStatus, issueInvoice };
+  return { applyCoupon, removeCoupon, placeOrder, updateOrderStatus };
 }

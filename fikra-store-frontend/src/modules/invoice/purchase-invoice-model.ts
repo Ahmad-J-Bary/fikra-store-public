@@ -18,6 +18,8 @@ export type PurchaseInvoiceLine = {
   id: string;
   name: string;
   image?: string | undefined;
+  barcode?: string | undefined;
+  discountPct?: number | undefined;
   qty: number;
   unit: string;
   lineTotal: string;
@@ -37,6 +39,9 @@ export type PurchaseInvoiceModel = {
   issuedAt: string;
   logoUrl: string;
   storeName: string;
+  showBarcode?: boolean | undefined;
+  currencyLabel?: string | undefined;
+  rateLabel?: string | undefined;
 };
 
 export function purchaseInvoiceModel(
@@ -47,12 +52,18 @@ export function purchaseInvoiceModel(
   storeName: string,
   logoUrl = INVOICE_LOGO_FALLBACK,
   currency: Currency = "USD",
+  extras?: {
+    showBarcode?: boolean;
+    currencyLabel?: string;
+    rateLabel?: string;
+  },
 ): PurchaseInvoiceModel {
   const address = [order.city.trim(), order.address.trim()].filter(Boolean).join(" — ");
   const discount =
     order.couponDiscountUsd && order.couponDiscountUsd > 0
       ? money(order.couponDiscountUsd)
       : undefined;
+  const invoiceCurrency = order.invoice?.currency ?? currency;
   return {
     orderNo: order.no,
     invoiceNo: order.invoice?.no ?? order.no,
@@ -66,6 +77,8 @@ export function purchaseInvoiceModel(
         id: line.productId,
         name: line.name.ar,
         ...(image ? { image } : {}),
+        ...(extras?.showBarcode ? { barcode: product?.barcode ?? "—" } : {}),
+        ...(line.discountPct > 0 ? { discountPct: line.discountPct } : {}),
         qty: line.qty,
         unit: money(line.unitUsd),
         lineTotal: money(line.unitUsd * line.qty),
@@ -74,9 +87,13 @@ export function purchaseInvoiceModel(
     subtotal: money(orderTotalUsd(order)),
     ...(discount ? { discount } : {}),
     grandTotal: money(orderGrandUsd(order)),
-    paymentMethod: currency === "SYP" ? "عند الاستلام — ليرة سورية" : "عند الاستلام — دولار أمريكي",
-    issuedAt: date(order.createdAt),
+    paymentMethod:
+      invoiceCurrency === "SYP" ? "عند الاستلام — ليرة سورية" : "عند الاستلام — دولار أمريكي",
+    issuedAt: date(order.invoice?.issuedAt ?? order.createdAt),
     logoUrl,
     storeName,
+    ...(extras?.showBarcode ? { showBarcode: true } : {}),
+    ...(extras?.currencyLabel ? { currencyLabel: extras.currencyLabel } : {}),
+    ...(extras?.rateLabel ? { rateLabel: extras.rateLabel } : {}),
   };
 }

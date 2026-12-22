@@ -15,11 +15,22 @@ export const adminSettings = {
   "customers.tier": "نوع الزبائن",
   "customers.tierAll": "كل أنواع الزبائن",
   "customers.tierHint": "الزبائن العاديون لا يرون أسعار الجملة. ارفع النوع للسماح بذلك.",
+  "customers.tierSelect": "نوع الزبون",
+  "customers.tierConfirmTitle": "تغيير نوع الزبون",
+  "customers.tierConfirmRetail":
+    "هل أنت متأكد؟ سيعود هذا الزبون إلى أسعار المفرق، ولن تظهر له أسعار الجملة أو نصف الجملة.",
+  "customers.tierConfirmHalf":
+    "هل أنت متأكد؟ سيصبح بإمكان هذا الزبون الاطلاع على أسعار نصف الجملة.",
+  "customers.tierConfirmWholesale":
+    "هل أنت متأكد؟ سيصبح بإمكان هذا الزبون الاطلاع على أسعار الجملة.",
   "customers.tierRetail": "مفرق",
   "customers.tierHalf": "نصف جملة",
   "customers.tierWholesale": "جملة",
   "customers.tabCustomers": "الزبائن",
   "customers.tabApplications": "طلبات التجار",
+  "customers.applicationsSearch": "ابحث بالاسم أو الهاتف أو اسم المحل",
+  "customers.applicationStatusAll": "كل الحالات",
+  "customers.applicationsFilteredEmpty": "لا طلبات تطابق هذه الفلاتر",
   "customers.applicationsEmpty": "لا توجد طلبات انضمام",
   "customers.applicationsEmptyBody": "ستظهر هنا طلبات «انضم كتاجر» القادمة من الزبائن.",
   "customers.applicationTitle": "طلب انضمام كتاجر",
@@ -41,6 +52,8 @@ export const adminSettings = {
   "customers.approveDone": "تم قبول الطلب وتغيير نوع الزبون",
   "customers.approveHint": "اختر نوع الزبون «نصف جملة» أو «جملة» لقبول الطلب.",
   "customers.openCustomer": "فتح ملف الزبون",
+  "customers.panelTitle": "ملف الزبون",
+  "customers.applicationPanelTitle": "طلب انضمام كتاجر",
 
   // ---------- appearance ----------
   "appearance.palette": "اللوحة اللونية",
@@ -145,6 +158,7 @@ export const adminSettings = {
   "settings.tabPolicies": "السياسات",
   "settings.tabSharing": "المشاركة والظهور",
   "settings.tabOrdering": "الطلب",
+  "settings.tabMarketers": "المسوقون",
   "settings.storeName": "اسم المتجر",
   "settings.shortDescription": "وصف قصير",
   "settings.logo": "الشعار وأيقونة الموقع",

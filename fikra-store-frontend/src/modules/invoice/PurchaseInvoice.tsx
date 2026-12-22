@@ -8,9 +8,14 @@ export function PurchaseInvoice({
   model: PurchaseInvoiceModel;
   compact?: boolean;
 }) {
+  const showBarcode = Boolean(model.showBarcode);
   return (
     <article
-      className={compact ? "purchase-invoice purchase-invoice-compact" : "purchase-invoice"}
+      className={
+        compact
+          ? `purchase-invoice purchase-invoice-compact${showBarcode ? " purchase-invoice-has-barcode" : ""}`
+          : `purchase-invoice${showBarcode ? " purchase-invoice-has-barcode" : ""}`
+      }
       data-purchase-invoice
       data-order-no={model.orderNo}
       dir="rtl"
@@ -51,6 +56,7 @@ export function PurchaseInvoice({
           <tr>
             <th>#</th>
             <th>اسم المنتج</th>
+            {showBarcode ? <th>الباركود</th> : null}
             <th>الكمية</th>
             <th>
               {compact ? (
@@ -81,7 +87,15 @@ export function PurchaseInvoice({
                   />
                 ) : null}
               </td>
-              <td className="purchase-invoice-name">{line.name}</td>
+              <td className="purchase-invoice-name">
+                {line.name}
+                {line.discountPct && line.discountPct > 0 ? (
+                  <span className="purchase-invoice-discount"> −{line.discountPct}%</span>
+                ) : null}
+              </td>
+              {showBarcode ? (
+                <td className="ltr-iso purchase-invoice-barcode">{line.barcode ?? "—"}</td>
+              ) : null}
               <td className="ltr-iso">{line.qty}</td>
               <td className="ltr-iso">{line.unit}</td>
               <td className="ltr-iso">{line.lineTotal}</td>
@@ -109,6 +123,8 @@ export function PurchaseInvoice({
 
       <footer className="purchase-invoice-footer">
         <div>طريقة الدفع: {model.paymentMethod}</div>
+        {model.currencyLabel ? <div>عملة الفاتورة: {model.currencyLabel}</div> : null}
+        {model.rateLabel ? <div>{model.rateLabel}</div> : null}
         <div>تاريخ الإصدار: {model.issuedAt}</div>
       </footer>
     </article>

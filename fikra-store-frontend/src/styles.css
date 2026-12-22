@@ -640,6 +640,39 @@
   margin-top: 12px;
   font-size: 14px;
 }
+.purchase-invoice-discount {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2f6b3a;
+}
+.purchase-invoice-has-barcode .purchase-invoice-barcode {
+  font-size: 11px;
+}
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(3),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(3) {
+  width: 46px;
+}
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(4),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(4) {
+  width: 32px;
+  white-space: nowrap;
+  word-break: normal;
+}
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(5),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(5),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(6),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(6) {
+  width: 70px;
+}
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(5),
+.purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(6) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-size: 12px;
+  line-height: 1.25;
+}
 
 /* Narrow phones: give اسم المنتج room so each word stays on one line. */
 @media (max-width: 429px) {
@@ -687,6 +720,104 @@
   .purchase-invoice-compact .purchase-invoice-table td:nth-child(5) {
     width: 64px;
   }
+}
+
+/* Admin order panel: one step smaller so the invoice stays readable in the side sheet. */
+.purchase-invoice-dense .purchase-invoice-compact {
+  padding: 8px 4px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-header {
+  gap: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-brand {
+  gap: 6px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-logo {
+  width: 30px;
+  height: 30px;
+}
+.purchase-invoice-dense .purchase-invoice-compact h2 {
+  font-size: 14px;
+}
+.purchase-invoice-dense .purchase-invoice-compact h3 {
+  font-size: 15px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-meta p,
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-customer p {
+  font-size: 13px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-customer {
+  margin-bottom: 8px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-customer h4 {
+  font-size: 13px;
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table {
+  margin-bottom: 8px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table th,
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table td {
+  padding: 3px 2px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table th {
+  font-size: 11px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table th:nth-child(1),
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table td:nth-child(1) {
+  width: 24px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-table td.purchase-invoice-name {
+  font-size: 13px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-product {
+  width: 22px;
+  height: 22px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-summary {
+  padding-top: 6px;
+  font-size: 13px;
+}
+.purchase-invoice-dense .purchase-invoice-compact .purchase-invoice-footer {
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.purchase-invoice-dense .purchase-invoice-discount {
+  font-size: 11px;
+}
+.purchase-invoice-dense .purchase-invoice-has-barcode .purchase-invoice-barcode {
+  font-size: 10px;
+}
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(3),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(3) {
+  width: 40px;
+}
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(4),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(4) {
+  width: 34px;
+  white-space: nowrap;
+}
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(5),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(5),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table th:nth-child(6),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(6) {
+  width: 92px;
+}
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(5),
+.purchase-invoice-dense .purchase-invoice-compact.purchase-invoice-has-barcode .purchase-invoice-table td:nth-child(6) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 11px;
+  line-height: 1.2;
 }
 
 /* ---------- Print (customer + admin invoices) ---------- */

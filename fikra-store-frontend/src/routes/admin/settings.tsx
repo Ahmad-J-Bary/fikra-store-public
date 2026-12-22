@@ -41,6 +41,7 @@ import { CurrencySettings } from "@/modules/admin/settings/currency-settings";
 import { ContactSettings } from "@/modules/admin/settings/contact-settings";
 import { HoursInvoiceSettings } from "@/modules/admin/settings/hours-invoice-settings";
 import { BannerSections } from "@/modules/admin/settings/banner-sections";
+import { MarketerDefaultsSettings } from "@/modules/admin/settings/marketer-defaults-settings";
 type Tab =
   | "profile"
   | "currencies"
@@ -52,7 +53,8 @@ type Tab =
   | "ordering"
   | "appearance"
   | "banners"
-  | "sections";
+  | "sections"
+  | "marketers";
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({ meta: [{ title: "الإعدادات | إدارة المتجر" }] }),
   component: SettingsPage,
@@ -187,6 +189,7 @@ function SettingsPage() {
           />
           <HoursInvoiceSettings {...{ app, draft, patch, setPolicyPreview, t, tab }} />
           <BannerSections {...{ app, t, tab }} />
+          <MarketerDefaultsSettings tab={tab} />
         </div>
         {(tab === "invoice" || tab === "sharing") && (
           <aside className="grid content-start gap-3">

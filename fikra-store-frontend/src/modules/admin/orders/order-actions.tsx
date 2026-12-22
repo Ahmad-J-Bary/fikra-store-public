@@ -53,20 +53,12 @@ export function OrderActions(props: Record<string, any>) {
     app,
     cancelDialog,
     cancelReason,
-    converted,
-    issueCurrency,
-    issueDialog,
-    issueRate,
-    navigate,
     next,
     order,
     paymentStatuses,
     sendingPdf,
     setCancelDialog,
     setCancelReason,
-    setIssueCurrency,
-    setIssueDialog,
-    setIssueRate,
     setSendingPdf,
     setStatusDialog,
     setStatusNote,
@@ -92,9 +84,7 @@ export function OrderActions(props: Record<string, any>) {
       <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <OrderLines {...{ app, order, t, total }} />
 
-        <OrderCustomer
-          {...{ app, order, paymentStatuses, sendingPdf, setIssueDialog, setSendingPdf, t }}
-        />
+        <OrderCustomer {...{ app, order, paymentStatuses, sendingPdf, setSendingPdf, t }} />
       </div>
 
       <Dialog open={statusDialog} onOpenChange={setStatusDialog}>
@@ -169,88 +159,6 @@ export function OrderActions(props: Record<string, any>) {
               }}
             >
               {t("adminOrders.cancelOrder")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={issueDialog} onOpenChange={setIssueDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminOrders.issueTitle")}</DialogTitle>
-            <DialogDescription>{t("adminOrders.issueBody")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <label className="grid gap-1 text-xs font-bold">
-              {t("adminOrders.paymentCurrency")}
-              <Select
-                value={issueCurrency}
-                onValueChange={(value) => setIssueCurrency(value as Currency)}
-              >
-                <SelectTrigger className="h-11" aria-label={t("adminOrders.paymentCurrency")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="SYP">{t("currency.SYP")}</SelectItem>
-                  <SelectItem value="USD">{t("currency.USD")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            {issueCurrency === "SYP" && (
-              <label className="grid gap-1 text-xs font-bold">
-                {t("adminOrders.rateUsed")}
-                <Input
-                  value={issueRate}
-                  onChange={(event) => setIssueRate(event.target.value.replace(/[^\d.]/g, ""))}
-                  className="ltr-iso h-11"
-                  inputMode="decimal"
-                />
-                <span className="text-[11px] font-normal text-muted-foreground">
-                  {app.date(new Date().toISOString(), true)}
-                </span>
-              </label>
-            )}
-            <dl className="grid gap-1 rounded-xl bg-surface-muted p-3 text-sm">
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">
-                  {t("common.total")} ({t("currency.USD")})
-                </dt>
-                <dd className="ltr-iso font-bold">{app.money(total, "USD")}</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">{t("invoice.grandTotal")}</dt>
-                <dd className="ltr-iso text-lg font-black">
-                  {issueCurrency === "SYP"
-                    ? `${new Intl.NumberFormat("en-US").format(Math.round(converted))} ل.س`
-                    : `$${converted.toFixed(2)}`}
-                </dd>
-              </div>
-            </dl>
-            <p
-              role="alert"
-              className="rounded-xl bg-warning-soft p-2.5 text-xs font-bold text-warning"
-            >
-              {t("adminOrders.issueWarning")}
-            </p>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setIssueDialog(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              onClick={() => {
-                const rate = Number(issueRate) || USD_TO_SYP;
-                if (issueCurrency === "SYP" && !(rate > 0)) {
-                  toast.error(t("settings.rateMissing"));
-                  return;
-                }
-                app.issueInvoice(order.no, issueCurrency, rate);
-                setIssueDialog(false);
-                toast.success(t("adminOrders.issued"));
-                void navigate({ to: "/admin/invoices/$orderNo", params: { orderNo: order.no } });
-              }}
-            >
-              {t("adminOrders.issueNow")}
             </Button>
           </DialogFooter>
         </DialogContent>

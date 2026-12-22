@@ -7,6 +7,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Store,
   Tags,
   Users,
 } from "lucide-react";
@@ -39,6 +40,7 @@ const navGroups: { labelKey?: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin/orders", labelKey: "admin.navOrders", Icon: ShoppingBag, badge: true },
       { to: "/admin/customers", labelKey: "admin.navCustomers", Icon: Users },
+      { to: "/admin/merchants", labelKey: "admin.navMerchants", Icon: Store },
       { to: "/admin/marketers", labelKey: "admin.navMarketers", Icon: Handshake },
     ],
   },

@@ -47,7 +47,8 @@ export type Tab =
   | "ordering"
   | "appearance"
   | "banners"
-  | "sections";
+  | "sections"
+  | "marketers";
 
 
 export const fixedOrder: SectionKey[] = ["hero", "categories", "featured", "offers", "new", "about"];
@@ -72,6 +73,7 @@ export const tabs: { key: Tab; label: string }[] = [
   { key: "appearance", label: "admin.navAppearance" },
   { key: "banners", label: "admin.navBanners" },
   { key: "sections", label: "banners.sections" },
+  { key: "marketers", label: "settings.tabMarketers" },
 ];
 
 export function A4Preview({ settings }: { settings: StoreSettings }) {
