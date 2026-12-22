@@ -74,14 +74,21 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    const record =
+      typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+    const messagesValue = record?.["messages"];
+    const messages =
+      messagesValue && typeof messagesValue === "object"
+        ? (messagesValue as Record<string, unknown>)
+        : null;
+    const arabic = messages?.["ar"];
     const message =
-      typeof data === "object" && data !== null && "error" in data
-        ? String((data as { error: unknown }).error)
-        : `Request failed (${response.status})`;
-    const code =
-      typeof data === "object" && data !== null && "code" in data
-        ? String((data as { code: unknown }).code)
-        : undefined;
+      record && "error" in record
+        ? String(record["error"])
+        : typeof arabic === "string"
+          ? arabic
+          : `Request failed (${response.status})`;
+    const code = record && "code" in record ? String(record["code"]) : undefined;
     const error = new ApiError(message);
     if (code) error.code = code;
     throw error;

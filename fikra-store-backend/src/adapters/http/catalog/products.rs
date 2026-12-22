@@ -3,8 +3,8 @@
 use super::dto::{ProductDto, ProductQuery, SaveProductRequest, valid_hex_color};
 use crate::adapters::http::auth::{current_admin, optional_user};
 use crate::application::catalog as catalog_use_cases;
+use crate::application::records::ProductInput;
 use crate::errors::AppError;
-use crate::infrastructure::db::catalog::ProductInput;
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -16,7 +16,6 @@ pub(super) async fn list_products(
     headers: HeaderMap,
     Query(query): Query<ProductQuery>,
 ) -> Result<Json<Vec<ProductDto>>, AppError> {
-    let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
     let tier = catalog_use_cases::requested_tier(
         &state,
@@ -29,7 +28,7 @@ pub(super) async fn list_products(
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
     let audience = catalog_use_cases::price_audience(user.as_ref());
     let rows = catalog_use_cases::list_products(
-        pool,
+        &state,
         all_rows,
         query.category.as_deref(),
         query.search.as_deref(),
@@ -50,7 +49,6 @@ pub(super) async fn get_product(
     Path(id_or_slug): Path<String>,
     Query(query): Query<ProductQuery>,
 ) -> Result<Json<ProductDto>, AppError> {
-    let pool = state.db()?;
     let user = optional_user(&state, &headers).await?;
     let tier = catalog_use_cases::requested_tier(
         &state,
@@ -61,7 +59,7 @@ pub(super) async fn get_product(
     .await?;
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
     let audience = catalog_use_cases::price_audience(user.as_ref());
-    let row = catalog_use_cases::get_product(pool, &id_or_slug, tier.as_deref(), all_rows)
+    let row = catalog_use_cases::get_product(&state, &id_or_slug, tier.as_deref(), all_rows)
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::for_audience(row, audience)))
@@ -158,8 +156,7 @@ pub(super) async fn create_product(
 ) -> Result<Json<ProductDto>, AppError> {
     current_admin(&state, &headers).await?;
     check_product(&body)?;
-    let pool = state.db()?;
-    let row = catalog_use_cases::create_product(pool, product_input(&body)).await?;
+    let row = catalog_use_cases::create_product(&state, product_input(&body)).await?;
     Ok(Json(ProductDto::from(row)))
 }
 
@@ -171,9 +168,8 @@ pub(super) async fn update_product(
 ) -> Result<Json<ProductDto>, AppError> {
     current_admin(&state, &headers).await?;
     check_product(&body)?;
-    let pool = state.db()?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
-    let row = catalog_use_cases::update_product(pool, id, product_input(&body))
+    let row = catalog_use_cases::update_product(&state, id, product_input(&body))
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::from(row)))
@@ -185,9 +181,8 @@ pub(super) async fn delete_product(
     Path(id): Path<String>,
 ) -> Result<Json<ProductDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Product not found"))?;
-    let row = catalog_use_cases::delete_product(pool, id)
+    let row = catalog_use_cases::delete_product(&state, id)
         .await?
         .ok_or_else(|| AppError::not_found("Product not found"))?;
     Ok(Json(ProductDto::from(row)))

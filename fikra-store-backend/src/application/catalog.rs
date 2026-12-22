@@ -1,79 +1,80 @@
 //! Catalog use cases: products, categories, and customer-type filtering.
 
+use crate::application::records::{CategoryInput, CategoryRow, ProductInput, ProductRow, UserRow};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::catalog::{CategoryInput, CategoryRow, ProductInput, ProductRow};
-use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use uuid::Uuid;
 
 pub async fn list_products(
-    pool: &db::DbPool,
+    state: &AppState,
     all_rows: bool,
     category: Option<&str>,
     search: Option<&str>,
     featured: Option<bool>,
     tier: Option<&str>,
 ) -> Result<Vec<ProductRow>, AppError> {
-    Ok(db::catalog::list_products(pool, all_rows, category, search, featured, tier).await?)
+    state
+        .store
+        .list_products(all_rows, category, search, featured, tier)
+        .await
 }
 
 pub async fn get_product(
-    pool: &db::DbPool,
+    state: &AppState,
     id_or_slug: &str,
     tier: Option<&str>,
     all_rows: bool,
 ) -> Result<Option<ProductRow>, AppError> {
-    Ok(db::catalog::get_product(pool, id_or_slug, tier, all_rows).await?)
+    state.store.get_product(id_or_slug, tier, all_rows).await
 }
 
 pub async fn list_categories(
-    pool: &db::DbPool,
+    state: &AppState,
     tier: Option<&str>,
 ) -> Result<Vec<CategoryRow>, AppError> {
-    Ok(db::catalog::list_categories(pool, tier).await?)
+    state.store.list_categories(tier).await
 }
 
 pub async fn create_product(
-    pool: &db::DbPool,
+    state: &AppState,
     input: ProductInput<'_>,
 ) -> Result<ProductRow, AppError> {
-    Ok(db::catalog::create_product(pool, &input).await?)
+    state.store.create_product(&input).await
 }
 
 pub async fn update_product(
-    pool: &db::DbPool,
+    state: &AppState,
     id: Uuid,
     input: ProductInput<'_>,
 ) -> Result<Option<ProductRow>, AppError> {
-    Ok(db::catalog::update_product(pool, id, &input).await?)
+    state.store.update_product(id, &input).await
 }
 
-pub async fn delete_product(pool: &db::DbPool, id: Uuid) -> Result<Option<ProductRow>, AppError> {
-    Ok(db::catalog::delete_product(pool, id).await?)
+pub async fn delete_product(state: &AppState, id: Uuid) -> Result<Option<ProductRow>, AppError> {
+    state.store.delete_product(id).await
 }
 
 pub async fn upsert_category(
-    pool: &db::DbPool,
+    state: &AppState,
     slug: &str,
     input: CategoryInput<'_>,
 ) -> Result<CategoryRow, AppError> {
-    Ok(db::catalog::upsert_category(pool, slug, &input).await?)
+    state.store.upsert_category(slug, &input).await
 }
 
 pub async fn delete_category(
-    pool: &db::DbPool,
+    state: &AppState,
     slug: &str,
 ) -> Result<Option<CategoryRow>, AppError> {
-    Ok(db::catalog::delete_category(pool, slug).await?)
+    state.store.delete_category(slug).await
 }
 
 /// Saves the admin's category order and returns the list in that order.
 pub async fn reorder_categories(
-    pool: &db::DbPool,
+    state: &AppState,
     slugs: Vec<String>,
 ) -> Result<Vec<CategoryRow>, AppError> {
-    let current = db::catalog::list_categories(pool, None).await?;
+    let current = state.store.list_categories(None).await?;
     // A browser may still hold a category the database no longer has.
     // Keep the requested order for real categories, then append any the client left out.
     let mut ordered = Vec::new();
@@ -92,7 +93,7 @@ pub async fn reorder_categories(
             ordered.push(row.slug.clone());
         }
     }
-    Ok(db::catalog::reorder_categories(pool, &ordered).await?)
+    state.store.reorder_categories(&ordered).await
 }
 
 /// The customer type this request is filtered by. `None` means no filter (admin).

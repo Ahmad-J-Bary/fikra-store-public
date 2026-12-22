@@ -1,18 +1,18 @@
 //! Settings use cases: read and update store branding.
 
+use crate::application::records::BrandingDto;
 use crate::domain::settings::{normalize_phone, valid_media_url};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::settings::BrandingDto;
+use crate::state::AppState;
 
 /// Read the current branding. Missing row becomes empty branding.
-pub async fn read_branding(pool: &db::DbPool) -> Result<BrandingDto, AppError> {
-    Ok(db::settings::read_branding(pool).await?)
+pub async fn read_branding(state: &AppState) -> Result<BrandingDto, AppError> {
+    state.store.read_branding().await
 }
 
 /// Validate and save branding. The logo must come from the media library.
 pub async fn save_branding(
-    pool: &db::DbPool,
+    state: &AppState,
     store_name: &str,
     logo_url: Option<String>,
     whatsapp: Option<String>,
@@ -38,7 +38,7 @@ pub async fn save_branding(
         None => None,
     };
 
-    let saved = db::settings::saved_whatsapp(pool).await?;
+    let saved = state.store.saved_whatsapp().await?;
     let whatsapp = match whatsapp {
         Some(raw) => normalize_phone(&raw),
         None => saved.unwrap_or_default(),
@@ -47,5 +47,8 @@ pub async fn save_branding(
         return Err(AppError::validation_error("WhatsApp number is not valid"));
     }
 
-    Ok(db::settings::save_branding(pool, &store_name, logo_url.as_deref(), &whatsapp).await?)
+    state
+        .store
+        .save_branding(&store_name, logo_url.as_deref(), &whatsapp)
+        .await
 }

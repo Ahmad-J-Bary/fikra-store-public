@@ -3,7 +3,7 @@
 mod admin;
 mod storefront;
 
-pub use crate::infrastructure::db::customers::{MerchantApplicationDto, MerchantApplicationState};
+pub use crate::application::records::{MerchantApplicationDto, MerchantApplicationState};
 pub use admin::{
     list_applications, list_customers, reject_application, set_phone_tier, set_user_tier,
 };

@@ -1,10 +1,8 @@
 //! Store the customer invoice PDF so the share link opens the file itself.
 
+use crate::application::records::{OrderDto, UserRow};
 use crate::domain::digits_only;
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 use base64::Engine as _;
 use uuid::Uuid;
@@ -43,8 +41,9 @@ pub async fn store_invoice_pdf(
     no: &str,
     pdf_base64: &str,
 ) -> Result<OrderDto, AppError> {
-    let pool = state.db()?;
-    let mut order = db::orders::load_order(pool, no)
+    let mut order = state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
     let owns_order = order
@@ -61,7 +60,7 @@ pub async fn store_invoice_pdf(
         Some(token) if valid_token(token) => token.to_string(),
         _ => {
             let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
-            db::orders::set_invoice_pdf_token(pool, no, &token).await?;
+            state.store.set_invoice_pdf_token(no, &token).await?;
             token
         }
     };
@@ -74,12 +73,11 @@ pub async fn store_invoice_pdf(
     tokio::fs::write(&path, bytes)
         .await
         .map_err(|err| AppError::Internal(format!("Could not store invoice PDF: {err}")))?;
-    db::orders::mark_invoice_pdf_ready(pool, no).await?;
+    state.store.mark_invoice_pdf_ready(no).await?;
 
     order.invoice_pdf_token = Some(token.clone());
     order.invoice_pdf_ready = true;
 
-    // The share link opens the stored file, so the owner notice waits until that file exists.
     let invoice_url = format!(
         "{}/media/invoices/{}.pdf",
         state.config.public_store_url.trim_end_matches('/'),
@@ -87,7 +85,7 @@ pub async fn store_invoice_pdf(
     );
     let text = owner_stored_invoice_message(&order, &invoice_url);
     if state.whatsapp.is_configured()
-        && let Ok(Some(to)) = owner_number(state, pool).await
+        && let Ok(Some(to)) = owner_number(state).await
     {
         let sender = state.whatsapp.clone();
         let notify_no = no.to_string();

@@ -1,32 +1,32 @@
 //! Store the USD sell rate and serve the last saved value to the shop.
 
+use crate::application::records::RateDto;
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::rate::RateDto;
+use crate::state::AppState;
 
 const SOURCE_URL: &str = "https://sp-today.com/en/currencies";
 
 /// Read the stored rate. Fetch and save a sell rate only when none is stored yet.
-pub async fn read_rate(pool: &db::DbPool) -> Result<RateDto, AppError> {
-    let row = db::rate::read_rate(pool).await?;
+pub async fn read_rate(state: &AppState) -> Result<RateDto, AppError> {
+    let row = state.store.read_rate().await?;
     if let Some(dto) = row.clone().into_dto() {
         return Ok(dto);
     }
-    refresh_live_rate(pool)
+    refresh_live_rate(state)
         .await?
         .ok_or_else(|| AppError::service_unavailable("No stored USD sell rate is available yet"))
 }
 
 /// Fetch the sell rate and store it when the shop is in live mode.
 /// A failed fetch leaves the last stored value unchanged.
-pub async fn refresh_live_rate(pool: &db::DbPool) -> Result<Option<RateDto>, AppError> {
-    let current = db::rate::read_rate(pool).await?;
+pub async fn refresh_live_rate(state: &AppState) -> Result<Option<RateDto>, AppError> {
+    let current = state.store.read_rate().await?;
     if current.mode == "manual" {
         return Ok(current.into_dto());
     }
-    match fetch_usd_sell_rate().await {
+    match state.rates.fetch_usd_sell_rate().await {
         Ok(rate) => {
-            let saved = db::rate::save_live_rate(pool, rate).await?;
+            let saved = state.store.save_live_rate(rate).await?;
             saved
                 .into_dto()
                 .map(Some)
@@ -35,7 +35,7 @@ pub async fn refresh_live_rate(pool: &db::DbPool) -> Result<Option<RateDto>, App
         Err(err) => {
             if current.into_dto().is_some() {
                 tracing::warn!("Keeping the last stored USD sell rate: {err}");
-                Ok(db::rate::read_rate(pool).await?.into_dto())
+                Ok(state.store.read_rate().await?.into_dto())
             } else {
                 Err(err)
             }
@@ -44,27 +44,31 @@ pub async fn refresh_live_rate(pool: &db::DbPool) -> Result<Option<RateDto>, App
 }
 
 /// Force a live refresh from the sell column, even if the admin was on a manual rate.
-pub async fn refresh_from_source(pool: &db::DbPool) -> Result<RateDto, AppError> {
-    let rate = fetch_usd_sell_rate().await?;
-    db::rate::save_live_rate(pool, rate)
+pub async fn refresh_from_source(state: &AppState) -> Result<RateDto, AppError> {
+    let rate = state.rates.fetch_usd_sell_rate().await?;
+    state
+        .store
+        .save_live_rate(rate)
         .await?
         .into_dto()
         .ok_or_else(|| AppError::service_unavailable("Stored USD sell rate is not valid"))
 }
 
-pub async fn save_manual_rate(pool: &db::DbPool, usd_to_syp: f64) -> Result<RateDto, AppError> {
+pub async fn save_manual_rate(state: &AppState, usd_to_syp: f64) -> Result<RateDto, AppError> {
     if !usd_to_syp.is_finite() || usd_to_syp <= 0.0 {
         return Err(AppError::validation_error(
             "Exchange rate must be greater than zero",
         ));
     }
-    db::rate::save_manual_rate(pool, usd_to_syp)
+    state
+        .store
+        .save_manual_rate(usd_to_syp)
         .await?
         .into_dto()
         .ok_or_else(|| AppError::validation_error("Exchange rate must be greater than zero"))
 }
 
-async fn fetch_usd_sell_rate() -> Result<f64, AppError> {
+pub async fn fetch_usd_sell_rate() -> Result<f64, AppError> {
     let client = reqwest::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(10))
         .timeout(std::time::Duration::from_secs(10))

@@ -1,7 +1,7 @@
 //! JSON shapes for products and categories.
 
+use crate::application::records::{CategoryRow, ProductRow};
 use crate::domain::catalog::Localized;
-use crate::infrastructure::db::catalog::{CategoryRow, ProductRow};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]

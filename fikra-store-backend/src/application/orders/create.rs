@@ -1,14 +1,12 @@
 //! Create an order from the cart. Prices are computed on the server.
 
+use crate::application::records::{NewOrder, OrderDto, OrderLineDto, UserRow};
 use crate::domain::catalog::{Availability, Localized};
 use crate::domain::customers::{PriceTier, PricingInput, apply_coupon, commission, discount_pct};
 use crate::domain::digits_only;
 use crate::domain::marketers::normalize_code;
 use crate::domain::orders as order_rules;
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::db::orders::{NewOrder, OrderDto, OrderLineDto};
 use crate::state::AppState;
 use rust_decimal::Decimal;
 use uuid::Uuid;
@@ -46,9 +44,10 @@ pub async fn create_order(
         ));
     }
 
-    let pool = state.db()?;
     let payment_rate = if payment_currency == "SYP" {
-        db::rate::read_rate(pool)
+        state
+            .store
+            .read_rate()
             .await?
             .usd_to_syp
             .filter(|rate| rate.is_finite() && *rate > 0.0)
@@ -56,7 +55,7 @@ pub async fn create_order(
     } else {
         1.0
     };
-    let mut tx = pool.begin().await?;
+    let mut tx = state.store.begin_order().await?;
 
     let customer_id = Some(user.id);
     let tier = if user.price_tier.is_empty() {
@@ -76,20 +75,18 @@ pub async fn create_order(
         if item.qty > 99 {
             return Err(AppError::validation_error("Quantity must be at most 99"));
         }
-        let product = db::orders::find_product(&mut tx, &item.product_id)
+        let product = tx
+            .find_product(&item.product_id)
             .await?
             .ok_or_else(|| AppError::unavailable("A product in the cart was not found"))?;
 
         if !visible_for_tier(&product, tier_enum.as_str()) {
-            // The store clears the cart on this code and shows no message.
             return Err(AppError::unavailable(&format!(
                 "{} is not available for your account",
                 product.name_en
             )));
         }
-        // A hidden category hides its products from that customer type too.
-        let category =
-            db::orders::find_category_visibility(&mut tx, &product.category_slug).await?;
+        let category = tx.find_category_visibility(&product.category_slug).await?;
         if !category_visible(category, tier_enum.as_str()) {
             return Err(AppError::unavailable(&format!(
                 "{} is not available for your account",
@@ -136,7 +133,6 @@ pub async fn create_order(
         });
     }
 
-    // A discount code is checked here, never trusted from the browser.
     let mut coupon_code: Option<String> = None;
     let mut coupon_discount = Decimal::ZERO;
     let mut marketer_id: Option<Uuid> = None;
@@ -150,26 +146,25 @@ pub async fn create_order(
         .map(normalize_code)
         .filter(|code| !code.is_empty())
     {
-        {
-            let found = db::orders::find_marketer_by_code(&mut tx, &code)
-                .await?
-                .ok_or_else(|| AppError::coupon("Invalid discount code"))?;
-            if !found.customer_discount_pct.is_finite() || found.customer_discount_pct <= 0.0 {
-                return Err(AppError::coupon("Invalid discount code"));
-            }
-            if digits_only(&body.phone) == digits_only(&found.phone) {
-                return Err(AppError::coupon("You cannot use your own discount code"));
-            }
-            let pct = Decimal::try_from(found.customer_discount_pct).unwrap_or(Decimal::ZERO);
-            let (discount, discounted_total) = apply_coupon(total, pct);
-            let pct_commission = Decimal::try_from(found.commission_pct).unwrap_or(Decimal::ZERO);
-            coupon_discount = discount;
-            total = discounted_total;
-            commission_usd = commission(total, pct_commission);
-            commission_pct = pct_commission;
-            coupon_code = Some(code);
-            marketer_id = Some(found.user_id);
+        let found = tx
+            .find_marketer_by_code(&code)
+            .await?
+            .ok_or_else(|| AppError::coupon("Invalid discount code"))?;
+        if !found.customer_discount_pct.is_finite() || found.customer_discount_pct <= 0.0 {
+            return Err(AppError::coupon("Invalid discount code"));
         }
+        if digits_only(&body.phone) == digits_only(&found.phone) {
+            return Err(AppError::coupon("You cannot use your own discount code"));
+        }
+        let pct = Decimal::try_from(found.customer_discount_pct).unwrap_or(Decimal::ZERO);
+        let (discount, discounted_total) = apply_coupon(total, pct);
+        let pct_commission = Decimal::try_from(found.commission_pct).unwrap_or(Decimal::ZERO);
+        coupon_discount = discount;
+        total = discounted_total;
+        commission_usd = commission(total, pct_commission);
+        commission_pct = pct_commission;
+        coupon_code = Some(code);
+        marketer_id = Some(found.user_id);
     }
 
     if let Some(expected) = body.expected_total
@@ -180,8 +175,7 @@ pub async fn create_order(
         ));
     }
 
-    // nextval is atomic, so two checkouts never get the same order number.
-    let sequence = db::orders::next_order_sequence(&mut tx).await?;
+    let sequence = tx.next_order_sequence().await?;
     let order_no = order_rules::order_number(sequence);
     let order_id = Uuid::new_v4();
     let invoice_pdf_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
@@ -191,8 +185,7 @@ pub async fn create_order(
         "none"
     };
 
-    db::orders::insert_order(
-        &mut tx,
+    tx.insert_order(
         order_id,
         &NewOrder {
             order_no: &order_no,
@@ -217,11 +210,10 @@ pub async fn create_order(
     .await?;
 
     for line in &lines {
-        db::orders::insert_order_item(&mut tx, order_id, line).await?;
+        tx.insert_order_item(order_id, line).await?;
     }
 
-    db::notifications::push(
-        &mut tx,
+    tx.push_notification(
         "order",
         "طلب جديد",
         "طلب جديد",
@@ -231,8 +223,7 @@ pub async fn create_order(
     )
     .await?;
 
-    db::notifications::log(
-        &mut tx,
+    tx.log_activity(
         body.name.trim(),
         "order",
         "أنشأ طلباً",
@@ -244,7 +235,9 @@ pub async fn create_order(
 
     tx.commit().await?;
 
-    db::orders::load_order(pool, &order_no)
+    state
+        .store
+        .load_order(&order_no)
         .await?
         .ok_or_else(|| AppError::Internal("Order was saved but could not be loaded".into()))
 }

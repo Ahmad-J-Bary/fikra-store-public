@@ -1,4 +1,4 @@
-//! Products and categories. The SQL lives in infrastructure::db::catalog.
+//! Products and categories. SQL stays behind the store port.
 
 mod categories;
 mod dto;

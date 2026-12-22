@@ -1,4 +1,4 @@
-/// Homepage content rules. Banner links stay inside the store.
+//! Homepage content rules. Banner links stay inside the store.
 
 /// Accept only in-app paths. Protocol-relative and absolute URLs are rejected.
 pub fn valid_banner_href(href: &str) -> bool {

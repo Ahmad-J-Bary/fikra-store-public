@@ -2,8 +2,8 @@
 
 use crate::adapters::http::auth::current_admin;
 use crate::application::media as media_use_cases;
+use crate::application::records::{MediaListResponse, UploadResponse};
 use crate::errors::AppError;
-use crate::infrastructure::db::media::{MediaListResponse, UploadResponse};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::{Path, State};

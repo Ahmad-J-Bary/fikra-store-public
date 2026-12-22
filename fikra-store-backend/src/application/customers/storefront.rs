@@ -1,34 +1,33 @@
 //! Storefront customer use cases: price tier lookup, merchant application, profile.
 
+use crate::application::records::{MerchantApplicationState, NewApplication, PhoneTier, UserRow};
 use crate::domain::digits_only;
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::customers::{NewApplication, PhoneTier};
-use crate::infrastructure::db::identity::UserRow;
+use crate::state::AppState;
 use uuid::Uuid;
 
-pub async fn list_tiers(pool: &db::DbPool) -> Result<Vec<PhoneTier>, AppError> {
-    Ok(db::customers::list_tiers(pool).await?)
+pub async fn list_tiers(state: &AppState) -> Result<Vec<PhoneTier>, AppError> {
+    state.store.list_tiers().await
 }
 
-pub async fn tier_for_phone(pool: &db::DbPool, phone: &str) -> Result<String, AppError> {
-    Ok(db::customers::tier_for_phone(pool, phone).await?)
+pub async fn tier_for_phone(state: &AppState, phone: &str) -> Result<String, AppError> {
+    state.store.tier_for_phone(phone).await
 }
 
 pub async fn my_merchant_application(
-    pool: &db::DbPool,
+    state: &AppState,
     phone: &str,
-) -> Result<db::customers::MerchantApplicationState, AppError> {
+) -> Result<MerchantApplicationState, AppError> {
     let phone_digits = digits_only(phone);
-    let price_tier = db::customers::tier_for_phone(pool, phone).await?;
+    let price_tier = state.store.tier_for_phone(phone).await?;
     if phone_digits.is_empty() {
-        return Ok(db::customers::MerchantApplicationState {
+        return Ok(MerchantApplicationState {
             application: None,
             price_tier,
         });
     }
-    let row = db::customers::find_application_by_phone(pool, &phone_digits).await?;
-    Ok(db::customers::MerchantApplicationState {
+    let row = state.store.find_application_by_phone(&phone_digits).await?;
+    Ok(MerchantApplicationState {
         application: row.map(|row| row.into_dto(price_tier.clone())),
         price_tier,
     })
@@ -46,9 +45,9 @@ pub struct MerchantApplicationInput {
 }
 
 pub async fn apply_merchant(
-    pool: &db::DbPool,
+    state: &AppState,
     input: MerchantApplicationInput,
-) -> Result<db::customers::MerchantApplicationState, AppError> {
+) -> Result<MerchantApplicationState, AppError> {
     let phone = digits_only(&input.phone);
     if !(8..=15).contains(&phone.len()) {
         return Err(AppError::validation_error("Phone number is not valid"));
@@ -61,12 +60,12 @@ pub async fn apply_merchant(
     let city = input.city.trim();
     let expected_quantity = input.expected_quantity.trim();
 
-    if db::marketers::marketer_phone_taken(pool, &phone).await? {
+    if state.store.marketer_phone_taken(&phone).await? {
         return Err(AppError::Forbidden(
             "This phone already belongs to a marketer account".into(),
         ));
     }
-    if let Some(existing) = db::customers::find_application_by_phone(pool, &phone).await?
+    if let Some(existing) = state.store.find_application_by_phone(&phone).await?
         && existing.status == "approved"
     {
         return Err(AppError::conflict(
@@ -74,9 +73,9 @@ pub async fn apply_merchant(
         ));
     }
 
-    let id = db::customers::upsert_application(
-        pool,
-        &NewApplication {
+    let id = state
+        .store
+        .upsert_application(&NewApplication {
             phone: &phone,
             full_name: input.full_name.trim(),
             store_name,
@@ -85,21 +84,22 @@ pub async fn apply_merchant(
             expected_quantity,
             whatsapp: input.whatsapp.trim(),
             note: input.note.trim(),
-        },
-    )
-    .await?;
-    let row = db::customers::fetch_application(pool, id)
+        })
+        .await?;
+    let row = state
+        .store
+        .fetch_application(id)
         .await?
         .ok_or_else(|| AppError::not_found("Application not found"))?;
-    let price_tier = db::customers::tier_for_phone(pool, &phone).await?;
-    Ok(db::customers::MerchantApplicationState {
+    let price_tier = state.store.tier_for_phone(&phone).await?;
+    Ok(MerchantApplicationState {
         application: Some(row.into_dto(price_tier.clone())),
         price_tier,
     })
 }
 
 pub async fn update_profile(
-    pool: &db::DbPool,
+    state: &AppState,
     id: Uuid,
     full_name: Option<&str>,
     phone: Option<&str>,
@@ -117,6 +117,9 @@ pub async fn update_profile(
         }
         None => None,
     };
-    db::customers::update_profile(pool, id, full_name, phone, display_currency).await?;
-    Ok(db::identity::load_user(pool, id).await?)
+    state
+        .store
+        .update_profile(id, full_name, phone, display_currency)
+        .await?;
+    state.store.load_user(id).await
 }

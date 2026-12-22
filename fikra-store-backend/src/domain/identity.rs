@@ -24,6 +24,28 @@ impl Role {
 }
 
 pub const SESSION_COOKIE: &str = "session";
+
+/// How a client carries the session. Missing values stay cookie so the current web login keeps working.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ClientMode {
+    #[default]
+    Cookie,
+    Token,
+}
+
+impl ClientMode {
+    pub fn parse(raw: Option<&str>) -> Result<Self, crate::domain::DomainError> {
+        match raw.map(str::trim).filter(|value| !value.is_empty()) {
+            None => Ok(ClientMode::Cookie),
+            Some("cookie") => Ok(ClientMode::Cookie),
+            Some("token") => Ok(ClientMode::Token),
+            Some(_) => Err(crate::domain::DomainError::Validation(
+                "client_mode must be cookie or token".into(),
+            )),
+        }
+    }
+}
 /// Persistent cookie and server session when the shopper checks remember me.
 pub const SESSION_REMEMBER_DAYS: i64 = 30;
 /// Server session length when remember me is off. The cookie itself has no Max-Age.

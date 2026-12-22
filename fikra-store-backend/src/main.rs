@@ -49,10 +49,17 @@ async fn main() {
         }
     }
 
-    if let Some(pool) = pool.clone() {
+    let origins: Vec<axum::http::HeaderValue> = config
+        .cors_origins
+        .iter()
+        .filter_map(|origin| origin.parse().ok())
+        .collect();
+    let app_state = AppState::new(pool, config.clone());
+    if app_state.pool.is_some() {
+        let rate_state = app_state.clone();
         tokio::spawn(async move {
             loop {
-                match mvp_store_rust::application::rate::refresh_live_rate(&pool).await {
+                match mvp_store_rust::application::rate::refresh_live_rate(&rate_state).await {
                     Ok(Some(rate)) => {
                         tracing::info!("Stored USD sell rate {}", rate.usd_to_syp);
                     }
@@ -65,13 +72,6 @@ async fn main() {
             }
         });
     }
-
-    let origins: Vec<axum::http::HeaderValue> = config
-        .cors_origins
-        .iter()
-        .filter_map(|origin| origin.parse().ok())
-        .collect();
-    let app_state = AppState::new(pool, config.clone());
     let router = adapters::http::router::router(app_state).layer(
         CorsLayer::new()
             .allow_origin(AllowOrigin::list(origins))

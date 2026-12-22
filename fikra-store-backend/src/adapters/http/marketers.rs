@@ -1,12 +1,12 @@
 //! Marketers: apply, sign in, read the code and commission, and admin screens.
 
-use crate::adapters::http::auth::{create_session, current_admin, current_user, session_cookie};
-use crate::application::marketers as marketer_use_cases;
-use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::marketers::{
-    DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe,
+use crate::adapters::http::auth::{
+    create_session, current_admin, current_user, parse_client_mode, session_cookie,
 };
+use crate::application::marketers as marketer_use_cases;
+use crate::application::records::{DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe};
+use crate::domain::identity::ClientMode;
+use crate::errors::AppError;
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, header};
@@ -89,6 +89,8 @@ pub struct LoginRequest {
     pub password: String,
     /// Missing means remember, so a marketer session stays signed in.
     pub remember: Option<bool>,
+    /// `cookie` (default) or `token`. Token mode is for a future desktop or mobile app.
+    pub client_mode: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -126,14 +128,13 @@ async fn apply(
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "marketer-apply")?;
     let user = current_user(&state, &headers).await?;
-    let pool = state.db()?;
     let methods: Vec<(String, String)> = body
         .methods
         .iter()
         .map(|item| (item.k.clone(), item.details.number.clone()))
         .collect();
     let me = marketer_use_cases::apply_marketer(
-        pool,
+        &state,
         &user,
         marketer_use_cases::ApplyInput {
             channels: &body.channels,
@@ -154,14 +155,21 @@ async fn login(
     Json(body): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     limit_auth(&state, &client_ip(addr), "marketer-login")?;
-    let pool = state.db()?;
-    let (id, me) = marketer_use_cases::login_marketer(pool, &body.email, &body.password).await?;
+    let (id, me) = marketer_use_cases::login_marketer(&state, &body.email, &body.password).await?;
     let remember = body.remember.unwrap_or(true);
+    let mode = parse_client_mode(body.client_mode.as_deref())?;
     let token = create_session(&state, id, remember).await?;
-    Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
-        Json(me),
-    ))
+    if mode == ClientMode::Token {
+        let mut body = serde_json::to_value(&me)?;
+        body["token"] = serde_json::Value::String(token);
+        Ok(Json(body).into_response())
+    } else {
+        Ok((
+            [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
+            Json(serde_json::to_value(&me)?),
+        )
+            .into_response())
+    }
 }
 
 async fn me(
@@ -172,16 +180,14 @@ async fn me(
     if user.role != "marketer" {
         return Err(AppError::Forbidden("Marketer account required".into()));
     }
-    let pool = state.db()?;
-    Ok(Json(marketer_use_cases::load_me(pool, user.id).await?))
+    Ok(Json(marketer_use_cases::load_me(&state, user.id).await?))
 }
 
 async fn code_info(
     State(state): State<AppState>,
     Path(code): Path<String>,
-) -> Result<Json<db::marketers::CodeInfo>, AppError> {
-    let pool = state.db()?;
-    let info = marketer_use_cases::code_info(pool, &code).await?;
+) -> Result<Json<crate::application::records::CodeInfo>, AppError> {
+    let info = marketer_use_cases::code_info(&state, &code).await?;
     Ok(Json(info))
 }
 
@@ -190,8 +196,7 @@ async fn list_marketers(
     headers: HeaderMap,
 ) -> Result<Json<Vec<MarketerAdminRow>>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(marketer_use_cases::list_marketers(pool).await?))
+    Ok(Json(marketer_use_cases::list_marketers(&state).await?))
 }
 
 async fn marketer_detail(
@@ -201,8 +206,7 @@ async fn marketer_detail(
 ) -> Result<Json<MarketerAdminDetail>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
-    let detail = marketer_use_cases::marketer_detail(pool, id).await?;
+    let detail = marketer_use_cases::marketer_detail(&state, id).await?;
     Ok(Json(detail))
 }
 
@@ -211,8 +215,7 @@ async fn get_defaults(
     headers: HeaderMap,
 ) -> Result<Json<DefaultsDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(marketer_use_cases::get_defaults(pool).await?))
+    Ok(Json(marketer_use_cases::get_defaults(&state).await?))
 }
 
 async fn save_defaults(
@@ -221,9 +224,8 @@ async fn save_defaults(
     Json(body): Json<DefaultsInput>,
 ) -> Result<Json<DefaultsDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     Ok(Json(
-        marketer_use_cases::save_defaults(pool, body.customer_discount_pct, body.commission_pct)
+        marketer_use_cases::save_defaults(&state, body.customer_discount_pct, body.commission_pct)
             .await?,
     ))
 }
@@ -236,9 +238,8 @@ async fn approve(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
     marketer_use_cases::approve(
-        pool,
+        &state,
         id,
         &body.code,
         body.customer_discount_pct,
@@ -255,8 +256,7 @@ async fn reject(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
-    marketer_use_cases::reject(pool, id).await?;
+    marketer_use_cases::reject(&state, id).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -268,8 +268,7 @@ async fn set_status(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
-    marketer_use_cases::set_status(pool, id, &body.status).await?;
+    marketer_use_cases::set_status(&state, id, &body.status).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -281,9 +280,8 @@ async fn update_marketer(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
     marketer_use_cases::update_marketer(
-        pool,
+        &state,
         id,
         &body.code,
         body.customer_discount_pct,
@@ -301,7 +299,6 @@ async fn pay_commissions(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    let pool = state.db()?;
-    let updated = marketer_use_cases::pay_commissions(pool, id, &body.orders).await?;
+    let updated = marketer_use_cases::pay_commissions(&state, id, &body.orders).await?;
     Ok(Json(json!({ "success": true, "updated": updated })))
 }

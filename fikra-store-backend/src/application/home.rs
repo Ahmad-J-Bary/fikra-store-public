@@ -1,11 +1,11 @@
 //! Homepage banners and section flags.
 
+use crate::application::records::{
+    BannerDto, BannerRow, BannerWrite, HomePayloadDto, HomeSectionsDto, LocalizedDto,
+};
 use crate::domain::home::{valid_banner_href, valid_banner_image};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::home::{
-    BannerDto, BannerRow, BannerWrite, HomePayloadDto, HomeSectionsDto,
-};
+use crate::state::AppState;
 use uuid::Uuid;
 
 fn validate_href(href: &str) -> Result<String, AppError> {
@@ -36,42 +36,44 @@ fn validate_image(image: Option<String>) -> Result<Option<String>, AppError> {
     }
 }
 
-fn localized_text(value: Option<db::home::LocalizedDto>) -> Option<String> {
+fn localized_text(value: Option<LocalizedDto>) -> Option<String> {
     value.and_then(|item| {
         let text = item.ar.trim().to_string();
         if text.is_empty() { None } else { Some(text) }
     })
 }
 
-async fn payload(pool: &db::DbPool, active_only: bool) -> Result<HomePayloadDto, AppError> {
-    let banners = db::home::list_banners(pool, active_only)
+async fn payload(state: &AppState, active_only: bool) -> Result<HomePayloadDto, AppError> {
+    let banners = state
+        .store
+        .list_banners(active_only)
         .await?
         .into_iter()
         .map(BannerDto::from)
         .collect();
-    let sections = db::home::read_sections(pool).await?;
+    let sections = state.store.read_sections().await?;
     Ok(HomePayloadDto { banners, sections })
 }
 
 /// Public homepage: active slides in order, plus section flags.
-pub async fn read_public(pool: &db::DbPool) -> Result<HomePayloadDto, AppError> {
-    payload(pool, true).await
+pub async fn read_public(state: &AppState) -> Result<HomePayloadDto, AppError> {
+    payload(state, true).await
 }
 
 /// Admin homepage: every slide, including inactive ones.
-pub async fn read_admin(pool: &db::DbPool) -> Result<HomePayloadDto, AppError> {
-    payload(pool, false).await
+pub async fn read_admin(state: &AppState) -> Result<HomePayloadDto, AppError> {
+    payload(state, false).await
 }
 
 pub async fn save_sections(
-    pool: &db::DbPool,
+    state: &AppState,
     sections: HomeSectionsDto,
 ) -> Result<HomePayloadDto, AppError> {
-    db::home::save_sections(pool, &sections).await?;
-    read_admin(pool).await
+    state.store.save_sections(&sections).await?;
+    read_admin(state).await
 }
 
-pub async fn create_banner(pool: &db::DbPool, input: BannerWrite) -> Result<BannerDto, AppError> {
+pub async fn create_banner(state: &AppState, input: BannerWrite) -> Result<BannerDto, AppError> {
     let href = validate_href(&input.href)?;
     let image = validate_image(input.image)?;
     let id = input
@@ -79,7 +81,7 @@ pub async fn create_banner(pool: &db::DbPool, input: BannerWrite) -> Result<Bann
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| format!("b{}", Uuid::new_v4().simple()));
-    if db::home::get_banner(pool, &id).await?.is_some() {
+    if state.store.get_banner(&id).await?.is_some() {
         return Err(AppError::Conflict("Banner already exists".into()));
     }
     let row = BannerRow {
@@ -96,18 +98,20 @@ pub async fn create_banner(pool: &db::DbPool, input: BannerWrite) -> Result<Bann
         active: input.active.unwrap_or(true),
         href,
         image,
-        sort_order: db::home::next_sort_order(pool).await?,
+        sort_order: state.store.next_banner_sort().await?,
     };
-    db::home::insert_banner(pool, &row).await?;
+    state.store.insert_banner(&row).await?;
     Ok(BannerDto::from(row))
 }
 
 pub async fn update_banner(
-    pool: &db::DbPool,
+    state: &AppState,
     id: &str,
     input: BannerWrite,
 ) -> Result<BannerDto, AppError> {
-    let current = db::home::get_banner(pool, id)
+    let current = state
+        .store
+        .get_banner(id)
         .await?
         .ok_or_else(|| AppError::NotFound("Banner not found".into()))?;
     let href = validate_href(&input.href)?;
@@ -127,35 +131,37 @@ pub async fn update_banner(
         image,
         sort_order: current.sort_order,
     };
-    db::home::update_banner(pool, &row).await?;
+    state.store.update_banner(&row).await?;
     Ok(BannerDto::from(row))
 }
 
-pub async fn delete_banner(pool: &db::DbPool, id: &str) -> Result<(), AppError> {
-    let affected = db::home::delete_banner(pool, id).await?;
+pub async fn delete_banner(state: &AppState, id: &str) -> Result<(), AppError> {
+    let affected = state.store.delete_banner(id).await?;
     if affected == 0 {
         return Err(AppError::NotFound("Banner not found".into()));
     }
     Ok(())
 }
 
-pub async fn set_active(pool: &db::DbPool, id: &str, active: bool) -> Result<BannerDto, AppError> {
-    let affected = db::home::set_banner_active(pool, id, active).await?;
+pub async fn set_active(state: &AppState, id: &str, active: bool) -> Result<BannerDto, AppError> {
+    let affected = state.store.set_banner_active(id, active).await?;
     if affected == 0 {
         return Err(AppError::NotFound("Banner not found".into()));
     }
-    let row = db::home::get_banner(pool, id)
+    let row = state
+        .store
+        .get_banner(id)
         .await?
         .ok_or_else(|| AppError::NotFound("Banner not found".into()))?;
     Ok(BannerDto::from(row))
 }
 
-pub async fn reorder(pool: &db::DbPool, ids: Vec<String>) -> Result<HomePayloadDto, AppError> {
+pub async fn reorder(state: &AppState, ids: Vec<String>) -> Result<HomePayloadDto, AppError> {
     if ids.is_empty() {
         return Err(AppError::validation_error("Banner order is required"));
     }
     for (index, id) in ids.iter().enumerate() {
-        db::home::set_sort_order(pool, id, index as i32).await?;
+        state.store.set_banner_sort(id, index as i32).await?;
     }
-    read_admin(pool).await
+    read_admin(state).await
 }

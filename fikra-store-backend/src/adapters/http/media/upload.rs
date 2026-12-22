@@ -2,9 +2,8 @@
 
 use super::sniff::{MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, detect, human_name, too_large, unsupported};
 use crate::adapters::http::auth::current_admin;
+use crate::application::records::{MediaRow, NewMedia, UploadResponse};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::media::{MediaRow, NewMedia, UploadResponse};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::{Multipart, State};
@@ -39,7 +38,6 @@ pub(super) async fn upload_media(
     mut multipart: Multipart,
 ) -> Result<Json<UploadResponse>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     let dir = state.storage.media_dir();
     tokio::fs::create_dir_all(&dir)
         .await
@@ -47,8 +45,8 @@ pub(super) async fn upload_media(
 
     let mut saved: Vec<MediaRow> = Vec::new();
     // Serialize quota checks so two uploads cannot both pass the same remaining space.
-    let mut quota_tx = db::media::begin_quota_lock(pool).await?;
-    let mut used = db::media::used_bytes_in(&mut quota_tx).await?;
+    let mut quota_tx = state.store.begin_media_quota().await?;
+    let mut used = quota_tx.used_bytes().await?;
 
     while let Some(mut field) = multipart.next_field().await.map_err(|err| {
         AppError::Validation(format!("Upload failed while reading the file: {err}"))
@@ -147,9 +145,8 @@ pub(super) async fn upload_media(
         }
 
         let url = format!("/media/{file_name}");
-        let insert = db::media::insert_media(
-            pool,
-            &NewMedia {
+        let insert = quota_tx
+            .insert_media(&NewMedia {
                 id,
                 url: &url,
                 file_name: &file_name,
@@ -157,15 +154,14 @@ pub(super) async fn upload_media(
                 mime,
                 kind,
                 size_bytes: total as i64,
-            },
-        )
-        .await;
+            })
+            .await;
 
         let mut guard = guard.expect("a saved file always has a guard");
         let row = match insert {
             Ok(row) => row,
             // The guard removes the file when it is dropped.
-            Err(err) => return Err(err.into()),
+            Err(err) => return Err(err),
         };
         guard.keep = true;
         used += total as i64;

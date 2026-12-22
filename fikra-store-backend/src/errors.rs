@@ -1,7 +1,6 @@
 use crate::domain::DomainError;
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 #[derive(thiserror::Error, Debug)]
 pub enum AppError {
@@ -48,63 +47,62 @@ impl From<DomainError> for AppError {
     }
 }
 
-impl From<sqlx::Error> for AppError {
-    fn from(err: sqlx::Error) -> Self {
-        tracing::error!("database error: {err}");
-        AppError::Internal("Database error".to_string())
-    }
-}
-
 impl From<serde_json::Error> for AppError {
     fn from(err: serde_json::Error) -> Self {
         AppError::Internal(err.to_string())
     }
 }
 
-impl IntoResponse for AppError {
-    fn into_response(self) -> axum::response::Response {
-        let status = self.status_code();
-        let code = self.code().map(str::to_string);
-        let body = axum::Json(ErrorResponse {
-            success: false,
-            error: self.to_string(),
-            code,
-        });
-        (status, body).into_response()
-    }
-}
-
 impl AppError {
-    pub fn status_code(&self) -> StatusCode {
+    pub fn status_code_u16(&self) -> u16 {
         match self {
-            AppError::Validation(_) => StatusCode::BAD_REQUEST,
-            AppError::Unauthorized(_) => StatusCode::UNAUTHORIZED,
-            AppError::Forbidden(_) => StatusCode::FORBIDDEN,
-            AppError::NotFound(_) => StatusCode::NOT_FOUND,
-            AppError::Unavailable(_) => StatusCode::CONFLICT,
-            AppError::Coupon(_) => StatusCode::BAD_REQUEST,
-            AppError::Conflict(_) => StatusCode::CONFLICT,
-            AppError::TotalMismatch(_) => StatusCode::CONFLICT,
-            AppError::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
-            AppError::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
-            AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::Validation(_) => 400,
+            AppError::Unauthorized(_) => 401,
+            AppError::Forbidden(_) => 403,
+            AppError::NotFound(_) => 404,
+            AppError::Unavailable(_) => 409,
+            AppError::Coupon(_) => 400,
+            AppError::Conflict(_) => 409,
+            AppError::TotalMismatch(_) => 409,
+            AppError::ServiceUnavailable(_) => 503,
+            AppError::TooManyRequests(_) => 429,
+            AppError::Internal(_) => 500,
         }
     }
 
     /// A machine readable reason, for cases the store must handle without a message.
-    pub fn code(&self) -> Option<&'static str> {
+    pub fn code(&self) -> &'static str {
         match self {
-            AppError::Validation(_) => Some("validation_error"),
-            AppError::Unauthorized(_) => Some("unauthorized"),
-            AppError::Forbidden(_) => Some("forbidden"),
-            AppError::NotFound(_) => Some("not_found"),
-            AppError::Unavailable(_) => Some("item_unavailable"),
-            AppError::Coupon(_) => Some("invalid_coupon"),
-            AppError::Conflict(_) => Some("invalid_transition"),
-            AppError::TotalMismatch(_) => Some("total_mismatch"),
-            AppError::ServiceUnavailable(_) => Some("service_unavailable"),
-            AppError::TooManyRequests(_) => Some("too_many_requests"),
-            AppError::Internal(_) => Some("internal_error"),
+            AppError::Validation(_) => "validation_error",
+            AppError::Unauthorized(_) => "unauthorized",
+            AppError::Forbidden(_) => "forbidden",
+            AppError::NotFound(_) => "not_found",
+            AppError::Unavailable(_) => "item_unavailable",
+            AppError::Coupon(_) => "invalid_coupon",
+            AppError::Conflict(_) => "invalid_transition",
+            AppError::TotalMismatch(_) => "total_mismatch",
+            AppError::ServiceUnavailable(_) => "service_unavailable",
+            AppError::TooManyRequests(_) => "too_many_requests",
+            AppError::Internal(_) => "internal_error",
+        }
+    }
+
+    pub fn messages(&self) -> BTreeMap<String, String> {
+        let en = self.to_string();
+        let ar = arabic_for(self.code(), &en);
+        let mut messages = BTreeMap::new();
+        messages.insert("ar".to_string(), ar);
+        messages.insert("en".to_string(), en);
+        messages
+    }
+
+    pub fn envelope(&self) -> ErrorResponse {
+        ErrorResponse {
+            success: false,
+            error: self.to_string(),
+            code: Some(self.code().to_string()),
+            messages: self.messages(),
+            field_errors: BTreeMap::new(),
         }
     }
 
@@ -137,10 +135,50 @@ impl AppError {
     }
 }
 
+fn arabic_for(code: &str, english: &str) -> String {
+    match code {
+        "validation_error" => "البيانات غير صالحة.".to_string(),
+        "unauthorized" => "يلزم تسجيل الدخول.".to_string(),
+        "forbidden" => "ليست لديك صلاحية لهذا الإجراء.".to_string(),
+        "not_found" => "العنصر غير موجود.".to_string(),
+        "item_unavailable" => "هذا المنتج غير متاح.".to_string(),
+        "invalid_coupon" => "رمز الخصم غير صالح.".to_string(),
+        "invalid_transition" => "لا يمكن تغيير حالة الطلب.".to_string(),
+        "total_mismatch" => "تغيّر إجمالي الطلب. حدّث السلة.".to_string(),
+        "service_unavailable" => "الخدمة غير متاحة الآن.".to_string(),
+        "too_many_requests" => "محاولات كثيرة. حاول لاحقاً.".to_string(),
+        "internal_error" => "حدث خطأ داخلي.".to_string(),
+        _ => english.to_string(),
+    }
+}
+
+/// Compatible error body. Current web clients still read `success`, `error`, and `code`.
+/// New clients, including a future Tauri app, can map `code` and `messages`.
 #[derive(Serialize)]
 pub struct ErrorResponse {
     pub success: bool,
     pub error: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
+    pub messages: BTreeMap<String, String>,
+    pub field_errors: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn envelope_keeps_legacy_fields_and_adds_locales() {
+        let err = AppError::validation_error("A valid email is required");
+        let body = err.envelope();
+        assert!(!body.success);
+        assert_eq!(body.error, "A valid email is required");
+        assert_eq!(body.code.as_deref(), Some("validation_error"));
+        assert_eq!(
+            body.messages.get("en").map(String::as_str),
+            Some("A valid email is required")
+        );
+        assert!(body.messages.contains_key("ar"));
+    }
 }

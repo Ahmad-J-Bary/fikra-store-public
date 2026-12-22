@@ -1,0 +1,73 @@
+mod common;
+
+use axum::http::{Method, StatusCode};
+use common::{cleanup_phone, send, setup, test_phone, unique};
+use mvp_store_rust::adapters::http::openapi::openapi_document;
+use serde_json::json;
+
+#[test]
+fn openapi_lists_live_auth_and_order_routes() {
+    let document = openapi_document();
+    assert_eq!(document["openapi"], "3.0.3");
+    assert!(document["paths"]["/api/v1/auth/login"].is_object());
+    assert!(document["paths"]["/api/v1/orders"].is_object());
+    assert!(document["components"]["schemas"]["ErrorEnvelope"].is_object());
+    assert!(document["components"]["securitySchemes"]["bearerAuth"].is_object());
+}
+
+#[tokio::test]
+async fn error_envelope_keeps_legacy_fields_and_adds_messages() {
+    let app = setup().await;
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": "missing@example.test", "password": "wrong-password" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["success"], false);
+    assert_eq!(body["code"], "unauthorized");
+    assert!(body["error"].as_str().is_some());
+    assert!(body["messages"]["ar"].as_str().is_some());
+    assert!(body["messages"]["en"].as_str().is_some());
+}
+
+#[tokio::test]
+async fn token_mode_returns_a_bearer_session_without_breaking_cookie_login() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("token"));
+
+    let (status, body, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "تطبيق",
+            "phone": phone,
+            "client_mode": "token",
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(cookie.is_none(), "token mode must not set the web cookie");
+    let token = body["token"].as_str().expect("token mode returns a token");
+
+    let request = axum::http::Request::builder()
+        .method(Method::GET)
+        .uri("/api/v1/auth/me")
+        .header("authorization", format!("Bearer {token}"))
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app.router.clone(), request)
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    cleanup_phone(&app, &phone).await;
+}

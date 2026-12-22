@@ -2,11 +2,11 @@
 
 use crate::adapters::http::auth::current_admin;
 use crate::application::notifications as notification_use_cases;
-use crate::errors::AppError;
-use crate::infrastructure::db::notifications::{
+use crate::application::records::{
     ActivityDto, ActivityQuery, CreateActivityRequest, NotificationListDto, NotificationSummaryDto,
     ReadRequest,
 };
+use crate::errors::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;

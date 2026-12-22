@@ -2,8 +2,10 @@
 
 use crate::adapters::http::auth::current_admin;
 use crate::application::home as home_use_cases;
+use crate::application::records::{
+    ActiveInput, BannerDto, BannerWrite, HomePayloadDto, HomeSectionsDto, ReorderInput,
+};
 use crate::errors::AppError;
-use crate::infrastructure::db::home::{ActiveInput, BannerWrite, HomeSectionsDto, ReorderInput};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
@@ -28,40 +30,34 @@ pub fn admin_banners_router() -> Router<AppState> {
         .route("/:id/active", put(set_banner_active))
 }
 
-async fn read_public(
-    State(state): State<AppState>,
-) -> Result<Json<crate::infrastructure::db::home::HomePayloadDto>, AppError> {
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::read_public(pool).await?))
+async fn read_public(State(state): State<AppState>) -> Result<Json<HomePayloadDto>, AppError> {
+    Ok(Json(home_use_cases::read_public(&state).await?))
 }
 
 async fn read_admin(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Result<Json<crate::infrastructure::db::home::HomePayloadDto>, AppError> {
+) -> Result<Json<HomePayloadDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::read_admin(pool).await?))
+    Ok(Json(home_use_cases::read_admin(&state).await?))
 }
 
 async fn write_sections(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(body): Json<HomeSectionsDto>,
-) -> Result<Json<crate::infrastructure::db::home::HomePayloadDto>, AppError> {
+) -> Result<Json<HomePayloadDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::save_sections(pool, body).await?))
+    Ok(Json(home_use_cases::save_sections(&state, body).await?))
 }
 
 async fn create_banner(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(body): Json<BannerWrite>,
-) -> Result<Json<crate::infrastructure::db::home::BannerDto>, AppError> {
+) -> Result<Json<BannerDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::create_banner(pool, body).await?))
+    Ok(Json(home_use_cases::create_banner(&state, body).await?))
 }
 
 async fn update_banner(
@@ -69,10 +65,11 @@ async fn update_banner(
     headers: HeaderMap,
     Path(id): Path<String>,
     Json(body): Json<BannerWrite>,
-) -> Result<Json<crate::infrastructure::db::home::BannerDto>, AppError> {
+) -> Result<Json<BannerDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::update_banner(pool, &id, body).await?))
+    Ok(Json(
+        home_use_cases::update_banner(&state, &id, body).await?,
+    ))
 }
 
 async fn delete_banner(
@@ -81,8 +78,7 @@ async fn delete_banner(
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    home_use_cases::delete_banner(pool, &id).await?;
+    home_use_cases::delete_banner(&state, &id).await?;
     Ok(Json(serde_json::json!({ "success": true })))
 }
 
@@ -91,11 +87,10 @@ async fn set_banner_active(
     headers: HeaderMap,
     Path(id): Path<String>,
     Json(body): Json<ActiveInput>,
-) -> Result<Json<crate::infrastructure::db::home::BannerDto>, AppError> {
+) -> Result<Json<BannerDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     Ok(Json(
-        home_use_cases::set_active(pool, &id, body.active).await?,
+        home_use_cases::set_active(&state, &id, body.active).await?,
     ))
 }
 
@@ -103,8 +98,7 @@ async fn reorder_banners(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(body): Json<ReorderInput>,
-) -> Result<Json<crate::infrastructure::db::home::HomePayloadDto>, AppError> {
+) -> Result<Json<HomePayloadDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(home_use_cases::reorder(pool, body.ids).await?))
+    Ok(Json(home_use_cases::reorder(&state, body.ids).await?))
 }

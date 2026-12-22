@@ -2,8 +2,8 @@
 
 use crate::adapters::http::auth::current_admin;
 use crate::application::rate as rate_use_cases;
+use crate::application::records::RateDto;
 use crate::errors::AppError;
-use crate::infrastructure::db::rate::RateDto;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -30,8 +30,7 @@ pub fn admin_router() -> Router<AppState> {
 }
 
 async fn read_rate(State(state): State<AppState>) -> Result<Json<RateDto>, AppError> {
-    let pool = state.db()?;
-    Ok(Json(rate_use_cases::read_rate(pool).await?))
+    Ok(Json(rate_use_cases::read_rate(&state).await?))
 }
 
 async fn write_rate(
@@ -40,15 +39,14 @@ async fn write_rate(
     Json(body): Json<RateWrite>,
 ) -> Result<Json<RateDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
     match body.mode.as_str() {
         "manual" => {
             let rate = body
                 .usd_to_syp
                 .ok_or_else(|| AppError::validation_error("Manual exchange rate is required"))?;
-            Ok(Json(rate_use_cases::save_manual_rate(pool, rate).await?))
+            Ok(Json(rate_use_cases::save_manual_rate(&state, rate).await?))
         }
-        "live" => Ok(Json(rate_use_cases::refresh_from_source(pool).await?)),
+        "live" => Ok(Json(rate_use_cases::refresh_from_source(&state).await?)),
         _ => Err(AppError::validation_error(
             "Rate mode must be live or manual",
         )),
@@ -60,6 +58,5 @@ async fn refresh_rate(
     headers: HeaderMap,
 ) -> Result<Json<RateDto>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(rate_use_cases::refresh_from_source(pool).await?))
+    Ok(Json(rate_use_cases::refresh_from_source(&state).await?))
 }

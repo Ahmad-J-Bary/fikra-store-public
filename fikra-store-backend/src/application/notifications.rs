@@ -1,28 +1,26 @@
 //! Admin notification and activity use cases.
 
-use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::notifications::{
+use crate::application::records::{
     ActivityDto, CreateActivityRequest, NotificationListDto, NotificationSummaryDto,
 };
+use crate::errors::AppError;
 use crate::state::AppState;
 use uuid::Uuid;
 
 pub async fn list_notifications(state: &AppState) -> Result<NotificationListDto, AppError> {
-    Ok(db::notifications::list_notifications(state.db()?).await?)
+    state.store.list_notifications().await
 }
 
 pub async fn summary(state: &AppState) -> Result<NotificationSummaryDto, AppError> {
-    Ok(db::notifications::summary(state.db()?).await?)
+    state.store.notification_summary().await
 }
 
 pub async fn mark_read(state: &AppState, ids: &[Uuid]) -> Result<NotificationSummaryDto, AppError> {
-    Ok(db::notifications::mark_read(state.db()?, ids).await?)
+    state.store.mark_notifications_read(ids).await
 }
 
 pub async fn delete_notification(state: &AppState, id: Uuid) -> Result<(), AppError> {
-    db::notifications::delete_notification(state.db()?, id).await?;
-    Ok(())
+    state.store.delete_notification(id).await
 }
 
 pub async fn list_activity(
@@ -30,12 +28,12 @@ pub async fn list_activity(
     kind: &str,
     limit: i64,
 ) -> Result<Vec<ActivityDto>, AppError> {
-    Ok(db::notifications::list_activity(state.db()?, kind, limit).await?)
+    state.store.list_activity(kind, limit).await
 }
 
 pub async fn create_activity(
     state: &AppState,
     body: &CreateActivityRequest,
 ) -> Result<ActivityDto, AppError> {
-    Ok(db::notifications::create_activity(state.db()?, body).await?)
+    state.store.create_activity(body).await
 }

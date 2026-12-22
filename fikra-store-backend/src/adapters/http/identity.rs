@@ -1,11 +1,13 @@
 //! Sign in, registration, sessions, and password reset.
 
 use crate::adapters::http::auth::{
-    clear_cookie, create_session, current_user, delete_session, session_cookie, session_token,
+    clear_cookie, create_session, current_user, delete_session, parse_client_mode, session_cookie,
+    session_token,
 };
 use crate::application::identity as identity_use_cases;
+use crate::application::records::UserRow;
+use crate::domain::identity::ClientMode;
 use crate::errors::AppError;
-use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, header};
@@ -24,6 +26,8 @@ pub struct RegisterRequest {
     pub phone: String,
     /// Missing means remember, same as login.
     pub remember: Option<bool>,
+    /// `cookie` (default) or `token`. Token mode is for a future desktop or mobile app.
+    pub client_mode: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +36,8 @@ pub struct LoginRequest {
     pub password: String,
     /// Missing means remember, so admin login keeps a persistent cookie.
     pub remember: Option<bool>,
+    /// `cookie` (default) or `token`. Token mode is for a future desktop or mobile app.
+    pub client_mode: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +55,9 @@ pub struct ResetPasswordRequest {
 pub struct AuthResponse {
     pub success: bool,
     pub user: UserRow,
+    /// Present only when `client_mode` is `token`. The current web client ignores this field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
 }
 
 pub fn router() -> Router<AppState> {
@@ -72,15 +81,14 @@ fn client_ip(addr: Option<ConnectInfo<SocketAddr>>, headers: &HeaderMap) -> Stri
         .map(|ConnectInfo(socket)| socket.ip().is_loopback())
         .unwrap_or(false);
     // Nginx terminates TLS on this host and forwards the real client address.
-    if peer_is_loopback {
-        if let Some(value) = headers
+    if peer_is_loopback
+        && let Some(value) = headers
             .get("x-real-ip")
             .and_then(|value| value.to_str().ok())
             .map(str::trim)
             .filter(|value| !value.is_empty())
-        {
-            return value.to_string();
-        }
+    {
+        return value.to_string();
     }
     addr.map(|ConnectInfo(socket)| socket.ip().to_string())
         .unwrap_or_else(|| "unknown".to_string())
@@ -117,14 +125,9 @@ async fn register(
     )
     .await?;
     let remember = remember_flag(body.remember);
+    let mode = parse_client_mode(body.client_mode.as_deref())?;
     let token = create_session(&state, user.id, remember).await?;
-    Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
-        Json(AuthResponse {
-            success: true,
-            user,
-        }),
-    ))
+    Ok(auth_response(&state, user, token, remember, mode))
 }
 
 async fn login(
@@ -136,14 +139,32 @@ async fn login(
     limit_auth(&state, &client_ip(addr, &headers), "login")?;
     let user = identity_use_cases::login(&state, &body.email, &body.password).await?;
     let remember = remember_flag(body.remember);
+    let mode = parse_client_mode(body.client_mode.as_deref())?;
     let token = create_session(&state, user.id, remember).await?;
-    Ok((
-        [(header::SET_COOKIE, session_cookie(&state, &token, remember))],
-        Json(AuthResponse {
-            success: true,
-            user,
-        }),
-    ))
+    Ok(auth_response(&state, user, token, remember, mode))
+}
+
+fn auth_response(
+    state: &AppState,
+    user: UserRow,
+    token: String,
+    remember: bool,
+    mode: ClientMode,
+) -> axum::response::Response {
+    let body = Json(AuthResponse {
+        success: true,
+        user,
+        token: (mode == ClientMode::Token).then_some(token.clone()),
+    });
+    if mode == ClientMode::Token {
+        body.into_response()
+    } else {
+        (
+            [(header::SET_COOKIE, session_cookie(state, &token, remember))],
+            body,
+        )
+            .into_response()
+    }
 }
 
 async fn logout(
@@ -167,6 +188,7 @@ async fn me(
     Ok(Json(AuthResponse {
         success: true,
         user,
+        token: None,
     }))
 }
 
@@ -199,7 +221,7 @@ async fn reset_password(
 async fn list_users(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Result<Json<Vec<crate::infrastructure::db::identity::AdminUserResponse>>, AppError> {
+) -> Result<Json<Vec<crate::application::records::AdminUserResponse>>, AppError> {
     crate::adapters::http::auth::current_admin(&state, &headers).await?;
     Ok(Json(identity_use_cases::list_users(&state).await?))
 }

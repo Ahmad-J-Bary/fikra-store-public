@@ -2,9 +2,8 @@
 
 use crate::adapters::http::auth::{CustomerSession, current_admin, current_user};
 use crate::application::customers as customer_use_cases;
+use crate::application::records::{CustomerDto, MerchantApplicationState, PhoneTier, UserRow};
 use crate::errors::AppError;
-use crate::infrastructure::db::customers::{CustomerDto, MerchantApplicationState, PhoneTier};
-use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
@@ -80,8 +79,7 @@ async fn list_tiers(
     headers: HeaderMap,
 ) -> Result<Json<Vec<PhoneTier>>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(customer_use_cases::list_tiers(pool).await?))
+    Ok(Json(customer_use_cases::list_tiers(&state).await?))
 }
 
 async fn set_phone_tier(
@@ -90,8 +88,7 @@ async fn set_phone_tier(
     Json(body): Json<PhoneTier>,
 ) -> Result<Json<PhoneTier>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    let saved = customer_use_cases::set_phone_tier(pool, &body.phone, &body.tier).await?;
+    let saved = customer_use_cases::set_phone_tier(&state, &body.phone, &body.tier).await?;
     Ok(Json(saved))
 }
 
@@ -99,9 +96,8 @@ async fn my_merchant_application(
     State(state): State<AppState>,
     CustomerSession(user): CustomerSession,
 ) -> Result<Json<MerchantApplicationState>, AppError> {
-    let pool = state.db()?;
     Ok(Json(
-        customer_use_cases::my_merchant_application(pool, &user.phone).await?,
+        customer_use_cases::my_merchant_application(&state, &user.phone).await?,
     ))
 }
 
@@ -110,9 +106,8 @@ async fn apply_merchant(
     CustomerSession(user): CustomerSession,
     Json(body): Json<MerchantApplicationRequest>,
 ) -> Result<Json<MerchantApplicationState>, AppError> {
-    let pool = state.db()?;
     let saved = customer_use_cases::apply_merchant(
-        pool,
+        &state,
         customer_use_cases::MerchantApplicationInput {
             phone: user.phone,
             full_name: if body.full_name.trim().is_empty() {
@@ -137,8 +132,7 @@ async fn list_applications(
     headers: HeaderMap,
 ) -> Result<Json<Vec<customer_use_cases::MerchantApplicationDto>>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(customer_use_cases::list_applications(pool).await?))
+    Ok(Json(customer_use_cases::list_applications(&state).await?))
 }
 
 async fn reject_application(
@@ -149,8 +143,7 @@ async fn reject_application(
 ) -> Result<Json<customer_use_cases::MerchantApplicationDto>, AppError> {
     current_admin(&state, &headers).await?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Application not found"))?;
-    let pool = state.db()?;
-    let row = customer_use_cases::reject_application(pool, id, &body.reason).await?;
+    let row = customer_use_cases::reject_application(&state, id, &body.reason).await?;
     Ok(Json(row))
 }
 
@@ -170,8 +163,7 @@ async fn list_customers(
     headers: HeaderMap,
 ) -> Result<Json<Vec<CustomerDto>>, AppError> {
     current_admin(&state, &headers).await?;
-    let pool = state.db()?;
-    Ok(Json(customer_use_cases::list_customers(pool).await?))
+    Ok(Json(customer_use_cases::list_customers(&state).await?))
 }
 
 async fn set_tier(
@@ -182,8 +174,7 @@ async fn set_tier(
 ) -> Result<Json<CustomerDto>, AppError> {
     current_admin(&state, &headers).await?;
     let id = Uuid::parse_str(&id).map_err(|_| AppError::not_found("Customer not found"))?;
-    let pool = state.db()?;
-    let row = customer_use_cases::set_user_tier(pool, id, &body.tier).await?;
+    let row = customer_use_cases::set_user_tier(&state, id, &body.tier).await?;
     Ok(Json(row))
 }
 
@@ -200,9 +191,8 @@ async fn update_profile(
     Json(body): Json<UpdateProfileRequest>,
 ) -> Result<Json<UserRow>, AppError> {
     let user = current_user(&state, &headers).await?;
-    let pool = state.db()?;
     let updated = customer_use_cases::update_profile(
-        pool,
+        &state,
         user.id,
         body.full_name.as_deref(),
         body.phone.as_deref(),

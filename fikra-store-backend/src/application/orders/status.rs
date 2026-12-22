@@ -1,10 +1,8 @@
 //! Order status changes for the admin and for the customer who placed the order.
 
+use crate::application::records::{OrderDto, UserRow};
 use crate::domain::orders::{self as order_rules, OrderStatus};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 
 /// Move an order to a new status through the domain state machine.
@@ -16,8 +14,9 @@ pub async fn update_order_status(
 ) -> Result<OrderDto, AppError> {
     let target = OrderStatus::parse(raw_status)
         .ok_or_else(|| AppError::validation_error("Unknown order status"))?;
-    let pool = state.db()?;
-    let current = db::orders::load_order(pool, no)
+    let current = state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
     let from = OrderStatus::parse(&current.status)
@@ -31,26 +30,32 @@ pub async fn update_order_status(
         ))
     })?;
     let new_status = order_rules::next(from, action, order_rules::Role::Admin)?;
-    if db::orders::set_order_status(pool, no, from.as_str(), new_status.as_str()).await? == 0 {
+    if state
+        .store
+        .set_order_status(no, from.as_str(), new_status.as_str())
+        .await?
+        == 0
+    {
         return Err(AppError::conflict(
             "Order status changed, refresh and try again",
         ));
     }
 
-    let mut conn = pool.acquire().await?;
-    db::notifications::log(
-        &mut conn,
-        admin_email,
-        "order",
-        "غيّر حالة الطلب",
-        "غيّر حالة الطلب",
-        no,
-        no,
-    )
-    .await?;
-    drop(conn);
+    state
+        .store
+        .log_activity(
+            admin_email,
+            "order",
+            "غيّر حالة الطلب",
+            "غيّر حالة الطلب",
+            no,
+            no,
+        )
+        .await?;
 
-    db::orders::load_order(pool, no)
+    state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))
 }
@@ -61,8 +66,9 @@ pub async fn cancel_order(
     user: &UserRow,
     no: &str,
 ) -> Result<OrderDto, AppError> {
-    let pool = state.db()?;
-    let order = db::orders::load_order(pool, no)
+    let order = state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
     if order.customer_id.as_deref() != Some(&user.id.to_string()) {
@@ -75,24 +81,23 @@ pub async fn cancel_order(
         order_rules::OrderAction::Cancel,
         order_rules::Role::Customer,
     )?;
-    if db::orders::set_order_status(pool, no, from.as_str(), new_status.as_str()).await? == 0 {
+    if state
+        .store
+        .set_order_status(no, from.as_str(), new_status.as_str())
+        .await?
+        == 0
+    {
         return Err(AppError::conflict(
             "Order status changed, refresh and try again",
         ));
     }
-    let mut conn = pool.acquire().await?;
-    db::notifications::log(
-        &mut conn,
-        &user.email,
-        "order",
-        "ألغى طلبه",
-        "ألغى طلبه",
-        no,
-        no,
-    )
-    .await?;
-    drop(conn);
-    db::orders::load_order(pool, no)
+    state
+        .store
+        .log_activity(&user.email, "order", "ألغى طلبه", "ألغى طلبه", no, no)
+        .await?;
+    state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))
 }

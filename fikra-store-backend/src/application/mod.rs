@@ -1,5 +1,4 @@
-//! Use cases. Handlers call these functions. SQL stays in `infrastructure::db`.
-//! This layer does not import Axum. Domain modules stay free of Axum and SQLx.
+//! Use cases. Handlers call these functions. SQL stays behind ports.
 
 pub mod catalog;
 pub mod customers;
@@ -11,4 +10,5 @@ pub mod notifications;
 pub mod orders;
 pub mod ports;
 pub mod rate;
+pub mod records;
 pub mod settings;

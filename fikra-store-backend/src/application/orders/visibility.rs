@@ -1,6 +1,6 @@
 //! Which catalog rows a price tier is allowed to buy.
 
-use crate::infrastructure::db::orders::ProductPick;
+use crate::application::records::ProductPick;
 
 pub(crate) fn visible_for_tier(product: &ProductPick, tier: &str) -> bool {
     crate::domain::catalog::product_offered(

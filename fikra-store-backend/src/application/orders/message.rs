@@ -1,6 +1,6 @@
 //! The WhatsApp text sent to the store owner when an order is created.
 
-use crate::infrastructure::db::orders::{OrderDto, OrderLineDto};
+use crate::application::records::{OrderDto, OrderLineDto};
 use rust_decimal::Decimal;
 
 use super::types::{CreateOrderRequest, to_f64};
@@ -13,6 +13,7 @@ fn money_label(usd: f64, currency: &str, rate: f64) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn owner_order_message(
     order_no: &str,
     body: &CreateOrderRequest,

@@ -76,6 +76,22 @@ pub async fn create_activity(
 }
 
 /// Add one activity row. Safe to call inside the order transaction.
+pub async fn log_on_pool(
+    pool: &DbPool,
+    actor: &str,
+    kind: &str,
+    action_ar: &str,
+    action_en: &str,
+    target_ar: &str,
+    target_en: &str,
+) -> Result<(), sqlx::Error> {
+    let mut conn = pool.acquire().await?;
+    log(
+        &mut conn, actor, kind, action_ar, action_en, target_ar, target_en,
+    )
+    .await
+}
+
 pub async fn log(
     conn: &mut PgConnection,
     actor: &str,

@@ -7,6 +7,7 @@ pub mod identity;
 pub mod marketers;
 pub mod media;
 pub mod notifications;
+pub mod openapi;
 pub mod orders;
 pub mod rate;
 pub mod router;

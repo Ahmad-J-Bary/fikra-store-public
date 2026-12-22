@@ -1,24 +1,20 @@
 //! WhatsApp delivery of the order notice and its PDF.
 
+use crate::application::records::UserRow;
 use crate::domain::digits_only;
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::identity::UserRow;
 use crate::state::AppState;
 use base64::Engine as _;
 
 use super::types::{WhatsAppPdfRequest, WhatsAppPdfResult};
 
 /// The owner number: the environment wins, then the store WhatsApp number from the settings.
-pub(crate) async fn owner_number(
-    state: &AppState,
-    pool: &db::DbPool,
-) -> Result<Option<String>, AppError> {
+pub(crate) async fn owner_number(state: &AppState) -> Result<Option<String>, AppError> {
     let from_env = crate::domain::settings::normalize_phone(&state.config.whatsapp.owner_number);
     if from_env.len() >= 8 {
         return Ok(Some(from_env));
     }
-    let saved = db::settings::saved_whatsapp(pool).await?;
+    let saved = state.store.saved_whatsapp().await?;
     Ok(saved
         .map(|raw| crate::domain::settings::normalize_phone(&raw))
         .filter(|number| number.len() >= 8))
@@ -31,8 +27,9 @@ pub async fn send_order_pdf(
     no: &str,
     body: WhatsAppPdfRequest,
 ) -> Result<WhatsAppPdfResult, AppError> {
-    let pool = state.db()?;
-    let order = db::orders::load_order(pool, no)
+    let order = state
+        .store
+        .load_order(no)
         .await?
         .ok_or_else(|| AppError::not_found("Order not found"))?;
     let owns_order = order
@@ -48,7 +45,6 @@ pub async fn send_order_pdf(
     let total_usd = order.total_usd;
 
     let encoded = body.pdf_base64.trim();
-    // Accept a full data URL as well as the bare base64 text.
     let encoded = encoded
         .split_once(',')
         .map(|(_, data)| data)
@@ -69,7 +65,7 @@ pub async fn send_order_pdf(
             error: None,
         });
     }
-    let to = owner_number(state, pool)
+    let to = owner_number(state)
         .await?
         .ok_or_else(|| AppError::validation_error("No store WhatsApp number is set"))?;
 
@@ -89,7 +85,6 @@ pub async fn send_order_pdf(
         .unwrap_or_else(|| format!("order-{no}.pdf"));
     let fallback_caption =
         format!("فاتورة الطلب {no}\n{customer_name} — {customer_phone}\nالإجمالي: ${total_usd:.2}");
-    // The confirmation message travels as the caption of the attached PDF.
     let caption = body
         .message
         .as_deref()

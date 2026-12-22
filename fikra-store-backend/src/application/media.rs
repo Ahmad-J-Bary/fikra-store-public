@@ -1,14 +1,13 @@
 //! Media library reads and deletes. Upload stays in the HTTP adapter because it
 //! streams multipart bytes to disk.
 
+use crate::application::records::{MediaListResponse, MediaRow, QuotaDto};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::media::{MediaListResponse, MediaRow, QuotaDto};
 use crate::state::AppState;
 use uuid::Uuid;
 
 pub async fn list_media(state: &AppState) -> Result<MediaListResponse, AppError> {
-    let mut response = db::media::list_media(state.db()?).await?;
+    let mut response = state.store.list_media().await?;
     response.quota = QuotaDto {
         used_bytes: response.quota.used_bytes,
         total_bytes: state.storage.quota_bytes(),
@@ -18,8 +17,9 @@ pub async fn list_media(state: &AppState) -> Result<MediaListResponse, AppError>
 }
 
 pub async fn delete_media(state: &AppState, id: Uuid) -> Result<MediaRow, AppError> {
-    let pool = state.db()?;
-    let row = db::media::fetch_media(pool, id)
+    let row = state
+        .store
+        .fetch_media(id)
         .await?
         .ok_or_else(|| AppError::not_found("File not found"))?;
     if row.used_in > 0 {
@@ -28,7 +28,7 @@ pub async fn delete_media(state: &AppState, id: Uuid) -> Result<MediaRow, AppErr
             row.used_in
         )));
     }
-    db::media::delete_media(pool, id).await?;
+    state.store.delete_media(id).await?;
     let disk_path = state.storage.media_dir().join(&row.file_name);
     if let Err(err) = tokio::fs::remove_file(&disk_path).await {
         tracing::warn!("Could not delete {}: {err}", disk_path.display());

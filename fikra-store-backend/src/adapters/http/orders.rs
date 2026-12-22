@@ -5,8 +5,8 @@ use crate::application::orders as order_use_cases;
 use crate::application::orders::{
     CreateOrderRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
 };
+use crate::application::records::OrderDto;
 use crate::errors::AppError;
-use crate::infrastructure::db::orders::OrderDto;
 use crate::state::AppState;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::HeaderMap;

@@ -1,20 +1,33 @@
 //! Session helpers and Axum extractors for signed-in users and admins.
 
-use crate::domain::identity::{SESSION_COOKIE, SESSION_REMEMBER_DAYS, SESSION_SHORT_DAYS};
+use crate::application::records::UserRow;
+use crate::domain::identity::{
+    ClientMode, SESSION_COOKIE, SESSION_REMEMBER_DAYS, SESSION_SHORT_DAYS,
+};
 use crate::errors::AppError;
-use crate::infrastructure::db;
-use crate::infrastructure::db::identity::UserRow;
-use crate::infrastructure::security::hash_token;
 use crate::state::AppState;
 use async_trait::async_trait;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, header};
-use chrono::{Duration, Utc};
+use chrono::Duration;
 use uuid::Uuid;
 
-/// Read the session token from the Cookie header.
+/// Read a Bearer token from Authorization, then fall back to the session cookie.
 pub fn session_token(headers: &HeaderMap) -> Option<String> {
+    bearer_token(headers).or_else(|| cookie_token(headers))
+}
+
+pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
+    let raw = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    raw.strip_prefix("Bearer ")
+        .or_else(|| raw.strip_prefix("bearer "))
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+}
+
+pub fn cookie_token(headers: &HeaderMap) -> Option<String> {
     let raw = headers.get(header::COOKIE)?.to_str().ok()?;
     raw.split(';').find_map(|part| {
         part.trim()
@@ -27,42 +40,48 @@ pub fn issue_session_token() -> String {
     Uuid::new_v4().to_string()
 }
 
-/// Create a session row and return the raw token for the cookie.
+pub fn parse_client_mode(raw: Option<&str>) -> Result<ClientMode, AppError> {
+    ClientMode::parse(raw).map_err(AppError::from)
+}
+
+/// Create a session row and return the raw token for the cookie or the app.
 pub async fn create_session(
     state: &AppState,
     user_id: Uuid,
     remember: bool,
 ) -> Result<String, AppError> {
-    let pool = state.db()?;
     let token = issue_session_token();
     let days = if remember {
         SESSION_REMEMBER_DAYS
     } else {
         SESSION_SHORT_DAYS
     };
-    db::identity::insert_session(
-        pool,
-        &hash_token(&token),
-        user_id,
-        Utc::now() + Duration::days(days),
-    )
-    .await?;
+    state
+        .store
+        .insert_session(
+            &state.tokens.hash_token(&token),
+            user_id,
+            state.clock.now() + Duration::days(days),
+        )
+        .await?;
     Ok(token)
 }
 
 /// Drop a session row.
 pub async fn delete_session(state: &AppState, token: &str) -> Result<(), AppError> {
-    let pool = state.db()?;
-    db::identity::remove_session(pool, &hash_token(token)).await?;
-    Ok(())
+    state
+        .store
+        .remove_session(&state.tokens.hash_token(token))
+        .await
 }
 
 /// Resolve the signed-in user, or return 401.
 pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Result<UserRow, AppError> {
     let token =
         session_token(headers).ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
-    let pool = state.db()?;
-    db::identity::session_user(pool, &hash_token(&token))
+    state
+        .store
+        .session_user(&state.tokens.hash_token(&token))
         .await?
         .ok_or_else(|| AppError::Unauthorized("Session expired".into()))
 }
@@ -75,8 +94,10 @@ pub async fn optional_user(
     let Some(token) = session_token(headers) else {
         return Ok(None);
     };
-    let pool = state.db()?;
-    Ok(db::identity::session_user(pool, &hash_token(&token)).await?)
+    state
+        .store
+        .session_user(&state.tokens.hash_token(&token))
+        .await
 }
 
 /// Resolve the signed-in admin, or return 401/403.

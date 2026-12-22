@@ -74,7 +74,7 @@ pub async fn used_bytes(pool: &DbPool) -> Result<i64, sqlx::Error> {
 /// Hold the store-wide upload lock until the returned transaction ends.
 pub async fn begin_quota_lock(
     pool: &DbPool,
-) -> Result<sqlx::Transaction<'_, sqlx::Postgres>, sqlx::Error> {
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query("SELECT pg_advisory_xact_lock(872341)")
         .execute(&mut *tx)
@@ -124,6 +124,29 @@ pub async fn insert_media(pool: &DbPool, item: &NewMedia<'_>) -> Result<MediaRow
     sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} WHERE m.id = $1"))
         .bind(item.id)
         .fetch_one(pool)
+        .await
+}
+
+pub async fn insert_media_in(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    item: &NewMedia<'_>,
+) -> Result<MediaRow, sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO media_files (id, url, file_name, original_name, mime, kind, size_bytes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    )
+    .bind(item.id)
+    .bind(item.url)
+    .bind(item.file_name)
+    .bind(item.original_name)
+    .bind(item.mime)
+    .bind(item.kind)
+    .bind(item.size_bytes)
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query_as::<_, MediaRow>(&format!("{SELECT_MEDIA} WHERE m.id = $1"))
+        .bind(item.id)
+        .fetch_one(&mut **tx)
         .await
 }
 
