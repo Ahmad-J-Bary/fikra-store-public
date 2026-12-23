@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   Heart,
   Maximize2,
   Play,
@@ -49,7 +48,9 @@ function ProductPage() {
   const [colorOpen, setColorOpen] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
   const [viewCurrency, setViewCurrency] = useState<Currency>(app.currency);
-  const touchX = useRef<number | null>(null);
+  const dragX = useRef<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const galleryRef = useRef<HTMLElement>(null);
   const videoSrc = mediaUrl(product?.videoUrl);
   const videoMeta = useVideoMeta(videoSrc);
 
@@ -71,6 +72,51 @@ function ProductPage() {
   useEffect(() => {
     setViewCurrency(app.currency);
   }, [app.currency]);
+
+  /**
+   * Mobile product media shrinks in place while the page scrolls down.
+   * The gallery stays pinned at the top and scales up to a small card;
+   * the details sheet slides over it. Desktop keeps its sticky column.
+   */
+  useEffect(() => {
+    const root = rootRef.current;
+    const gallery = galleryRef.current;
+    if (!root || !gallery) return;
+
+    const mobile = window.matchMedia("(max-width: 1023px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      if (!mobile.matches || reduced.matches) {
+        root.style.removeProperty("--pdp-shrink");
+        return;
+      }
+      const distance = (gallery.offsetHeight || 1) * 1.25;
+      const progress = Math.min(1, Math.max(0, window.scrollY / distance));
+      root.style.setProperty("--pdp-shrink", progress.toFixed(3));
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    mobile.addEventListener("change", schedule);
+    reduced.addEventListener("change", schedule);
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      mobile.removeEventListener("change", schedule);
+      reduced.removeEventListener("change", schedule);
+      root.style.removeProperty("--pdp-shrink");
+    };
+  }, [productId]);
 
   if (!product) {
     return (
@@ -141,21 +187,30 @@ function ProductPage() {
   };
 
   return (
-    <div className="pb-24 md:pb-16 lg:pb-10">
-      <div className="pt-4 sm:pt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
-        <section aria-label={t("product.gallery")} className="min-w-0">
+    <div ref={rootRef} className="relative pb-24 md:pb-16 lg:pb-10">
+      <div className="pt-0 sm:pt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
+        <section
+          ref={galleryRef}
+          aria-label={t("product.gallery")}
+          className="min-w-0 max-lg:sticky max-lg:top-0 max-lg:z-0"
+        >
           <div className="sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-36 lg:mx-0 lg:max-w-none lg:px-0">
             <div
-              className="fikra-pdp-stage relative w-full overflow-hidden border-y sm:rounded-3xl sm:border"
-              onTouchStart={(event) => {
-                touchX.current = event.touches[0]?.clientX ?? null;
+              className="fikra-pdp-stage relative w-full touch-pan-y overflow-hidden border-b select-none sm:rounded-3xl sm:border"
+              onPointerDown={(event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                dragX.current = event.clientX;
               }}
-              onTouchEnd={(event) => {
-                if (touchX.current == null) return;
-                const delta = (event.changedTouches[0]?.clientX ?? 0) - touchX.current;
+              onPointerUp={(event) => {
+                if (dragX.current == null) return;
+                const delta = event.clientX - dragX.current;
                 if (Math.abs(delta) > 40) next(delta * (app.isRtl ? -1 : 1) < 0 ? 1 : -1);
-                touchX.current = null;
+                dragX.current = null;
               }}
+              onPointerCancel={() => {
+                dragX.current = null;
+              }}
+              onDragStart={(event) => event.preventDefault()}
             >
               <div className="mx-auto flex h-[min(100vw,62svh)] max-w-[1440px] items-center justify-center sm:h-[min(60vw,520px)] lg:h-[min(62vh,600px)]">
                 {isVideo && videoSrc ? (
@@ -174,7 +229,7 @@ function ProductPage() {
                     product={product}
                     index={index}
                     iconClass="size-24 sm:size-32 md:size-44"
-                    fit="contain"
+                    fit="cover"
                     className="aspect-auto size-full"
                   />
                 )}
@@ -195,32 +250,35 @@ function ProductPage() {
                 </button>
               )}
               {total > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => next(-1)}
-                    aria-label={t("common.previous")}
-                    className="absolute inset-s-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-s-4"
-                  >
-                    <ChevronRight className="size-4 rtl:hidden" aria-hidden />
-                    <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => next(1)}
-                    aria-label={t("common.next")}
-                    className="absolute inset-e-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-e-4"
-                  >
-                    <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
-                    <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
-                  </button>
-                </>
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+                  <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border bg-surface/90 px-2 py-1.5 backdrop-blur-sm">
+                    {Array.from({ length: total }).map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => goTo(i)}
+                        aria-label={
+                          i === images.length
+                            ? t("media.video")
+                            : `${t("product.gallery")} ${i + 1}`
+                        }
+                        aria-current={i === index}
+                        className={cn(
+                          "h-1.5 rounded-full transition-all",
+                          i === index
+                            ? "w-5 bg-foreground"
+                            : "w-1.5 bg-foreground/25 hover:bg-foreground/45",
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </div>
 
           {total > 1 && (
-            <div className="no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5 lg:mx-0 lg:justify-start lg:px-0">
+            <div className="fikra-pdp-thumbs no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5 lg:mx-0 lg:justify-start lg:px-0">
               {images.map((_, i) => (
                 <button
                   key={i}
@@ -278,7 +336,7 @@ function ProductPage() {
           )}
         </section>
 
-        <div className="mx-auto mt-6 max-w-2xl px-4 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:px-0">
+        <div className="relative z-10 mx-auto mt-3 max-w-2xl rounded-t-3xl bg-background px-4 pt-3 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:rounded-none lg:px-0 lg:pt-0">
           <section className="grid content-start gap-3 lg:gap-5">
             <div className="flex flex-wrap items-center gap-1.5">
               <AvailabilityBadge value={product.availability} />
@@ -488,6 +546,7 @@ function ProductPage() {
             product={product}
             index={index}
             iconClass="size-40 md:size-64"
+            fit="cover"
             className="rounded-none"
           />
         </DialogContent>

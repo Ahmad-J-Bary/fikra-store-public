@@ -140,6 +140,50 @@ export function StoreChrome({ children }: { children: ReactNode }) {
     };
   }, [isBrand]);
 
+  /**
+   * The storefront header hides while the page scrolls down and comes back
+   * on the first upward scroll, on every customer page.
+   */
+  useEffect(() => {
+    const root = document.documentElement;
+    let lastY = window.scrollY;
+    let hidden = false;
+
+    const setHidden = (next: boolean) => {
+      if (hidden === next) return;
+      hidden = next;
+      root.toggleAttribute("data-nav-hidden", next);
+    };
+
+    const handleScroll = () => {
+      const y = Math.max(0, window.scrollY);
+
+      if (y <= 8) {
+        lastY = y;
+        setHidden(false);
+        return;
+      }
+
+      const delta = y - lastY;
+      if (Math.abs(delta) < 6) return;
+
+      if (delta > 0) {
+        if (y > 72) setHidden(true);
+      } else {
+        setHidden(false);
+      }
+
+      lastY = y;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      root.removeAttribute("data-nav-hidden");
+    };
+  }, []);
+
   const fabClass =
     "group fixed inset-e-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused md:bottom-4";
 

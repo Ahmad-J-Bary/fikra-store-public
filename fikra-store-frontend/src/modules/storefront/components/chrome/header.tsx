@@ -40,7 +40,7 @@ export function Header() {
   const tabClass = (isActive: boolean) => cn(navBase, isActive ? navActive : navIdle);
 
   return (
-    <header data-chrome className={headerClass} style={headerStyle}>
+    <header data-chrome data-store-header className={headerClass} style={headerStyle}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-18.5 lg:gap-3">
         <Logo header />
 
