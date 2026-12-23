@@ -54,7 +54,7 @@ cargo build
 if errorlevel 1 goto build_failed
 popd
 :run_backend
-start "Fikra Backend" /D "%BACKEND_DIR%" cmd /k ""%BACKEND_EXE%""
+start "Fikra Backend" /D "%BACKEND_DIR%" cmd /k "set DATABASE_URL=&& "%BACKEND_EXE%""
 set /a TRIES=0
 :wait_backend
 call :port_open 3000
