@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { tierVisible } from "@/shared/lib/mock";
@@ -35,26 +34,8 @@ function CategoriesPage() {
   }, [app.activeProducts, app.categories, app.customerTier]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("categoriesPage.title")}</span>
-      </nav>
-
-      <div className="mt-2">
-        <h1 className="text-2xl font-black tracking-tight md:text-3xl">
-          {t("categoriesPage.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("categoriesPage.body")}</p>
-      </div>
-
-      <div className="mt-5">
+    <div className="mx-auto max-w-7xl px-4 pt-4">
+      <div>
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (

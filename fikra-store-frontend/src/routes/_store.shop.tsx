@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
@@ -197,44 +196,9 @@ function ShopPage() {
     min || max ? `${min || "0"} — ${max || "∞"} ${currencySymbol(app.currency)}` : "";
   const priceLabel = priceText || t("shop.price");
 
-  const title = search.offers
-    ? t("shop.offersTitle")
-    : search.fresh
-      ? t("shop.newTitle")
-      : search.featured
-        ? t("shop.featuredTitle")
-        : cat
-          ? `${t("shop.categoryTitle")}: ${app.categoryName(cat)}`
-          : search.q
-            ? `${t("shop.resultsFor")} «${search.q}»`
-            : t("shop.title");
-
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("store.catalog")}</span>
-      </nav>
-
-      <div className="mt-2 flex flex-wrap items-center gap-2.5">
-        <h1 className="text-2xl font-black tracking-tight md:text-3xl">{title}</h1>
-        <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-muted-foreground">
-          {products.length} {t("common.results")}
-        </span>
-      </div>
-
-      <FilterBar
-        sticky
-        role="group"
-        aria-label={t("shop.filtersTitle")}
-        className="mt-4"
-      >
+    <div className="mx-auto max-w-7xl px-4 pt-4">
+      <FilterBar sticky role="group" aria-label={t("shop.filtersTitle")}>
         <FilterRow>
           <FilterSelect
             value={cat}
@@ -354,9 +318,7 @@ function ShopPage() {
           </FilterPopover>
         </FilterRow>
 
-        {hasFilters && (
-          <FilterClearButton onClick={resetAll}>{t("shop.clear")}</FilterClearButton>
-        )}
+        {hasFilters && <FilterClearButton onClick={resetAll}>{t("shop.clear")}</FilterClearButton>}
       </FilterBar>
 
       <div className="mt-5">

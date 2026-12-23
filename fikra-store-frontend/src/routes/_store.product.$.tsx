@@ -142,32 +142,7 @@ function ProductPage() {
 
   return (
     <div className="pb-24 md:pb-16 lg:pb-10">
-      <div className="mx-auto max-w-7xl px-4 pt-3 sm:pt-5">
-        <nav
-          aria-label={t("content.home")}
-          className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <Link to="/" className="hover:text-foreground">
-            {t("content.home")}
-          </Link>
-          <ChevronLeft className="size-3.5" aria-hidden />
-          <Link to="/shop" className="hover:text-foreground">
-            {t("store.catalog")}
-          </Link>
-          {product.category && (
-            <>
-              <ChevronLeft className="size-3.5" aria-hidden />
-              <Link to="/shop" search={{ cat: product.category }} className="hover:text-foreground">
-                {app.categoryName(product.category)}
-              </Link>
-            </>
-          )}
-          <ChevronLeft className="size-3.5" aria-hidden />
-          <span className="line-clamp-1 font-bold text-foreground">{product.name.ar}</span>
-        </nav>
-      </div>
-
-      <div className="mt-3 sm:mt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
+      <div className="pt-4 sm:pt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
         <section aria-label={t("product.gallery")} className="min-w-0">
           <div className="sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-36 lg:mx-0 lg:max-w-none lg:px-0">
             <div

@@ -136,7 +136,7 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
                 />
               ))}
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 lg:hidden">
               <button
                 type="button"
                 onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
@@ -159,6 +159,29 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
           </div>
         )}
       </div>
+
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
+            aria-label={t("common.previous")}
+            className="absolute inset-s-4 top-1/2 z-10 hidden size-12 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 lg:grid"
+          >
+            <ChevronLeft className="size-5 rtl:hidden" aria-hidden />
+            <ChevronRight className="hidden size-5 rtl:block" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i + 1) % slides.length)}
+            aria-label={t("common.next")}
+            className="absolute inset-e-4 top-1/2 z-10 hidden size-12 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 lg:grid"
+          >
+            <ChevronRight className="size-5 rtl:hidden" aria-hidden />
+            <ChevronLeft className="hidden size-5 rtl:block" aria-hidden />
+          </button>
+        </>
+      )}
     </section>
   );
 }
