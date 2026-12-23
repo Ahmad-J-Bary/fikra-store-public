@@ -6,8 +6,12 @@ use crate::errors::AppError;
 use crate::state::AppState;
 use uuid::Uuid;
 
-pub async fn list_marketers(state: &AppState) -> Result<Vec<MarketerAdminRow>, AppError> {
-    state.store.list_marketers().await
+pub async fn list_marketers(
+    state: &AppState,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<MarketerAdminRow>, AppError> {
+    state.store.list_marketers(limit, offset).await
 }
 
 pub async fn marketer_detail(state: &AppState, id: Uuid) -> Result<MarketerAdminDetail, AppError> {

@@ -85,7 +85,12 @@ async fn main() {
                 Method::DELETE,
                 Method::OPTIONS,
             ])
-            .allow_headers([header::CONTENT_TYPE, header::COOKIE, header::AUTHORIZATION]),
+            .allow_headers([
+                header::CONTENT_TYPE,
+                header::COOKIE,
+                header::AUTHORIZATION,
+                axum::http::HeaderName::from_static("idempotency-key"),
+            ]),
     );
 
     let listener = match tokio::net::TcpListener::bind(&config.server_addr).await {

@@ -186,6 +186,8 @@ pub struct ProductQuery {
     pub tier: Option<String>,
     /// The customer phone. The API looks up the type the admin set for it.
     pub phone: Option<String>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
 }
 
 #[derive(Deserialize)]

@@ -88,4 +88,5 @@ pub struct NewOrder<'a> {
     pub invoice_pdf_token: &'a str,
     pub payment_currency: &'a str,
     pub payment_rate: f64,
+    pub idempotency_key: Option<&'a str>,
 }

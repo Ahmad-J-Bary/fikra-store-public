@@ -1,8 +1,6 @@
 # متجر فكرة — FIKRA STORE
 
-Arabic-first storefront prototype (customer storefront + store admin) built with TanStack Start, React 19, Tailwind CSS v4 and shadcn/ui components.
-
-Front-end only: all data is mock data, all behaviour is simulated in the browser.
+Arabic-first storefront and store admin built with TanStack Start, React 19, Tailwind CSS v4, shadcn/ui, and shared `@fikra/*` workspace packages. Connected to the live Rust/Axum/PostgreSQL API in `../fikra-store-backend` via the generated OpenAPI client (`@fikra/api-client`).
 
 ## Development
 
@@ -10,14 +8,17 @@ Requires Node.js 20+ and pnpm.
 
 ```sh
 pnpm install
-pnpm dev      # http://127.0.0.1:8080
-pnpm test     # vitest
-pnpm build    # production build
+pnpm dev            # http://127.0.0.1:8080 (proxies /api and /media to 127.0.0.1:3000)
+pnpm typecheck      # tsc --noEmit
+pnpm test           # vitest
+pnpm generate:api   # regenerate packages/api-client from backend OpenAPI
+pnpm build          # production build
 ```
 
-## Demo access
+Override defaults with `FIKRA_DEV_PORT` (for example `8090`) and `FIKRA_API_PROXY` (for example `http://127.0.0.1:3010`).
 
-- Customer: phone + OTP `123456` (or "Use demo customer").
-- Admin: any password of 8+ characters (or "Use demo admin").
+## Authentication
 
-Demo constants (exchange rate, WhatsApp number, OTP) live in `src/shared/lib/store-config.ts`.
+- Live login uses **email and password** backed by PostgreSQL sessions (`HttpOnly` cookie for web, optional `client_mode: "token"` Bearer session for apps).
+- OTP is not used in the live API.
+- On Windows, `start-fikra.cmd` starts Docker PostgreSQL, `fikra-store-backend`, and this frontend.

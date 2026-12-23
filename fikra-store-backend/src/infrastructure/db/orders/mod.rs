@@ -5,7 +5,7 @@ mod lookup;
 mod rows;
 mod write;
 
-pub use load::{load_order, load_order_by_id, load_orders};
+pub use load::{load_order, load_order_by_id, load_order_by_idempotency, load_orders};
 pub use lookup::{
     find_category_visibility, find_customer_by_phone, find_marketer_by_code, find_product,
     next_order_sequence,

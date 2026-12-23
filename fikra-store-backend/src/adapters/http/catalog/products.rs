@@ -27,6 +27,7 @@ pub(super) async fn list_products(
     // Only an admin session may see drafts. A guest query flag is ignored.
     let all_rows = user.as_ref().is_some_and(|u| u.role == "admin");
     let audience = catalog_use_cases::price_audience(user.as_ref());
+    let (limit, offset) = crate::adapters::http::normalize_page(query.limit, query.offset);
     let rows = catalog_use_cases::list_products(
         &state,
         all_rows,
@@ -34,6 +35,8 @@ pub(super) async fn list_products(
         query.search.as_deref(),
         query.featured,
         tier.as_deref(),
+        limit,
+        offset,
     )
     .await?;
     Ok(Json(
@@ -67,14 +70,24 @@ pub(super) async fn get_product(
 
 fn check_product(body: &SaveProductRequest) -> Result<(), AppError> {
     if body.name_ar.trim().is_empty() || body.name_en.trim().is_empty() {
-        return Err(AppError::validation_error("Product name is required"));
+        return Err(AppError::validation_field(
+            "name",
+            "Product name is required",
+            "اسم المنتج مطلوب",
+        ));
     }
     if body.category.trim().is_empty() {
-        return Err(AppError::validation_error("Category is required"));
+        return Err(AppError::validation_field(
+            "category",
+            "Category is required",
+            "التصنيف مطلوب",
+        ));
     }
     if body.price_usd <= 0.0 {
-        return Err(AppError::validation_error(
+        return Err(AppError::validation_field(
+            "priceUsd",
             "Price must be greater than zero",
+            "السعر يجب أن يكون أكبر من صفر",
         ));
     }
     if let Some(value) = body.wholesale_price_usd

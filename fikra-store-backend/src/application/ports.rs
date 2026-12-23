@@ -104,6 +104,8 @@ pub trait Store: Send + Sync {
         search: Option<&str>,
         featured: Option<bool>,
         tier: Option<&str>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<ProductRow>, AppError>;
     async fn get_product(
         &self,
@@ -131,9 +133,19 @@ pub trait Store: Send + Sync {
     async fn save_live_rate(&self, usd_to_syp: f64) -> Result<RateRow, AppError>;
     async fn save_manual_rate(&self, usd_to_syp: f64) -> Result<RateRow, AppError>;
 
-    async fn load_orders(&self, user_id: Option<Uuid>) -> Result<Vec<OrderDto>, AppError>;
+    async fn load_orders(
+        &self,
+        user_id: Option<Uuid>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<OrderDto>, AppError>;
     async fn load_order(&self, no: &str) -> Result<Option<OrderDto>, AppError>;
     async fn load_order_by_id(&self, id: Uuid) -> Result<Option<OrderDto>, AppError>;
+    async fn load_order_by_idempotency(
+        &self,
+        user_id: Uuid,
+        key: &str,
+    ) -> Result<Option<OrderDto>, AppError>;
     async fn set_order_status(&self, no: &str, from: &str, status: &str) -> Result<u64, AppError>;
     async fn set_invoice_pdf_token(&self, order_no: &str, token: &str) -> Result<(), AppError>;
     async fn mark_invoice_pdf_ready(&self, order_no: &str) -> Result<(), AppError>;
@@ -164,7 +176,7 @@ pub trait Store: Send + Sync {
         phone: Option<&str>,
         display_currency: Option<&str>,
     ) -> Result<(), AppError>;
-    async fn list_customers(&self) -> Result<Vec<CustomerDto>, AppError>;
+    async fn list_customers(&self, limit: i64, offset: i64) -> Result<Vec<CustomerDto>, AppError>;
     async fn set_phone_tier(&self, phone: &str, tier: &str) -> Result<PhoneTier, AppError>;
     async fn set_user_tier(&self, id: Uuid, tier: &str) -> Result<Option<CustomerDto>, AppError>;
     async fn list_applications(&self) -> Result<Vec<MerchantApplicationRow>, AppError>;
@@ -186,7 +198,11 @@ pub trait Store: Send + Sync {
     async fn find_marketer_login(&self, email: &str) -> Result<Option<(Uuid, String)>, AppError>;
     async fn load_marketer_me(&self, id: Uuid) -> Result<Option<MarketerMe>, AppError>;
     async fn marketer_code_info(&self, code: &str) -> Result<Option<CodeInfo>, AppError>;
-    async fn list_marketers(&self) -> Result<Vec<MarketerAdminRow>, AppError>;
+    async fn list_marketers(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<MarketerAdminRow>, AppError>;
     async fn marketer_detail(&self, id: Uuid) -> Result<Option<MarketerAdminDetail>, AppError>;
     async fn save_marketer_defaults(
         &self,

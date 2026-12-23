@@ -504,15 +504,24 @@ impl Store for PgStore {
         search: Option<&str>,
         featured: Option<bool>,
         tier: Option<&str>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<rec::ProductRow>, AppError> {
-        Ok(
-            db::catalog::list_products(self.pool()?, all_rows, category, search, featured, tier)
-                .await
-                .map_err(db_err)?
-                .into_iter()
-                .map(product_row)
-                .collect(),
+        Ok(db::catalog::list_products(
+            self.pool()?,
+            all_rows,
+            category,
+            search,
+            featured,
+            tier,
+            limit,
+            offset,
         )
+        .await
+        .map_err(db_err)?
+        .into_iter()
+        .map(product_row)
+        .collect())
     }
 
     async fn get_product(
@@ -694,8 +703,13 @@ impl Store for PgStore {
         })
     }
 
-    async fn load_orders(&self, user_id: Option<Uuid>) -> Result<Vec<rec::OrderDto>, AppError> {
-        Ok(db::orders::load_orders(self.pool()?, user_id)
+    async fn load_orders(
+        &self,
+        user_id: Option<Uuid>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<rec::OrderDto>, AppError> {
+        Ok(db::orders::load_orders(self.pool()?, user_id, limit, offset)
             .await
             .map_err(db_err)?
             .into_iter()
@@ -712,6 +726,17 @@ impl Store for PgStore {
 
     async fn load_order_by_id(&self, id: Uuid) -> Result<Option<rec::OrderDto>, AppError> {
         Ok(db::orders::load_order_by_id(self.pool()?, id)
+            .await
+            .map_err(db_err)?
+            .map(order_dto))
+    }
+
+    async fn load_order_by_idempotency(
+        &self,
+        user_id: Uuid,
+        key: &str,
+    ) -> Result<Option<rec::OrderDto>, AppError> {
+        Ok(db::orders::load_order_by_idempotency(self.pool()?, user_id, key)
             .await
             .map_err(db_err)?
             .map(order_dto))
@@ -827,8 +852,12 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
-    async fn list_customers(&self) -> Result<Vec<rec::CustomerDto>, AppError> {
-        Ok(db::customers::list_customers(self.pool()?)
+    async fn list_customers(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<rec::CustomerDto>, AppError> {
+        Ok(db::customers::list_customers(self.pool()?, limit, offset)
             .await
             .map_err(db_err)?
             .into_iter()
@@ -941,8 +970,12 @@ impl Store for PgStore {
             }))
     }
 
-    async fn list_marketers(&self) -> Result<Vec<rec::MarketerAdminRow>, AppError> {
-        Ok(db::marketers::list_marketers(self.pool()?)
+    async fn list_marketers(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<rec::MarketerAdminRow>, AppError> {
+        Ok(db::marketers::list_marketers(self.pool()?, limit, offset)
             .await
             .map_err(db_err)?
             .into_iter()
@@ -1311,10 +1344,16 @@ impl OrderTx for PgOrderTx {
             invoice_pdf_token: order.invoice_pdf_token,
             payment_currency: order.payment_currency,
             payment_rate: order.payment_rate,
+            idempotency_key: order.idempotency_key,
         };
         db::orders::insert_order(&mut self.tx, id, &db_order)
             .await
-            .map_err(db_err)
+            .map_err(|err| match &err {
+                sqlx::Error::Database(db) if db.code().as_deref() == Some("23505") && order.idempotency_key.is_some() => {
+                    AppError::Conflict("Duplicate idempotency key".into())
+                }
+                _ => db_err(err),
+            })
     }
 
     async fn insert_order_item(

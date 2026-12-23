@@ -4,11 +4,18 @@ use super::rows::{CustomerDto, CustomerRow};
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
-pub async fn list_customers(pool: &DbPool) -> Result<Vec<CustomerDto>, sqlx::Error> {
+pub async fn list_customers(
+    pool: &DbPool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<CustomerDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, CustomerRow>(
         "SELECT id, email, full_name, phone, role, price_tier, is_active, created_at
-         FROM users WHERE role = 'customer' ORDER BY created_at DESC",
+         FROM users WHERE role = 'customer' ORDER BY created_at DESC
+         LIMIT $1 OFFSET $2",
     )
+    .bind(limit)
+    .bind(offset)
     .fetch_all(pool)
     .await?;
     Ok(rows.into_iter().map(CustomerDto::from).collect())

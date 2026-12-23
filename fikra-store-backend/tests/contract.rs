@@ -123,3 +123,134 @@ async fn token_mode_returns_a_bearer_session_without_breaking_cookie_login() {
 
     cleanup_phone(&app, &phone).await;
 }
+
+#[test]
+fn openapi_every_operation_has_summary_and_200_schema() {
+    let document = openapi_document();
+    let paths = document["paths"].as_object().expect("paths object");
+    let mut op_count = 0usize;
+    for (path, item) in paths {
+        let methods = item.as_object().expect("path item object");
+        for (method, op) in methods {
+            op_count += 1;
+            assert!(
+                op["summary"].as_str().is_some_and(|s| !s.is_empty()),
+                "{method} {path} missing summary"
+            );
+            assert!(
+                op["responses"]["200"]["content"].is_object(),
+                "{method} {path} missing 200 content"
+            );
+        }
+    }
+    assert!(op_count >= 60, "expected >= 60 operations, got {op_count}");
+}
+
+#[test]
+fn openapi_declares_pagination_and_idempotency_and_health_503() {
+    let document = openapi_document();
+    for path in [
+        "/api/v1/products",
+        "/api/v1/orders",
+        "/api/v1/admin/orders",
+        "/api/v1/admin/customers",
+        "/api/v1/admin/marketers",
+    ] {
+        let params = document["paths"][path]["get"]["parameters"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{path} missing query parameters"));
+        assert!(params.iter().any(|p| p["name"] == "limit"), "{path} missing limit");
+        assert!(params.iter().any(|p| p["name"] == "offset"), "{path} missing offset");
+    }
+    let post_params = document["paths"]["/api/v1/orders"]["post"]["parameters"]
+        .as_array()
+        .expect("POST /api/v1/orders parameters");
+    assert!(
+        post_params
+            .iter()
+            .any(|p| p["name"] == "Idempotency-Key" && p["in"] == "header")
+    );
+    assert!(document["paths"]["/health"]["get"]["responses"]["503"].is_object());
+    assert!(document["paths"]["/api/health"]["get"]["responses"]["503"].is_object());
+}
+
+#[tokio::test]
+async fn health_returns_503_when_database_is_missing() {
+    let state = mvp_store_rust::state::AppState::new(
+        None,
+        mvp_store_rust::config::AppConfig::default(),
+    );
+    let app = mvp_store_rust::adapters::http::router::router(state);
+    for uri in ["/health", "/api/health"] {
+        let request = axum::http::Request::builder()
+            .method(Method::GET)
+            .uri(uri)
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let response = tower::ServiceExt::oneshot(app.clone(), request)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE, "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn origin_check_blocks_cross_site_cookie_mutation() {
+    let state = mvp_store_rust::state::AppState::new(
+        None,
+        mvp_store_rust::config::AppConfig::default(),
+    );
+    let app = mvp_store_rust::adapters::http::router::router(state);
+    let request = axum::http::Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/orders")
+        .header("cookie", "session=fake-token")
+        .header("origin", "https://evil.example")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::from("{}"))
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn validation_error_populates_field_errors() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("fielderr"));
+
+    let (status, _, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "اختبار",
+            "phone": phone,
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(json!({
+            "items": [],
+            "name": "اختبار",
+            "phone": phone,
+            "city": "إدلب",
+            "address": "الشارع الرئيسي"
+        })),
+        cookie.as_deref(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(body["field_errors"]["items"]["en"].is_array(), "{body}");
+    assert!(body["field_errors"]["items"]["ar"].is_array(), "{body}");
+
+    cleanup_phone(&app, &phone).await;
+}

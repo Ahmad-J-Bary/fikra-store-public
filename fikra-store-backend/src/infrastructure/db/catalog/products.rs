@@ -11,6 +11,8 @@ pub async fn list_products(
     search: Option<&str>,
     featured: Option<bool>,
     tier: Option<&str>,
+    limit: i64,
+    offset: i64,
 ) -> Result<Vec<ProductRow>, sqlx::Error> {
     let mut sql = format!(
         "SELECT {COLUMNS_P} FROM products p
@@ -28,12 +30,14 @@ pub async fn list_products(
             category_tier_column(tier)
         ));
     }
-    sql.push_str(" ORDER BY p.created_at DESC");
+    sql.push_str(" ORDER BY p.created_at DESC LIMIT $5 OFFSET $6");
     sqlx::query_as::<_, ProductRow>(&sql)
         .bind(all_rows)
         .bind(category)
         .bind(search)
         .bind(featured)
+        .bind(limit)
+        .bind(offset)
         .fetch_all(pool)
         .await
 }

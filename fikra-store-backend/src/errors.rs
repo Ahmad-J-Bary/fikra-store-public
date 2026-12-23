@@ -6,6 +6,11 @@ use std::collections::BTreeMap;
 pub enum AppError {
     #[error("{0}")]
     Validation(String),
+    #[error("{message}")]
+    ValidationFields {
+        message: String,
+        field_errors: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    },
     #[error("{0}")]
     Unauthorized(String),
     #[error("{0}")]
@@ -56,7 +61,7 @@ impl From<serde_json::Error> for AppError {
 impl AppError {
     pub fn status_code_u16(&self) -> u16 {
         match self {
-            AppError::Validation(_) => 400,
+            AppError::Validation(_) | AppError::ValidationFields { .. } => 400,
             AppError::Unauthorized(_) => 401,
             AppError::Forbidden(_) => 403,
             AppError::NotFound(_) => 404,
@@ -73,7 +78,7 @@ impl AppError {
     /// A machine readable reason, for cases the store must handle without a message.
     pub fn code(&self) -> &'static str {
         match self {
-            AppError::Validation(_) => "validation_error",
+            AppError::Validation(_) | AppError::ValidationFields { .. } => "validation_error",
             AppError::Unauthorized(_) => "unauthorized",
             AppError::Forbidden(_) => "forbidden",
             AppError::NotFound(_) => "not_found",
@@ -97,12 +102,16 @@ impl AppError {
     }
 
     pub fn envelope(&self) -> ErrorResponse {
+        let field_errors = match self {
+            AppError::ValidationFields { field_errors, .. } => field_errors.clone(),
+            _ => BTreeMap::new(),
+        };
         ErrorResponse {
             success: false,
             error: self.to_string(),
             code: Some(self.code().to_string()),
             messages: self.messages(),
-            field_errors: BTreeMap::new(),
+            field_errors,
         }
     }
 
@@ -116,6 +125,18 @@ impl AppError {
 
     pub fn validation_error(msg: &str) -> Self {
         AppError::Validation(msg.to_string())
+    }
+
+    pub fn validation_field(field: &str, en: &str, ar: &str) -> Self {
+        let mut by_locale = BTreeMap::new();
+        by_locale.insert("en".to_string(), vec![en.to_string()]);
+        by_locale.insert("ar".to_string(), vec![ar.to_string()]);
+        let mut field_errors = BTreeMap::new();
+        field_errors.insert(field.to_string(), by_locale);
+        AppError::ValidationFields {
+            message: en.to_string(),
+            field_errors,
+        }
     }
 
     pub fn not_found(msg: &str) -> Self {
@@ -180,5 +201,28 @@ mod tests {
             Some("A valid email is required")
         );
         assert!(body.messages.contains_key("ar"));
+    }
+
+    #[test]
+    fn validation_field_populates_bilingual_field_errors() {
+        let err = AppError::validation_field(
+            "priceUsd",
+            "Price must be greater than zero",
+            "السعر يجب أن يكون أكبر من صفر",
+        );
+        let body = err.envelope();
+        assert_eq!(body.code.as_deref(), Some("validation_error"));
+        let field = body
+            .field_errors
+            .get("priceUsd")
+            .expect("field_errors must contain priceUsd");
+        assert_eq!(
+            field.get("en"),
+            Some(&vec!["Price must be greater than zero".to_string()])
+        );
+        assert_eq!(
+            field.get("ar"),
+            Some(&vec!["السعر يجب أن يكون أكبر من صفر".to_string()])
+        );
     }
 }

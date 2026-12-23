@@ -221,6 +221,8 @@ pub fn openapi_document() -> Value {
                     ("featured", "boolean"),
                     ("tier", "string"),
                     ("phone", "string"),
+                    ("limit", "integer"),
+                    ("offset", "integer"),
                 ],
                 ..json_op("get", "List products", "public", array_of("Product"))
             },
@@ -312,12 +314,15 @@ pub fn openapi_document() -> Value {
         &mut paths,
         "/api/v1/orders",
         &[
-            json_op(
-                "get",
-                "List the signed-in customer orders",
-                "cookie_or_bearer",
-                array_of("Order"),
-            ),
+            Op {
+                query: &[("limit", "integer"), ("offset", "integer")],
+                ..json_op(
+                    "get",
+                    "List the signed-in customer orders",
+                    "cookie_or_bearer",
+                    array_of("Order"),
+                )
+            },
             Op {
                 body: Some(schema_ref("CreateOrderRequest")),
                 ..json_op(
@@ -510,12 +515,15 @@ pub fn openapi_document() -> Value {
     add_ops(
         &mut paths,
         "/api/v1/admin/orders",
-        &[json_op(
-            "get",
-            "List all orders",
-            "cookie_or_bearer",
-            array_of("Order"),
-        )],
+        &[Op {
+            query: &[("limit", "integer"), ("offset", "integer")],
+            ..json_op(
+                "get",
+                "List all orders",
+                "cookie_or_bearer",
+                array_of("Order"),
+            )
+        }],
     );
     add_ops(
         &mut paths,
@@ -534,12 +542,15 @@ pub fn openapi_document() -> Value {
     add_ops(
         &mut paths,
         "/api/v1/admin/customers",
-        &[json_op(
-            "get",
-            "List customers",
-            "cookie_or_bearer",
-            array_of("Customer"),
-        )],
+        &[Op {
+            query: &[("limit", "integer"), ("offset", "integer")],
+            ..json_op(
+                "get",
+                "List customers",
+                "cookie_or_bearer",
+                array_of("Customer"),
+            )
+        }],
     );
     add_ops(
         &mut paths,
@@ -603,12 +614,15 @@ pub fn openapi_document() -> Value {
     add_ops(
         &mut paths,
         "/api/v1/admin/marketers",
-        &[json_op(
-            "get",
-            "List marketers",
-            "cookie_or_bearer",
-            array_of("MarketerAdmin"),
-        )],
+        &[Op {
+            query: &[("limit", "integer"), ("offset", "integer")],
+            ..json_op(
+                "get",
+                "List marketers",
+                "cookie_or_bearer",
+                array_of("MarketerAdmin"),
+            )
+        }],
     );
     add_ops(
         &mut paths,
@@ -996,6 +1010,35 @@ pub fn openapi_document() -> Value {
             },
         ],
     );
+
+    for health_path in ["/health", "/api/health"] {
+        if let Some(health_get) = paths
+            .get_mut(health_path)
+            .and_then(|v| v.get_mut("get"))
+            .and_then(|v| v.get_mut("responses"))
+            .and_then(Value::as_object_mut)
+        {
+            health_get.insert("503".to_string(), error_response("Database unavailable"));
+        }
+    }
+    if let Some(order_post) = paths
+        .get_mut("/api/v1/orders")
+        .and_then(|v| v.get_mut("post"))
+        .and_then(Value::as_object_mut)
+    {
+        let mut params = order_post
+            .get("parameters")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        params.push(json!({
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 128 }
+        }));
+        order_post.insert("parameters".to_string(), Value::Array(params));
+    }
 
     let mut document = Map::new();
     document.insert("openapi".into(), json!("3.0.3"));

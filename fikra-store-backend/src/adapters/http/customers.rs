@@ -5,7 +5,8 @@ use crate::application::customers as customer_use_cases;
 use crate::application::records::{CustomerDto, MerchantApplicationState, PhoneTier, UserRow};
 use crate::errors::AppError;
 use crate::state::AppState;
-use axum::extract::{Path, State};
+use crate::adapters::http::{PageQuery, normalize_page};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -161,9 +162,13 @@ async fn tier_by_phone(
 async fn list_customers(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(page): Query<PageQuery>,
 ) -> Result<Json<Vec<CustomerDto>>, AppError> {
     current_admin(&state, &headers).await?;
-    Ok(Json(customer_use_cases::list_customers(&state).await?))
+    let (limit, offset) = normalize_page(page.limit, page.offset);
+    Ok(Json(
+        customer_use_cases::list_customers(&state, limit, offset).await?,
+    ))
 }
 
 async fn set_tier(

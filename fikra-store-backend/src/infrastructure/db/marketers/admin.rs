@@ -40,11 +40,18 @@ const ADMIN_SELECT: &str = "SELECT u.id, u.full_name, u.phone, m.code, m.status,
      FROM orders o WHERE o.marketer_id = m.user_id AND o.status <> 'cancelled'
  ) s ON TRUE";
 
-pub async fn list_marketers(pool: &DbPool) -> Result<Vec<MarketerAdminRow>, sqlx::Error> {
+pub async fn list_marketers(
+    pool: &DbPool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<MarketerAdminRow>, sqlx::Error> {
     let rows = sqlx::query_as::<_, MarketerAdminDbRow>(&format!(
         "{ADMIN_SELECT}
-         ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, m.created_at DESC"
+         ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, m.created_at DESC
+         LIMIT $1 OFFSET $2"
     ))
+    .bind(limit)
+    .bind(offset)
     .fetch_all(pool)
     .await?;
     Ok(rows.into_iter().map(MarketerAdminRow::from).collect())

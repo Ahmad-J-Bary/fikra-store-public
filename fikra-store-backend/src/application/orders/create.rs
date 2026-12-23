@@ -19,29 +19,61 @@ pub async fn create_order(
     state: &AppState,
     user: Option<UserRow>,
     body: CreateOrderRequest,
+    idempotency_key: Option<&str>,
 ) -> Result<OrderDto, AppError> {
     if body.items.is_empty() {
-        return Err(AppError::validation_error("The cart is empty"));
+        return Err(AppError::validation_field(
+            "items",
+            "The cart is empty",
+            "السلة فارغة",
+        ));
     }
     if body.name.trim().is_empty() || body.phone.trim().is_empty() {
-        return Err(AppError::validation_error("Name and phone are required"));
+        return Err(AppError::validation_field(
+            "phone",
+            "Name and phone are required",
+            "الاسم ورقم الهاتف مطلوبان",
+        ));
     }
     if body.address.trim().is_empty() {
-        return Err(AppError::validation_error("Delivery address is required"));
+        return Err(AppError::validation_field(
+            "address",
+            "Delivery address is required",
+            "عنوان التوصيل مطلوب",
+        ));
     }
     let payment_currency = body.payment_currency.trim().to_ascii_uppercase();
     if payment_currency != "USD" && payment_currency != "SYP" {
-        return Err(AppError::validation_error(
+        return Err(AppError::validation_field(
+            "payment_currency",
             "Payment currency must be USD or SYP",
+            "عملة الدفع يجب أن تكون USD أو SYP",
         ));
     }
     let Some(user) = user else {
         return Err(AppError::Unauthorized("Not signed in".into()));
     };
     if digits_only(&body.phone) != digits_only(&user.phone) {
-        return Err(AppError::validation_error(
+        return Err(AppError::validation_field(
+            "phone",
             "Order phone must match the signed-in phone",
+            "رقم هاتف الطلب يجب أن يطابق رقم الحساب",
         ));
+    }
+    let normalized_key = idempotency_key
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(key) = normalized_key {
+        if key.len() > 128 {
+            return Err(AppError::validation_field(
+                "idempotency_key",
+                "Idempotency-Key must be at most 128 characters",
+                "مفتاح منع التكرار طويل جداً",
+            ));
+        }
+        if let Some(existing) = state.store.load_order_by_idempotency(user.id, key).await? {
+            return Ok(existing);
+        }
     }
 
     let payment_rate = if payment_currency == "SYP" {
@@ -185,7 +217,7 @@ pub async fn create_order(
         "none"
     };
 
-    tx.insert_order(
+    let insert_result = tx.insert_order(
         order_id,
         &NewOrder {
             order_no: &order_no,
@@ -205,9 +237,19 @@ pub async fn create_order(
             invoice_pdf_token: &invoice_pdf_token,
             payment_currency: &payment_currency,
             payment_rate,
+            idempotency_key: normalized_key,
         },
     )
-    .await?;
+    .await;
+    if let Err(err) = insert_result {
+        if matches!(&err, AppError::Conflict(msg) if msg == "Duplicate idempotency key")
+            && let Some(key) = normalized_key
+            && let Some(existing) = state.store.load_order_by_idempotency(user.id, key).await?
+        {
+            return Ok(existing);
+        }
+        return Err(err);
+    }
 
     for line in &lines {
         tx.insert_order_item(order_id, line).await?;

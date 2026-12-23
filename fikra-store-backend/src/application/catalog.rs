@@ -12,10 +12,12 @@ pub async fn list_products(
     search: Option<&str>,
     featured: Option<bool>,
     tier: Option<&str>,
+    limit: i64,
+    offset: i64,
 ) -> Result<Vec<ProductRow>, AppError> {
     state
         .store
-        .list_products(all_rows, category, search, featured, tier)
+        .list_products(all_rows, category, search, featured, tier, limit, offset)
         .await
 }
 

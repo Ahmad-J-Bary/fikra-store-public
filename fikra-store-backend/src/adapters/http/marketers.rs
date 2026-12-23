@@ -8,7 +8,8 @@ use crate::application::records::{DefaultsDto, MarketerAdminDetail, MarketerAdmi
 use crate::domain::identity::ClientMode;
 use crate::errors::AppError;
 use crate::state::AppState;
-use axum::extract::{ConnectInfo, Path, State};
+use crate::adapters::http::{PageQuery, normalize_page};
+use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
@@ -194,9 +195,13 @@ async fn code_info(
 async fn list_marketers(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(page): Query<PageQuery>,
 ) -> Result<Json<Vec<MarketerAdminRow>>, AppError> {
     current_admin(&state, &headers).await?;
-    Ok(Json(marketer_use_cases::list_marketers(&state).await?))
+    let (limit, offset) = normalize_page(page.limit, page.offset);
+    Ok(Json(
+        marketer_use_cases::list_marketers(&state, limit, offset).await?,
+    ))
 }
 
 async fn marketer_detail(

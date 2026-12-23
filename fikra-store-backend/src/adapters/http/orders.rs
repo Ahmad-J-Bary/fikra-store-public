@@ -8,7 +8,8 @@ use crate::application::orders::{
 use crate::application::records::OrderDto;
 use crate::errors::AppError;
 use crate::state::AppState;
-use axum::extract::{DefaultBodyLimit, Path, State};
+use crate::adapters::http::{PageQuery, normalize_page};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -46,9 +47,11 @@ pub fn admin_router() -> Router<AppState> {
 async fn list_my_orders(
     State(state): State<AppState>,
     CustomerSession(user): CustomerSession,
+    Query(page): Query<PageQuery>,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
+    let (limit, offset) = normalize_page(page.limit, page.offset);
     Ok(Json(
-        order_use_cases::list_orders(&state, Some(user.id)).await?,
+        order_use_cases::list_orders(&state, Some(user.id), limit, offset).await?,
     ))
 }
 
@@ -66,10 +69,14 @@ async fn get_my_order(
 async fn create_order(
     State(state): State<AppState>,
     CustomerSession(user): CustomerSession,
+    headers: HeaderMap,
     Json(body): Json<CreateOrderRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
+    let idempotency_key = headers
+        .get("idempotency-key")
+        .and_then(|value| value.to_str().ok());
     Ok(Json(
-        order_use_cases::create_order(&state, Some(user), body).await?,
+        order_use_cases::create_order(&state, Some(user), body, idempotency_key).await?,
     ))
 }
 
@@ -87,9 +94,13 @@ async fn cancel_order(
 async fn list_all_orders(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(page): Query<PageQuery>,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
     current_admin(&state, &headers).await?;
-    Ok(Json(order_use_cases::list_orders(&state, None).await?))
+    let (limit, offset) = normalize_page(page.limit, page.offset);
+    Ok(Json(
+        order_use_cases::list_orders(&state, None, limit, offset).await?,
+    ))
 }
 
 async fn update_status(

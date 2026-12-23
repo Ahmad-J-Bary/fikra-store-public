@@ -27,8 +27,12 @@ pub async fn set_phone_tier(
     state.store.set_phone_tier(phone, tier).await
 }
 
-pub async fn list_customers(state: &AppState) -> Result<Vec<CustomerDto>, AppError> {
-    state.store.list_customers().await
+pub async fn list_customers(
+    state: &AppState,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<CustomerDto>, AppError> {
+    state.store.list_customers(limit, offset).await
 }
 
 pub async fn set_user_tier(

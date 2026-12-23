@@ -8,8 +8,10 @@ use uuid::Uuid;
 pub async fn list_orders(
     state: &AppState,
     user_id: Option<Uuid>,
+    limit: i64,
+    offset: i64,
 ) -> Result<Vec<OrderDto>, AppError> {
-    state.store.load_orders(user_id).await
+    state.store.load_orders(user_id, limit, offset).await
 }
 
 pub async fn get_customer_order(

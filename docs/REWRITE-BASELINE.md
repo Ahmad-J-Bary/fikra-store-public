@@ -39,12 +39,11 @@ Local defaults used on this machine:
 
 ### Hexagon status
 
-The folders exist, but the hexagon is incomplete:
+The backend is structured behind ports in `src/application/ports.rs`:
 
-- Application modules import `crate::infrastructure::db` and some SQLx types
-- Handlers still reach infrastructure row types in several places
-- Ports today cover WhatsApp send and local file storage only
-- There is no OpenAPI export
+- Application use cases call `Store`, `OrderTx`, `MediaQuotaTx`, `Clock`, `PasswordHasher`, `TokenHasher`, `MailSender`, `RateSource`, `WhatsAppSender`, `FileStorage`, and `RateLimiterPort` rather than importing SQLx directly.
+- OpenAPI 3.0.3 export lives in `src/adapters/http/openapi.rs` and `src/bin/export_openapi.rs`.
+- `Store` is currently one wide trait (~70 methods); splitting it into domain-scoped traits is tracked as follow-up work.
 
 ### Auth and identity
 
@@ -67,9 +66,9 @@ Other identity facts:
 - Passwords use Argon2
 - Admin routes require `role = admin`
 - Marketer login is `POST /api/v1/marketers/login` and uses the same session cookie
-- Login and password reset are rate-limited in process memory
-- There is no `client_mode`, no Bearer app session, and no separate customer/admin cookies
-- Mutating cookie requests are not checked against `Origin` beyond CORS allow-list
+- Login and password reset are rate-limited in process memory (`RateLimiterPort`)
+- `client_mode: "token"` is supported alongside default `cookie` sessions; Bearer tokens are accepted via `Authorization: Bearer <token>`
+- Mutating cookie-authenticated requests (`POST`/`PUT`/`PATCH`/`DELETE`) are checked against `Origin` (or `Referer` origin) using `cors_origins` and `public_store_url`
 - `otp_challenges` was created in migration 0016 and dropped in migration 0023
 
 ### Live HTTP endpoints
@@ -406,13 +405,13 @@ Status is against the live code, not the stale prototype docs.
 
 These files do not describe the live system. Treat the code and this baseline as the inventory.
 
-| File | Stale claim |
+| File | Status |
 |---|---|
-| `fikra-store-frontend/README.md` | Calls the app a frontend-only mock prototype, documents port 8080, and still lists phone OTP `123456` |
-| `fikra-store-frontend/roadmap.md` | Says there is no backend and that real accounts are out of scope; also claims an English switch |
+| `fikra-store-frontend/README.md` | Updated to describe the live full-stack app, `@fikra/*` packages, and email/password auth |
+| `fikra-store-frontend/roadmap.md` | Updated to reflect current completed milestones and remaining pre-Next.js work |
 | `fikra-store-frontend/src/routes/README.md` | TanStack Start routing guide; accurate for the current app, stale after a later Next.js move |
-| `fikra-store-backend/docs/features.md` | Useful inventory, but written in Arabic, still names `mvp-store-frontend`, omits email/password reset, marketer role, invoice PDF storage, payment currency, and `/admin/merchants` |
-| `fikra-store-frontend/AGENTS.md` | Still says demo OTP lives in store-config; otherwise closer to the live app than the README |
+| `fikra-store-backend/docs/features.md` | Useful inventory, written in Arabic; check route/name updates as features evolve |
+| `fikra-store-frontend/AGENTS.md` | Check periodically for any old `demo OTP` wording; `DEMO_OTP` has been removed from code |
 | `.cursor/skills/fikra-backend/SKILL.md` | Still mentions OTP in the skill description |
 | `.cursor/skills/fikra-frontend/SKILL.md` | Correctly describes the current TanStack Start app; will be stale after the Next.js phase |
 | `.cursor/skills/fikra-otp-login/SKILL.md` | Skill name still says OTP; the body already describes email login |
@@ -425,17 +424,12 @@ These are recorded, not fixed, in Phase 0.
 
 Backend and contract:
 
-- Hexagon is partial: application code still imports SQLx and infrastructure DB types
-- Axum is 0.7, not 0.8
-- No OpenAPI document or generated client
-- Error envelope is not bilingual and has no field errors
-- Health does not check the database
-- Product, order, customer, and marketer lists are unbounded
-- No idempotency key
-- One shared `session` cookie
-- No `client_mode=token`
-- No Origin check on mutating cookie requests
-- Media responses do not yet use the target `{ url, object_key }` contract everywhere
+- **Done:** Hexagon ports in `src/application/ports.rs`, OpenAPI 3.0.3 export (`export_openapi`) and generated `@fikra/api-client`, bilingual error envelope (`messages.ar`/`messages.en`) with populated `field_errors` on validation helpers, `client_mode=token` Bearer auth, DB `SELECT 1` check in `/health` and `/api/health`, `Origin`/`Referer` check on mutating cookie requests, `limit`/`offset` pagination on products/orders/customers/marketers lists, and `Idempotency-Key` support on `POST /api/v1/orders`.
+- **Remaining:**
+  - `Store` port is wide (~70 methods) and can be split into domain-scoped traits
+  - Axum is 0.7, not 0.8
+  - One shared `session` cookie (no separate customer/admin cookies)
+  - Media responses do not yet use the target `{ url, object_key }` contract everywhere
 
 Frontend and clients:
 
