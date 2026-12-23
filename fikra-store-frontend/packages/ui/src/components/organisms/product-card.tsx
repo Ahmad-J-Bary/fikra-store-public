@@ -36,7 +36,7 @@ export function ProductCard({
   return (
     <article
       className={cn(
-        "reveal group relative flex flex-col overflow-hidden rounded-3xl border bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift motion-reduce:transform-none",
+        "reveal group relative flex flex-col overflow-hidden rounded-3xl border bg-card shadow-card transition-colors duration-200 hover:border-foreground/20",
         className,
       )}
     >
@@ -60,7 +60,7 @@ export function ProductCard({
             onClick={onToggleFavorite}
             aria-pressed={favorite}
             aria-label={favoriteLabel}
-            className="pointer-events-auto grid size-10 place-items-center rounded-full border border-border/60 bg-card/90 backdrop-blur-sm transition hover:bg-card"
+            className="pointer-events-auto grid size-11 place-items-center rounded-full border border-border/60 bg-card/95 backdrop-blur-sm transition hover:bg-card"
           >
             <Heart className={cn("size-4.5", favorite && "fill-danger text-danger")} aria-hidden />
           </button>

@@ -208,7 +208,7 @@ function ProductPage() {
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label={t("product.zoom")}
-                className="absolute inset-e-3 top-3 grid size-10 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-11"
+                className="absolute inset-e-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
               >
                 <Maximize2 className="size-4" aria-hidden />
               </button>
@@ -219,7 +219,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(-1)}
                   aria-label={t("common.previous")}
-                  className="absolute inset-s-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-10"
+                  className="absolute inset-s-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
                 >
                   <ChevronRight className="size-4 rtl:hidden" aria-hidden />
                   <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
@@ -228,7 +228,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(1)}
                   aria-label={t("common.next")}
-                  className="absolute inset-e-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface sm:size-10"
+                  className="absolute inset-e-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
                 >
                   <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
                   <ChevronRight className="hidden size-4 rtl:block" aria-hidden />

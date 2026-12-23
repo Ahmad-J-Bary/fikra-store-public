@@ -49,7 +49,7 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
         }
         touchX.current = null;
       }}
-      className="hero-glow relative overflow-hidden rounded-[2rem] border bg-card shadow-card"
+      className="relative overflow-hidden rounded-3xl border bg-card shadow-card"
     >
       <div className={cn("grid items-stretch", "md:grid-cols-[1.2fr_1fr]")}>
         <div className="relative z-10 p-6 md:p-12">
@@ -122,7 +122,7 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
               type="button"
               onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
               aria-label={t("common.previous")}
-              className="grid size-10 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+              className="grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
             >
               <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
               <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
@@ -131,7 +131,7 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
               type="button"
               onClick={() => setIndex((i) => (i + 1) % slides.length)}
               aria-label={t("common.next")}
-              className="grid size-10 place-items-center rounded-full border bg-surface/90 backdrop-blur transition hover:bg-surface"
+              className="grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
             >
               <ChevronRight className="size-4 rtl:hidden" aria-hidden />
               <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />

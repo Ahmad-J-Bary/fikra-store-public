@@ -3,7 +3,6 @@ import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } f
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { DEMO_OTP } from "@/shared/lib/store-config";
 import { ConfirmDialog, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -94,39 +93,11 @@ export function PasswordForm(props: Record<string, any>) {
           </h2>
           <p className="text-xs text-muted-foreground">{t("security.twoStepHint")}</p>
 
-          {app.twoStep ? (
-            <div className="mt-3 grid gap-2">
-              <span className="flex items-center gap-1.5 rounded-xl bg-success-soft p-3 text-sm font-bold text-success">
-                <Check className="size-4" aria-hidden />
-                {t("security.twoStepOn")}
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const codes = makeCodes();
-                  setRecovery(codes);
-                  app.setTwoStep(true);
-                }}
-                className="h-11 w-fit rounded-xl"
-              >
-                {t("security.recoveryCodes")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setRegenerate(true)}
-                className="h-11 w-fit rounded-xl"
-              >
-                {t("security.regenerate")}
-              </Button>
-            </div>
-          ) : (
-            <Button
-              onClick={() => setSetupOpen(true)}
-              className="mt-3 h-11 w-fit rounded-xl font-extrabold"
-            >
-              {t("security.enableTwoStep")}
-            </Button>
-          )}
+          <div className="mt-3 grid gap-2">
+            <span className="rounded-xl bg-surface-muted p-3 text-xs font-bold text-muted-foreground">
+              التحقق بخطوتين عبر الخادم غير مفعّل بعد؛ الدخول يتم حالياً عبر البريد الإلكتروني وكلمة المرور.
+            </span>
+          </div>
         </section>
 
         <section className="rounded-2xl border bg-card p-4 lg:col-span-2">
@@ -157,51 +128,6 @@ export function PasswordForm(props: Record<string, any>) {
           </Button>
         </section>
       </div>
-
-      <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("security.enableTwoStep")}</DialogTitle>
-            <DialogDescription>{t("security.scanQr")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed bg-surface-muted p-4">
-              <QrCode className="size-24 text-foreground" aria-hidden />
-              <p className="text-xs font-bold">{t("security.scanQr")}</p>
-              <p className="text-[10px] text-muted-foreground">{t("security.qrPlaceholder")}</p>
-            </div>
-            <Field label={t("security.verifyCode")} htmlFor="setup-code" hint={t("auth.otpDemo")}>
-              <Input
-                id="setup-code"
-                value={setupCode}
-                onChange={(event) =>
-                  setSetupCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                inputMode="numeric"
-                className="ltr-iso h-11 text-center tracking-[0.4em]"
-                placeholder="000000"
-              />
-            </Field>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setSetupOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              disabled={setupCode !== DEMO_OTP}
-              onClick={() => {
-                app.setTwoStep(true);
-                setRecovery(makeCodes());
-                setSetupOpen(false);
-                setSetupCode("");
-                toast.success(t("security.twoStepOn"));
-              }}
-            >
-              {t("auth.verify")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

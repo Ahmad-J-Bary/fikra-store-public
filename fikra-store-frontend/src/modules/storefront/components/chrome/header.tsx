@@ -12,36 +12,22 @@ export function Header() {
   const app = useApp();
   const { t } = app;
   const isBrand = app.theme.palette === "brand";
-  const darkMode = app.theme.mode === "dark";
   const headerClass = isBrand
-    ? darkMode
-      ? "sticky top-0 z-40 border-b bg-[#F7F7F3] backdrop-blur-xl text-[#1E1E1C]"
-      : "sticky top-0 z-40 border-b bg-[#1E1E1C] backdrop-blur-xl text-white"
-    : "sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl";
+    ? "sticky top-0 z-40 border-b bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)]"
+    : "sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm";
   const headerStyle = {
-    "--header-surface": isBrand ? (darkMode ? "#F7F7F3" : "#1E1E1C") : "var(--background)",
+    "--header-surface": isBrand ? "var(--brand-header-bg)" : "var(--background)",
     ...(isBrand
-      ? darkMode
-        ? {
-            "--muted-foreground": "rgba(30,30,28,0.65)",
-            "--foreground": "#1E1E1C",
-            "--border": "rgba(0,0,0,0.12)",
-            "--muted": "rgba(0,0,0,0.06)",
-            "--surface": "rgba(255,255,255,0.9)",
-            "--surface-muted": "rgba(0,0,0,0.05)",
-            "--input": "rgba(0,0,0,0.08)",
-            "--card": "rgba(255,255,255,0.9)",
-          }
-        : {
-            "--muted-foreground": "rgba(255,255,255,0.72)",
-            "--foreground": "#FFFFFF",
-            "--border": "rgba(255,255,255,0.12)",
-            "--muted": "rgba(255,255,255,0.10)",
-            "--surface": "rgba(255,255,255,0.08)",
-            "--surface-muted": "rgba(255,255,255,0.12)",
-            "--input": "rgba(255,255,255,0.15)",
-            "--card": "rgba(255,255,255,0.08)",
-          }
+      ? {
+          "--muted-foreground": "var(--brand-header-muted)",
+          "--foreground": "var(--brand-header-fg)",
+          "--border": "var(--brand-header-border)",
+          "--muted": "var(--brand-header-soft)",
+          "--surface": "var(--brand-header-surface)",
+          "--surface-muted": "var(--brand-header-surface-muted)",
+          "--input": "var(--brand-header-input)",
+          "--card": "var(--brand-header-surface)",
+        }
       : {}),
   } as React.CSSProperties;
   const [searchOpen, setSearchOpen] = useState(false);

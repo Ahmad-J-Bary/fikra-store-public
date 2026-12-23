@@ -3,7 +3,6 @@ import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } f
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { DEMO_OTP } from "@/shared/lib/store-config";
 import { AdminPage } from "@/modules/admin/AdminPage";
 import { ConfirmDialog, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";

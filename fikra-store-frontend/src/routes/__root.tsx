@@ -82,13 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "متجر فكرة | FIKRA STORE" },
       { property: "og:description", content: "منتجات ذكية مختارة، وطلب سهل عبر واتساب." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/icon-512.png" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
       { rel: "icon", href: "/icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { property: "og:image", content: "/icon-512.png" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -119,7 +119,7 @@ function DeviceFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto my-3 w-full px-2" style={{ maxWidth: width + 24 }}>
       <div
-        className="overflow-hidden rounded-[2rem] border-4 border-ink/70 shadow-pop"
+        className="overflow-hidden rounded-[2rem] border-2 border-ink/40 shadow-card"
         style={{ maxWidth: width }}
       >
         {children}

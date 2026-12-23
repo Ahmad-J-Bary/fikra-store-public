@@ -6,7 +6,7 @@ rem Frontend folder is where this script lives; backend is the sibling folder.
 set "FRONTEND_DIR=%~dp0"
 if "%FRONTEND_DIR:~-1%"=="\" set "FRONTEND_DIR=%FRONTEND_DIR:~0,-1%"
 for %%I in ("%FRONTEND_DIR%\..") do set "PARENT_DIR=%%~fI"
-set "BACKEND_DIR=%PARENT_DIR%\mvp-store-rust"
+set "BACKEND_DIR=%PARENT_DIR%\fikra-store-backend"
 set "BACKEND_EXE=%BACKEND_DIR%\target\debug\mvp-store-rust.exe"
 set "DOCKER_EXE=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
 

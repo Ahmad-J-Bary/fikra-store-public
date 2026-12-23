@@ -2,7 +2,7 @@
 # Runs every check for the backend and the storefront and prints each exit status.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
-frontend="$(cd "$root/../mvp-store-frontend" && pwd)"
+frontend="$(cd "$root/../fikra-store-frontend" && pwd)"
 status=0
 
 run() {

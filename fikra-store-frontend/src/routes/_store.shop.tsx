@@ -338,7 +338,7 @@ function ShopPage() {
                 <button
                   type="button"
                   onClick={applyPrice}
-                  className="relative flex min-h-9 w-full cursor-default items-center justify-start rounded-sm py-1.5 pl-2 pr-8 text-start text-sm font-bold outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                  className="relative flex min-h-9 w-full cursor-default items-center justify-start rounded-sm py-1.5 pe-2 ps-8 text-start text-sm font-bold outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                 >
                   {t("shop.apply")}
                 </button>

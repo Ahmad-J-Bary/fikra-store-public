@@ -58,7 +58,7 @@ export function BottomNav() {
     <nav
       data-chrome
       aria-label={t("store.bottomNav")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
     >
       <div className="grid h-16 grid-cols-6">
         {items.map(({ to, search, label, Icon, active: isActive, count, exactSearch }) => (

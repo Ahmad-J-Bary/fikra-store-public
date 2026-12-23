@@ -221,9 +221,9 @@ export function FilterMenuItem({
       aria-checked={checked}
       disabled={disabled}
       onClick={onSelect}
-      className="relative flex w-full cursor-default select-none items-center justify-start rounded-sm py-1.5 pl-2 pr-8 text-start text-sm outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+      className="relative flex w-full cursor-default select-none items-center justify-start rounded-sm py-1.5 pe-2 ps-8 text-start text-sm outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
     >
-      <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+      <span className="absolute start-2 flex h-3.5 w-3.5 items-center justify-center">
         {checked ? <Check className="h-4 w-4" aria-hidden /> : null}
       </span>
       {children}

@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { DEMO_OTP } from "@/shared/lib/store-config";
 import { api } from "@/shared/lib/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -26,8 +25,6 @@ function AdminLogin() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [needCode, setNeedCode] = useState(false);
-  const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
 
   const submit = () => {
@@ -45,10 +42,6 @@ function AdminLogin() {
           setError(t("auth.wrongCode"));
           return;
         }
-        if (app.twoStep) {
-          setNeedCode(true);
-          return;
-        }
         app.signInAdmin();
         toast.success(t("auth.verified"));
         void navigate({ to: "/admin" });
@@ -57,16 +50,6 @@ function AdminLogin() {
         setError(error instanceof Error ? error.message : t("auth.wrongCode"));
       })
       .finally(() => setLoading(false));
-  };
-
-  const verify = () => {
-    if (code !== DEMO_OTP) {
-      setError(t("auth.wrongCode"));
-      return;
-    }
-    app.signInAdmin();
-    toast.success(t("auth.verified"));
-    void navigate({ to: "/admin" });
   };
 
   return (
@@ -87,107 +70,62 @@ function AdminLogin() {
           <h1 className="mt-4 text-2xl font-black">{t("auth.adminTitle")}</h1>
           <p className="text-sm text-muted-foreground">{t("auth.adminSubtitle")}</p>
 
-          {!needCode ? (
-            <form
-              className="mt-5 grid gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit();
-              }}
+          <form
+            className="mt-5 grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+          >
+            <Field label={t("auth.phoneOrUser")} htmlFor="admin-user" required>
+              <Input
+                id="admin-user"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                placeholder="admin@fikra.store"
+                autoComplete="username"
+                className="h-11"
+              />
+            </Field>
+
+            <Field
+              label={t("auth.password")}
+              htmlFor="admin-pass"
+              required
+              error={error ?? undefined}
             >
-              <Field label={t("auth.phoneOrUser")} htmlFor="admin-user" required>
+              <div className="relative">
                 <Input
-                  id="admin-user"
-                  value={identifier}
-                  onChange={(event) => setIdentifier(event.target.value)}
-                  placeholder="admin@fikra.store"
-                  autoComplete="username"
-                  className="h-11"
+                  id="admin-pass"
+                  type={show ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                  className="h-11 pe-11"
                 />
-              </Field>
-
-              <Field
-                label={t("auth.password")}
-                htmlFor="admin-pass"
-                required
-                error={error ?? undefined}
-              >
-                <div className="relative">
-                  <Input
-                    id="admin-pass"
-                    type={show ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="current-password"
-                    className="h-11 pe-11"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShow((v) => !v)}
-                    aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
-                    className="absolute inset-e-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                  >
-                    {show ? (
-                      <EyeOff className="size-4" aria-hidden />
-                    ) : (
-                      <Eye className="size-4" aria-hidden />
-                    )}
-                  </button>
-                </div>
-              </Field>
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className="h-12 rounded-2xl text-base font-extrabold"
-              >
-                {loading ? t("common.loading") : t("common.signIn")}
-              </Button>
-            </form>
-          ) : (
-            <form
-              className="mt-5 grid gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                verify();
-              }}
-            >
-              <div className="flex items-center gap-2 rounded-xl bg-info-soft p-3 text-xs font-bold text-info">
-                <ShieldCheck className="size-4" aria-hidden />
-                {t("auth.twoStepBody")}
+                <button
+                  type="button"
+                  onClick={() => setShow((v) => !v)}
+                  aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
+                  className="absolute inset-e-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                >
+                  {show ? (
+                    <EyeOff className="size-4" aria-hidden />
+                  ) : (
+                    <Eye className="size-4" aria-hidden />
+                  )}
+                </button>
               </div>
-              <Field label={t("auth.otpTitle")} error={error ?? undefined} hint={t("auth.otpDemo")}>
-                <Input
-                  value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  className="ltr-iso h-11 text-center text-lg tracking-[0.5em]"
-                  placeholder="000000"
-                />
-              </Field>
-              <Button type="submit" className="h-12 rounded-2xl text-base font-extrabold">
-                {t("auth.verify")}
-              </Button>
-              <button
-                type="button"
-                className="min-h-10 text-sm font-bold text-muted-foreground underline-offset-4 hover:underline"
-              >
-                {t("auth.recoveryCode")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNeedCode(false);
-                  setCode("");
-                  setError(null);
-                }}
-                className="min-h-10 text-sm font-bold text-primary"
-              >
-                {t("common.back")}
-              </button>
-            </form>
-          )}
+            </Field>
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-12 rounded-2xl text-base font-extrabold"
+            >
+              {loading ? t("common.loading") : t("common.signIn")}
+            </Button>
+          </form>
         </div>
       </div>
     </StoreTheme>

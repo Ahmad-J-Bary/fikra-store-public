@@ -76,11 +76,6 @@ export function readableInk(hex: string, dark = "#1D2820", light = "#F7F8F2") {
   return luminance(hex) > 0.35 ? dark : light;
 }
 
-function withAlpha(hex: string, alpha: number) {
-  const [r, g, b] = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 function shift(hex: string, amount: number) {
   const [r, g, b] = hexToRgb(hex);
   const move = (channel: number) =>
@@ -158,7 +153,6 @@ export function storeThemeStyle(theme: {
     "--sidebar-accent-foreground": tokens.softInk,
     "--sidebar-border": line,
     "--logo-tile": "#101713",
-    "--hero-glow": withAlpha(tokens.brand, dark ? 0.12 : 0.28),
     "--on-success": readableInk(tokens.success),
     "--on-warning": readableInk(tokens.warning),
     "--on-danger": readableInk(tokens.danger),

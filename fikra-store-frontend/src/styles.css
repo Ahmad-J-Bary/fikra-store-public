@@ -112,7 +112,6 @@
   --info: #3c6b8a;
   --info-soft: #e5eff6;
   --surface-3: #e6ebdd;
-  --hero-glow: #d8e34f47;
   --on-success: #f7f8f2;
   --on-warning: #f7f8f2;
   --on-danger: #f7f8f2;
@@ -134,9 +133,9 @@
   --sidebar-accent-foreground: #1f6b4f;
   --sidebar-border: #e2e6db;
 
-  --shadow-1: 0 8px 24px rgba(20, 35, 27, 0.055);
-  --shadow-2: 0 18px 48px rgba(20, 35, 27, 0.102);
-  --shadow-3: 0 28px 70px rgba(24, 35, 30, 0.18);
+  --shadow-1: 0 2px 8px rgba(20, 35, 27, 0.05);
+  --shadow-2: 0 8px 24px rgba(20, 35, 27, 0.08);
+  --shadow-3: 0 16px 40px rgba(24, 35, 30, 0.14);
   --font-store: "Montserrat", "Tajawal";
   --font-display-store: "Tajawal", "Montserrat";
 }
@@ -421,11 +420,6 @@
 
 [data-mode="dark"] .art-glow {
   background: hsl(var(--art-hue) 48% 46% / 0.16);
-}
-
-/* Soft brand halo behind the hero card, like the reference design. */
-.hero-glow {
-  background-image: radial-gradient(60% 70% at 85% 20%, var(--hero-glow), transparent 70%);
 }
 
 /* Purchase invoice preview. The PDF is captured from this same document. */
@@ -858,6 +852,25 @@
 [data-theme="fikra-brand"] {
   --font-store: "Montserrat", "Tajawal", sans-serif;
   --font-display-store: "Tajawal", "Montserrat", sans-serif;
+  --brand-header-bg: #1e1e1c;
+  --brand-header-fg: #ffffff;
+  --brand-header-muted: rgba(255, 255, 255, 0.72);
+  --brand-header-border: rgba(255, 255, 255, 0.12);
+  --brand-header-soft: rgba(255, 255, 255, 0.1);
+  --brand-header-surface: rgba(255, 255, 255, 0.08);
+  --brand-header-surface-muted: rgba(255, 255, 255, 0.12);
+  --brand-header-input: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="fikra-brand"][data-mode="dark"] {
+  --brand-header-bg: #f7f7f3;
+  --brand-header-fg: #1e1e1c;
+  --brand-header-muted: rgba(30, 30, 28, 0.65);
+  --brand-header-border: rgba(0, 0, 0, 0.12);
+  --brand-header-soft: rgba(0, 0, 0, 0.06);
+  --brand-header-surface: rgba(255, 255, 255, 0.9);
+  --brand-header-surface-muted: rgba(0, 0, 0, 0.05);
+  --brand-header-input: rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="fikra-brand"] img[src*="logo-"] {

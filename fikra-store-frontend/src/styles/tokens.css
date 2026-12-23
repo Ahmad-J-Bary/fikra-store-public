@@ -31,9 +31,10 @@
   --text-small: 13px;
   --text-small-line: 20px;
 
-  /* Two shadows only: card and pop */
+  /* Three restrained elevation tokens matching styles.css */
   --shadow-card: var(--shadow-1);
-  --shadow-pop: var(--shadow-2);
+  --shadow-lift: var(--shadow-2);
+  --shadow-pop: var(--shadow-3);
 }
 
 /* Square corners preset: every corner goes to 0. */

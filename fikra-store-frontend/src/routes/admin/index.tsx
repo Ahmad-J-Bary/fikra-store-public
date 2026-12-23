@@ -266,7 +266,7 @@ function AdminHome() {
               </div>
             </section>
 
-            <section className="hero-glow rounded-2xl border bg-card p-4">
+            <section className="rounded-2xl border bg-card p-4">
               <h2 className="font-black">{t("admin.drafts")}</h2>
               <p className="mt-1 flex items-baseline gap-1.5">
                 <span className="ltr-iso text-3xl font-black">{drafts.length}</span>
