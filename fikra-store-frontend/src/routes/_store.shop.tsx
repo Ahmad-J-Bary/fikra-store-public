@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
@@ -8,7 +8,9 @@ import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import {
+  FilterBar,
   FilterButton,
+  FilterClearButton,
   FilterPopover,
   FilterPopoverContent,
   FilterRow,
@@ -227,10 +229,11 @@ function ShopPage() {
         </span>
       </div>
 
-      <div
+      <FilterBar
+        sticky
         role="group"
         aria-label={t("shop.filtersTitle")}
-        className="mt-4 grid gap-2 lg:flex lg:flex-wrap lg:items-center"
+        className="mt-4"
       >
         <FilterRow>
           <FilterSelect
@@ -299,7 +302,11 @@ function ShopPage() {
             }}
           >
             <PopoverTrigger asChild>
-              <FilterButton label={priceLabel} aria-label={t("shop.price")}>
+              <FilterButton
+                label={priceLabel}
+                active={Boolean(priceText)}
+                aria-label={t("shop.price")}
+              >
                 {priceText ? <span dir="ltr">{priceText}</span> : priceLabel}
               </FilterButton>
             </PopoverTrigger>
@@ -338,7 +345,7 @@ function ShopPage() {
                 <button
                   type="button"
                   onClick={applyPrice}
-                  className="relative flex min-h-9 w-full cursor-default items-center justify-start rounded-sm py-1.5 pe-2 ps-8 text-start text-sm font-bold outline-hidden hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                  className="flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-3 text-xs font-extrabold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
                   {t("shop.apply")}
                 </button>
@@ -348,16 +355,9 @@ function ShopPage() {
         </FilterRow>
 
         {hasFilters && (
-          <button
-            type="button"
-            onClick={resetAll}
-            className="col-span-2 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-dashed bg-surface px-3 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground lg:col-span-1 lg:w-auto"
-          >
-            <X className="size-4" aria-hidden />
-            {t("shop.clear")}
-          </button>
+          <FilterClearButton onClick={resetAll}>{t("shop.clear")}</FilterClearButton>
         )}
-      </div>
+      </FilterBar>
 
       <div className="mt-5">
         {loading ? (

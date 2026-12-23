@@ -16,12 +16,15 @@ export {
 } from "./components/molecules/price-block.tsx";
 export { Field, Chip } from "./components/molecules/field.tsx";
 export {
+  FilterBar,
   FilterButton,
+  FilterClearButton,
   FilterMenuItem,
   FilterPopover,
   FilterPopoverContent,
   FilterRow,
   FilterSelect,
+  filterActiveClass,
   filterControlClass,
 } from "./components/molecules/filter-select.tsx";
 export { CopyChip } from "./components/molecules/copy-chip.tsx";

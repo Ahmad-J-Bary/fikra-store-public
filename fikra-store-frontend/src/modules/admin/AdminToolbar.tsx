@@ -1,19 +1,16 @@
 import { Search, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { FilterButton, filterControlClass } from "@/shared/ui/filter-select";
+import { FilterBar } from "@/shared/ui/filter-select";
 import { Input } from "@/shared/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
 /**
  * One row under the page title: search and filters only.
  * Add, import and export buttons belong next to the title.
  */
 export function AdminToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", className)}>{children}</div>
-  );
+  return <FilterBar className={cn("flex flex-wrap items-center", className)}>{children}</FilterBar>;
 }
 
 export function AdminSearch({
@@ -92,31 +89,5 @@ export function AdminSearch({
         </button>
       ) : null}
     </label>
-  );
-}
-
-/** Shared look for every filter trigger in the admin toolbar. */
-export const adminFilterButton = filterControlClass;
-
-export function AdminFilterMenu({
-  label,
-  children,
-  className,
-  width = "w-64",
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-  width?: string;
-}) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <FilterButton label={label} className={className} />
-      </PopoverTrigger>
-      <PopoverContent align="end" className={width}>
-        {children}
-      </PopoverContent>
-    </Popover>
   );
 }

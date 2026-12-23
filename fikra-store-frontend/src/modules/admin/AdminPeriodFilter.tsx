@@ -1,8 +1,13 @@
-import { CalendarDays, ChevronDown, X } from "lucide-react";
+import { CalendarDays, X } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { FilterMenuItem, FilterPopover, FilterPopoverContent } from "@/shared/ui/filter-select";
+import {
+  FilterButton,
+  FilterMenuItem,
+  FilterPopover,
+  FilterPopoverContent,
+} from "@/shared/ui/filter-select";
 import { Calendar } from "@/shared/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
@@ -78,14 +83,14 @@ export function AdminPeriodHeader({
   return (
     <FilterPopover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <FilterButton
+          label={shown}
+          active={value.period !== "all"}
           aria-label={t("adminOrders.period")}
-          className="inline-flex h-11 max-w-36 items-center gap-1 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted"
+          className="max-w-36 lg:w-auto"
         >
           <span className="truncate">{shown}</span>
-          <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
-        </button>
+        </FilterButton>
       </PopoverTrigger>
       <FilterPopoverContent className="w-52">
         <PeriodMenu

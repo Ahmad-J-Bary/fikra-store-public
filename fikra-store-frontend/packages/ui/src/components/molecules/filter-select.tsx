@@ -12,14 +12,69 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@fikra/utils";
 import { Popover, PopoverContent } from "../atoms/popover.tsx";
 import { Select, SelectContent, SelectTrigger } from "../atoms/select.tsx";
 
 /** Shared look for list filters. A long label can grow and shrink to stay on one line. */
 export const filterControlClass =
-  "h-11 min-w-0 basis-0 rounded-xl border bg-surface px-2 text-xs font-bold shadow-none max-lg:[flex:var(--filter-grow,1)_1_0%] lg:w-auto lg:shrink-0 lg:basis-auto lg:px-3 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:whitespace-nowrap lg:[&>span]:overflow-visible";
+  "h-11 min-w-0 basis-0 rounded-xl border border-border bg-surface px-2.5 text-xs font-bold text-foreground shadow-none transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 max-lg:[flex:var(--filter-grow,1)_1_0%] lg:w-auto lg:shrink-0 lg:basis-auto lg:px-3 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:whitespace-nowrap lg:[&>span]:overflow-visible";
+
+/** Subtle active highlight shared by every selected filter across storefront and admin. */
+export const filterActiveClass =
+  "border-ring/40 bg-accent text-accent-foreground hover:bg-accent/85";
+
+/** Shared toolbar container for filters. Pass `sticky` to pin under the storefront header on scroll. */
+export function FilterBar({
+  children,
+  className,
+  sticky = false,
+  role,
+  "aria-label": ariaLabel,
+}: {
+  children: ReactNode;
+  className?: string;
+  sticky?: boolean;
+  role?: "group";
+  "aria-label"?: string;
+}) {
+  return (
+    <div
+      role={role}
+      aria-label={ariaLabel}
+      className={cn(
+        "grid gap-2 lg:flex lg:shrink-0 lg:flex-wrap lg:items-center",
+        sticky &&
+          "sticky top-16 z-30 -mx-4 border-b border-border/80 bg-background/95 px-4 py-2.5 backdrop-blur-sm md:top-18.5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Shared reset action matching filter control height and typography. */
+export function FilterClearButton({
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "inline-flex h-11 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-surface px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 lg:w-auto lg:shrink-0",
+        className,
+      )}
+    >
+      <X className="size-4 shrink-0" aria-hidden />
+      {children}
+    </button>
+  );
+}
 
 function filterGrow(label: string) {
   return Math.max([...label].length, 4);
@@ -108,6 +163,7 @@ export function FilterSelect({
   onValueChange,
   placeholder,
   label,
+  active,
   children,
 }: {
   value: string;
@@ -115,9 +171,12 @@ export function FilterSelect({
   placeholder: string;
   /** Closed label. Defaults to the placeholder when the filter is empty. */
   label?: string;
+  /** Override active highlight. Defaults to true when value is non-empty and not "all". */
+  active?: boolean;
   children: ReactNode;
 }) {
   const shown = label || placeholder;
+  const isActive = active ?? (value !== "" && value !== "all");
   const ref = useFitFilterLabel(shown);
   const style = { "--filter-grow": filterGrow(shown) } as CSSProperties;
   const [open, setOpen] = useState(false);
@@ -126,7 +185,7 @@ export function FilterSelect({
     <Select open={open} onOpenChange={setOpen} value={value} onValueChange={onValueChange}>
       <SelectTrigger
         ref={ref}
-        className={filterControlClass}
+        className={cn(filterControlClass, isActive && filterActiveClass)}
         style={style}
         aria-label={placeholder}
       >
@@ -158,8 +217,8 @@ export function FilterPopover({
 /** Same closed look as FilterSelect, for a filter that opens a popover instead of a menu. */
 export const FilterButton = forwardRef<
   HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { label: string }
->(function FilterButton({ label, className, children, style, ...props }, forwardedRef) {
+  ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }
+>(function FilterButton({ label, active = false, className, children, style, ...props }, forwardedRef) {
   const fitRef = useFitFilterLabel(label);
   return (
     <button
@@ -170,15 +229,15 @@ export const FilterButton = forwardRef<
         assignRef(forwardedRef, node);
       }}
       className={cn(
-        "flex h-9 w-full cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-hidden focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full cursor-pointer items-center justify-between gap-2 whitespace-nowrap",
         filterControlClass,
-        "hover:bg-muted",
+        active && filterActiveClass,
         className,
       )}
       style={{ "--filter-grow": filterGrow(label), ...style } as CSSProperties}
     >
       <span>{children ?? label}</span>
-      <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
+      <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
     </button>
   );
 });
