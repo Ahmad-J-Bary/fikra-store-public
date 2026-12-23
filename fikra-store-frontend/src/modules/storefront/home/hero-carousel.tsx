@@ -28,6 +28,7 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
 
   if (slides.length === 0) return null;
   const slide = slides[index % slides.length]!;
+  const title = slide.title?.ar ?? t(slide.titleKey);
 
   return (
     <section
@@ -49,96 +50,99 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
         }
         touchX.current = null;
       }}
-      className="relative overflow-hidden rounded-3xl border bg-card shadow-card"
+      className="fikra-hero relative isolate w-full overflow-hidden bg-ink text-white"
     >
-      <div className={cn("grid items-stretch", "md:grid-cols-[1.2fr_1fr]")}>
-        <div className="relative z-10 p-6 md:p-12">
-          <span className="inline-block rounded-full bg-accent px-3 py-1 text-[11px] font-black text-accent-foreground">
+      <div className="absolute inset-0">
+        {slide.image && !brokenImages[slide.id] ? (
+          <img
+            key={slide.id}
+            src={mediaUrl(slide.image)}
+            alt=""
+            className="size-full object-cover"
+            onError={() =>
+              setBrokenImages((current) => ({
+                ...current,
+                [slide.id]: true,
+              }))
+            }
+          />
+        ) : (
+          <BannerArt hue={slide.hue} className="size-full" />
+        )}
+        <div aria-hidden className="fikra-hero-scrim absolute inset-0" />
+      </div>
+
+      <div className="relative mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-5 pb-8 pt-20 sm:min-h-[460px] sm:px-6 md:min-h-[540px] md:justify-center md:pb-14 md:pt-14 lg:min-h-[600px] lg:px-8">
+        <div className="max-w-xl lg:max-w-2xl">
+          <span className="inline-block rounded-full bg-primary px-3 py-1 text-[11px] font-extrabold text-primary-foreground">
             {t("home.heroBadge")}
           </span>
-          <h1 className="mt-3 text-3xl font-black leading-[1.2] tracking-tight md:text-5xl">
-            {(slide.title?.ar ?? t(slide.titleKey)).split("\n").map((line) => (
+          <h1 className="mt-4 text-[2rem] font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
+            {title.split("\n").map((line) => (
               <span key={line} className="block">
                 {line}
               </span>
             ))}
           </h1>
-          <p className="mt-3 max-w-md text-sm text-muted-foreground md:text-base">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
             {slide.body?.ar ?? t(slide.bodyKey)}
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap gap-2.5">
             <a
               href={slide.href || "/shop"}
-              className="inline-flex min-h-12 items-center rounded-2xl bg-primary px-5 text-sm font-extrabold text-primary-foreground shadow-card transition hover:bg-primary-hover"
+              className="inline-flex min-h-12 items-center rounded-2xl bg-primary px-6 text-sm font-extrabold text-primary-foreground transition hover:bg-primary-hover"
             >
               {t("home.shopNow")}
             </a>
             <a
               href="/shop?offers=1"
-              className="inline-flex min-h-12 items-center rounded-2xl border bg-surface px-5 text-sm font-extrabold transition hover:bg-muted"
+              className="inline-flex min-h-12 items-center rounded-2xl border border-white/35 bg-white/10 px-6 text-sm font-extrabold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
               {t("home.viewOffers")}
             </a>
           </div>
         </div>
-        <div className="relative min-h-52 md:min-h-full">
-          {slide.image && !brokenImages[slide.id] ? (
-            <img
-              src={mediaUrl(slide.image)}
-              alt={slide.title?.ar ?? t(slide.titleKey)}
-              className="absolute inset-0 size-full object-cover"
-              onError={() =>
-                setBrokenImages((current) => ({
-                  ...current,
-                  [slide.id]: true,
-                }))
-              }
-            />
-          ) : (
-            <BannerArt hue={slide.hue} className="absolute inset-0" />
-          )}
-        </div>
-      </div>
 
-      {slides.length > 1 && (
-        <>
-          <div className="absolute bottom-3 inset-s-4 z-20 flex gap-1.5">
-            {slides.map((banner, i) => (
+        {slides.length > 1 && (
+          <div className="mt-8 flex items-center justify-between gap-3">
+            <div className="flex gap-1.5">
+              {slides.map((banner, i) => (
+                <button
+                  key={banner.id}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`${i + 1} / ${slides.length}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "h-1.5 rounded-full transition-all",
+                    i === index ? "w-7 bg-primary" : "w-2.5 bg-white/40 hover:bg-white/70",
+                  )}
+                />
+              ))}
+            </div>
+            <div className="flex gap-1.5">
               <button
-                key={banner.id}
                 type="button"
-                onClick={() => setIndex(i)}
-                aria-label={`${i + 1} / ${slides.length}`}
-                aria-current={i === index}
-                className={cn(
-                  "h-2 rounded-full transition-all",
-                  i === index ? "w-7 bg-primary" : "w-2 bg-foreground/25 hover:bg-foreground/40",
-                )}
-              />
-            ))}
+                onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
+                aria-label={t("common.previous")}
+                className="grid size-10 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
+                <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIndex((i) => (i + 1) % slides.length)}
+                aria-label={t("common.next")}
+                className="grid size-10 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                <ChevronRight className="size-4 rtl:hidden" aria-hidden />
+                <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
+              </button>
+            </div>
           </div>
-          <div className="absolute bottom-2 inset-e-3 z-20 flex gap-1">
-            <button
-              type="button"
-              onClick={() => setIndex((i) => (i + slides.length - 1) % slides.length)}
-              aria-label={t("common.previous")}
-              className="grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
-            >
-              <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
-              <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIndex((i) => (i + 1) % slides.length)}
-              aria-label={t("common.next")}
-              className="grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
-            >
-              <ChevronRight className="size-4 rtl:hidden" aria-hidden />
-              <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
-            </button>
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 }

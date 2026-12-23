@@ -18,11 +18,13 @@ export function ProductArt({
   index = 0,
   className,
   iconClass = "size-16",
+  fit = "cover",
 }: {
   product: Product;
   index?: number;
   className?: string;
   iconClass?: string;
+  fit?: "cover" | "contain";
 }) {
   const Icon = categoryIcon(product.category);
   const image = mediaUrl(product.images?.[index] ?? product.images?.[0]);
@@ -42,7 +44,7 @@ export function ProductArt({
           src={image}
           alt={product.name.ar || product.name.ar}
           loading="lazy"
-          className="size-full object-cover"
+          className={cn("size-full", fit === "contain" ? "object-contain" : "object-cover")}
         />
       </div>
     );

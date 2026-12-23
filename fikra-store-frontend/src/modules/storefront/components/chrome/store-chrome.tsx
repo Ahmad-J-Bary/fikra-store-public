@@ -1,4 +1,3 @@
-import { useAppLocation } from "@/shared/navigation";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SocialGlyph } from "../SocialIcons";
@@ -13,10 +12,7 @@ import { BottomNav } from "./bottom-nav";
 export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
-  const location = useAppLocation();
-
   const isBrand = app.theme.palette === "brand";
-  const onProduct = location.pathname.startsWith("/product/");
 
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const bagHeaderRef = useRef<HTMLDivElement>(null);
@@ -68,12 +64,8 @@ export function StoreChrome({ children }: { children: ReactNode }) {
     };
   }, [isBrand]);
 
-  const fabClass = cn(
-    "group fixed inset-e-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused md:bottom-4",
-    onProduct
-      ? "bottom-[calc(9.75rem+env(safe-area-inset-bottom))] lg:bottom-4"
-      : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]",
-  );
+  const fabClass =
+    "group fixed inset-e-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused md:bottom-4";
 
   /**
    * The announcement handle and the storefront header are one sticky unit

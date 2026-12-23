@@ -1207,6 +1207,54 @@
   }
 }
 
+/* ---------- Product media stage ---------- */
+
+.fikra-pdp-stage {
+  border-color: var(--border);
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--surface) 78%, transparent),
+      transparent 72%
+    ),
+    var(--surface-3);
+}
+
+/* ---------- Full-bleed home hero ---------- */
+
+.fikra-hero-scrim {
+  background: linear-gradient(
+    to left,
+    rgba(16, 23, 19, 0.9) 0%,
+    rgba(16, 23, 19, 0.74) 34%,
+    rgba(16, 23, 19, 0.32) 66%,
+    rgba(16, 23, 19, 0.08) 100%
+  );
+}
+
+[dir="ltr"] .fikra-hero-scrim {
+  background: linear-gradient(
+    to right,
+    rgba(16, 23, 19, 0.9) 0%,
+    rgba(16, 23, 19, 0.74) 34%,
+    rgba(16, 23, 19, 0.32) 66%,
+    rgba(16, 23, 19, 0.08) 100%
+  );
+}
+
+/* Narrow screens stack the copy at the bottom, so darken the lower half. */
+@media (max-width: 767px) {
+  .fikra-hero-scrim,
+  [dir="ltr"] .fikra-hero-scrim {
+    background: linear-gradient(
+      to top,
+      rgba(16, 23, 19, 0.92) 0%,
+      rgba(16, 23, 19, 0.72) 48%,
+      rgba(16, 23, 19, 0.24) 100%
+    );
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {

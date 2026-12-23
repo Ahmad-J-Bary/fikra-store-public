@@ -141,34 +141,36 @@ function ProductPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-3 pb-40 sm:pt-5 md:pb-28 lg:pb-8">
-      <nav
-        aria-label={t("content.home")}
-        className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <Link to="/shop" className="hover:text-foreground">
-          {t("store.catalog")}
-        </Link>
-        {product.category && (
-          <>
-            <ChevronLeft className="size-3.5" aria-hidden />
-            <Link to="/shop" search={{ cat: product.category }} className="hover:text-foreground">
-              {app.categoryName(product.category)}
-            </Link>
-          </>
-        )}
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="line-clamp-1 font-bold text-foreground">{product.name.ar}</span>
-      </nav>
+    <div className="pb-24 md:pb-16 lg:pb-10">
+      <div className="mx-auto max-w-7xl px-4 pt-3 sm:pt-5">
+        <nav
+          aria-label={t("content.home")}
+          className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          <Link to="/" className="hover:text-foreground">
+            {t("content.home")}
+          </Link>
+          <ChevronLeft className="size-3.5" aria-hidden />
+          <Link to="/shop" className="hover:text-foreground">
+            {t("store.catalog")}
+          </Link>
+          {product.category && (
+            <>
+              <ChevronLeft className="size-3.5" aria-hidden />
+              <Link to="/shop" search={{ cat: product.category }} className="hover:text-foreground">
+                {app.categoryName(product.category)}
+              </Link>
+            </>
+          )}
+          <ChevronLeft className="size-3.5" aria-hidden />
+          <span className="line-clamp-1 font-bold text-foreground">{product.name.ar}</span>
+        </nav>
+      </div>
 
-      <div className="mt-3 grid gap-4 sm:mt-4 sm:gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8">
-        <section aria-label={t("product.gallery")}>
+      <section aria-label={t("product.gallery")} className="mt-3 sm:mt-5">
+        <div className="sm:mx-auto sm:max-w-7xl sm:px-4">
           <div
-            className="relative overflow-hidden rounded-3xl border bg-card sm:rounded-4xl"
+            className="fikra-pdp-stage relative w-full overflow-hidden border-y sm:rounded-3xl sm:border"
             onTouchStart={(event) => {
               touchX.current = event.touches[0]?.clientX ?? null;
             }}
@@ -179,27 +181,30 @@ function ProductPage() {
               touchX.current = null;
             }}
           >
-            {isVideo && videoSrc ? (
-              <video
-                key={videoSrc}
-                src={videoSrc}
-                poster={videoMeta?.poster || undefined}
-                controls
-                playsInline
-                preload="metadata"
-                className="aspect-square w-full bg-ink object-contain"
-                aria-label={product.name.ar}
-              />
-            ) : (
-              <ProductArt
-                product={product}
-                index={index}
-                iconClass="size-24 sm:size-28 md:size-40"
-                className="rounded-none"
-              />
-            )}
+            <div className="mx-auto flex h-[min(100vw,62svh)] max-w-[1440px] items-center justify-center sm:h-[min(60vw,520px)] lg:h-[min(50vh,560px)]">
+              {isVideo && videoSrc ? (
+                <video
+                  key={videoSrc}
+                  src={videoSrc}
+                  poster={videoMeta?.poster || undefined}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="size-full bg-ink object-contain"
+                  aria-label={product.name.ar}
+                />
+              ) : (
+                <ProductArt
+                  product={product}
+                  index={index}
+                  iconClass="size-24 sm:size-32 md:size-44"
+                  fit="contain"
+                  className="aspect-auto size-full"
+                />
+              )}
+            </div>
             {soldOut && (
-              <span className="absolute inset-s-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
+              <span className="absolute inset-s-4 top-4 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
                 {t("status.soldout")}
               </span>
             )}
@@ -208,7 +213,7 @@ function ProductPage() {
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label={t("product.zoom")}
-                className="absolute inset-e-3 top-3 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
+                className="absolute inset-e-4 top-4 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
               >
                 <Maximize2 className="size-4" aria-hidden />
               </button>
@@ -219,7 +224,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(-1)}
                   aria-label={t("common.previous")}
-                  className="absolute inset-s-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
+                  className="absolute inset-s-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-s-4"
                 >
                   <ChevronRight className="size-4 rtl:hidden" aria-hidden />
                   <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
@@ -228,7 +233,7 @@ function ProductPage() {
                   type="button"
                   onClick={() => next(1)}
                   aria-label={t("common.next")}
-                  className="absolute inset-e-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
+                  className="absolute inset-e-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-e-4"
                 >
                   <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
                   <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
@@ -236,66 +241,68 @@ function ProductPage() {
               </>
             )}
           </div>
+        </div>
 
-          {total > 1 && (
-            <div className="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar sm:mt-3 sm:gap-2">
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`${t("product.gallery")} ${i + 1}`}
-                  aria-current={i === index}
-                  className={cn(
-                    "size-14 shrink-0 overflow-hidden rounded-xl border-2 transition sm:size-16 md:size-20 md:rounded-2xl",
-                    i === index
-                      ? "border-primary"
-                      : "border-transparent opacity-75 hover:opacity-100",
-                  )}
-                >
-                  <ProductArt product={product} index={i} iconClass="size-5 sm:size-6" />
-                </button>
-              ))}
-              {videoSrc && (
-                <button
-                  type="button"
-                  onClick={() => setIndex(images.length)}
-                  aria-label={t("media.video")}
-                  aria-current={isVideo}
-                  className={cn(
-                    "relative size-14 shrink-0 overflow-hidden rounded-xl border-2 bg-ink transition sm:size-16 md:size-20 md:rounded-2xl",
-                    isVideo ? "border-primary" : "border-transparent opacity-75 hover:opacity-100",
-                  )}
-                >
-                  {videoMeta?.poster ? (
-                    <img src={videoMeta.poster} alt="" className="size-full object-cover" />
-                  ) : (
-                    <video
-                      src={`${videoSrc}#t=0.1`}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="size-full object-cover"
-                      aria-hidden
-                      tabIndex={-1}
-                    />
-                  )}
-                  <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
-                    <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
-                      <Play className="size-4 rtl:rotate-180" aria-hidden />
-                    </span>
+        {total > 1 && (
+          <div className="no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5">
+            {images.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={`${t("product.gallery")} ${i + 1}`}
+                aria-current={i === index}
+                className={cn(
+                  "size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition sm:size-20",
+                  i === index
+                    ? "border-primary"
+                    : "border-transparent opacity-70 hover:opacity-100",
+                )}
+              >
+                <ProductArt product={product} index={i} iconClass="size-5 sm:size-7" />
+              </button>
+            ))}
+            {videoSrc && (
+              <button
+                type="button"
+                onClick={() => setIndex(images.length)}
+                aria-label={t("media.video")}
+                aria-current={isVideo}
+                className={cn(
+                  "relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition sm:size-20",
+                  isVideo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
+                )}
+              >
+                {videoMeta?.poster ? (
+                  <img src={videoMeta.poster} alt="" className="size-full object-cover" />
+                ) : (
+                  <video
+                    src={`${videoSrc}#t=0.1`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="size-full object-cover"
+                    aria-hidden
+                    tabIndex={-1}
+                  />
+                )}
+                <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
+                  <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
+                    <Play className="size-4 rtl:rotate-180" aria-hidden />
                   </span>
-                  {videoMeta && videoMeta.duration > 0 && (
-                    <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
-                      {formatDuration(videoMeta.duration)}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
-          )}
-        </section>
+                </span>
+                {videoMeta && videoMeta.duration > 0 && (
+                  <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
+                    {formatDuration(videoMeta.duration)}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
+      <div className="mx-auto mt-6 max-w-2xl px-4 sm:mt-8">
         <section className="grid content-start gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <AvailabilityBadge value={product.availability} />

@@ -59,131 +59,135 @@ function HomePage() {
   }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
+    <>
       {sections.hero && <HeroCarousel banners={banners} />}
 
-      <div className="mt-4 rounded-3xl border bg-surface-muted/60 p-2.5">
-        <SocialLinks variant="strip" />
-      </div>
+      <div className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
+        <div className="rounded-3xl border bg-surface-muted/60 p-2.5">
+          <SocialLinks variant="strip" />
+        </div>
 
-      {sections.categories && (
-        <section className="mt-9">
-          <RailHeading title={t("home.categories")} search={{}} to="/categories" />
-          <div className={categoryRail}>
-            {app.storeCategories.map((category) => {
-              const Icon = categoryIcon(category.slug);
-              return (
-                <Link
-                  key={category.slug}
-                  to="/shop"
-                  search={{ cat: category.slug }}
-                  className="group flex w-22 shrink-0 snap-start flex-col items-center gap-2 rounded-3xl border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:w-26 sm:p-4 md:w-auto"
-                >
-                  {category.image ? (
-                    <img
-                      src={mediaUrl(category.image)}
-                      alt={category.name.ar}
-                      loading="lazy"
-                      className="size-12 rounded-2xl object-cover sm:size-14"
-                    />
-                  ) : (
-                    <span className="grid size-12 place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent sm:size-14">
-                      <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+        {sections.categories && (
+          <section className="mt-9">
+            <RailHeading title={t("home.categories")} search={{}} to="/categories" />
+            <div className={categoryRail}>
+              {app.storeCategories.map((category) => {
+                const Icon = categoryIcon(category.slug);
+                return (
+                  <Link
+                    key={category.slug}
+                    to="/shop"
+                    search={{ cat: category.slug }}
+                    className="group flex w-22 shrink-0 snap-start flex-col items-center gap-2 rounded-3xl border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:w-26 sm:p-4 md:w-auto"
+                  >
+                    {category.image ? (
+                      <img
+                        src={mediaUrl(category.image)}
+                        alt={category.name.ar}
+                        loading="lazy"
+                        className="size-12 rounded-2xl object-cover sm:size-14"
+                      />
+                    ) : (
+                      <span className="grid size-12 place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent sm:size-14">
+                        <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+                      </span>
+                    )}
+                    <span className="text-[11px] font-bold leading-snug sm:text-sm">
+                      {category.name.ar}
                     </span>
-                  )}
-                  <span className="text-[11px] font-bold leading-snug sm:text-sm">
-                    {category.name.ar}
-                  </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {sections.featured && featured.length > 0 && (
+          <section className="mt-10">
+            <RailHeading title={t("home.featured")} search={{ featured: true }} />
+            <div className={rail}>
+              {featured.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {sections.offers && offers.length > 0 && (
+          <section className="mt-10">
+            <RailHeading title={t("home.offers")} search={{ offers: true }} />
+            <div className={rail}>
+              {offers.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {sections.new && fresh.length > 0 && (
+          <section className="mt-10">
+            <RailHeading title={t("home.newTitle")} search={{ fresh: true }} />
+            <div className={rail}>
+              {fresh.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="mt-12 grid gap-3 md:grid-cols-3">
+          {[
+            { Icon: MessageCircle, title: t("home.trust1Title"), body: t("home.trust1Body") },
+            { Icon: Truck, title: t("home.trust2Title"), body: t("home.trust2Body") },
+            { Icon: ShieldCheck, title: t("home.trust3Title"), body: t("home.trust3Body") },
+          ].map(({ Icon, title, body }) => (
+            <div key={title} className="flex items-start gap-3 rounded-3xl border bg-card p-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <div>
+                <p className="font-extrabold">{title}</p>
+                <p className="text-xs text-muted-foreground sm:text-sm">{body}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {sections.about && (
+          <section className="mt-12 overflow-hidden rounded-[2rem] border bg-card">
+            <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-10">
+              <div>
+                <h2 className="text-xl font-black md:text-2xl">{t("home.aboutTitle")}</h2>
+                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                  {t("home.aboutBody")}
+                </p>
+                <Link
+                  to="/about"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border bg-surface px-4 text-sm font-bold hover:bg-muted"
+                >
+                  {t("home.aboutCta")}
+                  <ArrowLeft className="size-4" aria-hidden />
                 </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {sections.featured && featured.length > 0 && (
-        <section className="mt-10">
-          <RailHeading title={t("home.featured")} search={{ featured: true }} />
-          <div className={rail}>
-            {featured.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {sections.offers && offers.length > 0 && (
-        <section className="mt-10">
-          <RailHeading title={t("home.offers")} search={{ offers: true }} />
-          <div className={rail}>
-            {offers.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {sections.new && fresh.length > 0 && (
-        <section className="mt-10">
-          <RailHeading title={t("home.newTitle")} search={{ fresh: true }} />
-          <div className={rail}>
-            {fresh.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                className="min-w-[47%] sm:min-w-[31%] md:min-w-0"
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-12 grid gap-3 md:grid-cols-3">
-        {[
-          { Icon: MessageCircle, title: t("home.trust1Title"), body: t("home.trust1Body") },
-          { Icon: Truck, title: t("home.trust2Title"), body: t("home.trust2Body") },
-          { Icon: ShieldCheck, title: t("home.trust3Title"), body: t("home.trust3Body") },
-        ].map(({ Icon, title, body }) => (
-          <div key={title} className="flex items-start gap-3 rounded-3xl border bg-card p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground">
-              <Icon className="size-5" aria-hidden />
-            </span>
-            <div>
-              <p className="font-extrabold">{title}</p>
-              <p className="text-xs text-muted-foreground sm:text-sm">{body}</p>
+              </div>
+              <div className="hidden text-end md:block">
+                <p className="text-4xl font-black text-primary">{STORE.name.ar}</p>
+              </div>
             </div>
-          </div>
-        ))}
-      </section>
-
-      {sections.about && (
-        <section className="mt-12 overflow-hidden rounded-[2rem] border bg-card">
-          <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-10">
-            <div>
-              <h2 className="text-xl font-black md:text-2xl">{t("home.aboutTitle")}</h2>
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("home.aboutBody")}</p>
-              <Link
-                to="/about"
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border bg-surface px-4 text-sm font-bold hover:bg-muted"
-              >
-                {t("home.aboutCta")}
-                <ArrowLeft className="size-4" aria-hidden />
-              </Link>
-            </div>
-            <div className="hidden text-end md:block">
-              <p className="text-4xl font-black text-primary">{STORE.name.ar}</p>
-            </div>
-          </div>
-        </section>
-      )}
-    </div>
+          </section>
+        )}
+      </div>
+    </>
   );
 }
