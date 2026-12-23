@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronLeft,
   Heart,
-  Maximize2,
   Play,
   Share2,
   ShoppingBag,
@@ -196,16 +195,24 @@ function ProductPage() {
         >
           <div className="sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-36 lg:mx-0 lg:max-w-none lg:px-0">
             <div
-              className="fikra-pdp-stage relative w-full touch-pan-y overflow-hidden border-b select-none sm:rounded-3xl sm:border"
+              className={cn(
+                "fikra-pdp-stage relative w-full overflow-hidden border-b select-none [touch-action:pan-y_pinch-zoom] sm:rounded-3xl sm:border",
+                !isVideo && "cursor-zoom-in",
+              )}
               onPointerDown={(event) => {
                 if (event.pointerType === "mouse" && event.button !== 0) return;
+                if ((event.target as HTMLElement).closest("button")) return;
                 dragX.current = event.clientX;
               }}
               onPointerUp={(event) => {
                 if (dragX.current == null) return;
                 const delta = event.clientX - dragX.current;
-                if (Math.abs(delta) > 40) next(delta * (app.isRtl ? -1 : 1) < 0 ? 1 : -1);
                 dragX.current = null;
+                if (Math.abs(delta) > 40) {
+                  next(delta * (app.isRtl ? -1 : 1) < 0 ? 1 : -1);
+                  return;
+                }
+                if (!isVideo) setZoom(true);
               }}
               onPointerCancel={() => {
                 dragX.current = null;
@@ -234,21 +241,19 @@ function ProductPage() {
                   />
                 )}
               </div>
-              {soldOut && (
-                <span className="absolute inset-s-4 top-4 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
-                  {t("status.soldout")}
-                </span>
-              )}
-              {!isVideo && (
-                <button
-                  type="button"
-                  onClick={() => setZoom(true)}
-                  aria-label={t("product.zoom")}
-                  className="absolute inset-e-4 top-4 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
-                >
-                  <Maximize2 className="size-4" aria-hidden />
-                </button>
-              )}
+              <div className="pointer-events-none absolute inset-s-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1.5 sm:inset-s-4 sm:top-4">
+                <AvailabilityBadge value={product.availability} />
+                {product.featured && (
+                  <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground shadow-sm">
+                    {t("product.featuredTag")}
+                  </span>
+                )}
+                {product.isNew && (
+                  <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold shadow-sm">
+                    {t("product.newTag")}
+                  </span>
+                )}
+              </div>
               {total > 1 && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
                   <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border bg-surface/90 px-2 py-1.5 backdrop-blur-sm">
@@ -338,20 +343,6 @@ function ProductPage() {
 
         <div className="relative z-10 mx-auto mt-3 max-w-2xl rounded-t-3xl bg-background px-4 pt-3 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:rounded-none lg:px-0 lg:pt-0">
           <section className="grid content-start gap-3 lg:gap-5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <AvailabilityBadge value={product.availability} />
-              {product.featured && (
-                <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
-                  {t("product.featuredTag")}
-                </span>
-              )}
-              {product.isNew && (
-                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
-                  {t("product.newTag")}
-                </span>
-              )}
-            </div>
-
             <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl lg:text-[2.1rem]">
               {product.name.ar}
             </h1>

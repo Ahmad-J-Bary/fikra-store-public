@@ -1284,10 +1284,6 @@
     transform-origin: top center;
     will-change: transform;
   }
-
-  .fikra-pdp-thumbs {
-    opacity: calc(1 - var(--pdp-shrink, 0));
-  }
 }
 
 @media (max-width: 639px) {
