@@ -28,7 +28,18 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
 
   if (slides.length === 0) return null;
   const slide = slides[index % slides.length]!;
-  const title = slide.title?.ar ?? t(slide.titleKey);
+  const title = (slide.title?.ar ?? t(slide.titleKey)).trim();
+  const body = (slide.body?.ar ?? t(slide.bodyKey)).trim();
+
+  // Long titles step down in size so every slide keeps the same frame.
+  const titleSize =
+    title.length > 56
+      ? "text-xl sm:text-2xl lg:text-3xl"
+      : title.length > 34
+        ? "text-2xl sm:text-3xl lg:text-4xl"
+        : title.length > 18
+          ? "text-3xl sm:text-4xl lg:text-5xl"
+          : "text-[2rem] sm:text-5xl lg:text-6xl";
 
   return (
     <section
@@ -72,21 +83,26 @@ export function HeroCarousel({ banners }: { banners?: Banner[] }) {
         <div aria-hidden className="fikra-hero-scrim absolute inset-0" />
       </div>
 
-      <div className="relative mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-5 pb-8 pt-20 sm:min-h-[460px] sm:px-6 md:min-h-[540px] md:justify-center md:pb-14 md:pt-14 lg:min-h-[600px] lg:px-8">
+      <div className="relative mx-auto flex h-[420px] w-full max-w-7xl flex-col justify-end overflow-hidden px-5 pb-8 pt-16 sm:h-[460px] sm:px-6 md:h-[540px] md:justify-center md:pb-14 md:pt-14 lg:h-[600px] lg:px-8">
         <div className="max-w-xl lg:max-w-2xl">
           <span className="inline-block rounded-full bg-primary px-3 py-1 text-[11px] font-extrabold text-primary-foreground">
             {t("home.heroBadge")}
           </span>
-          <h1 className="mt-4 text-[2rem] font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
-            {title.split("\n").map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
-            {slide.body?.ar ?? t(slide.bodyKey)}
-          </p>
+          <div className="mt-4 flex h-[4.6rem] items-center sm:h-[6.9rem] lg:h-[8.6rem]">
+            <h1
+              className={cn(
+                "line-clamp-2 max-w-2xl whitespace-pre-line font-black leading-[1.15] tracking-tight",
+                titleSize,
+              )}
+            >
+              {title}
+            </h1>
+          </div>
+          <div className="mt-2 flex h-[2.8rem] items-start sm:h-[3.2rem]">
+            <p className="line-clamp-2 max-w-md text-sm leading-[1.6] text-white/85 sm:text-base">
+              {body}
+            </p>
+          </div>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <a
               href={slide.href || "/shop"}

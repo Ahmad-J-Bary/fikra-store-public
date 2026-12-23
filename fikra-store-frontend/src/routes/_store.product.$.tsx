@@ -167,341 +167,343 @@ function ProductPage() {
         </nav>
       </div>
 
-      <section aria-label={t("product.gallery")} className="mt-3 sm:mt-5">
-        <div className="sm:mx-auto sm:max-w-7xl sm:px-4">
-          <div
-            className="fikra-pdp-stage relative w-full overflow-hidden border-y sm:rounded-3xl sm:border"
-            onTouchStart={(event) => {
-              touchX.current = event.touches[0]?.clientX ?? null;
-            }}
-            onTouchEnd={(event) => {
-              if (touchX.current == null) return;
-              const delta = (event.changedTouches[0]?.clientX ?? 0) - touchX.current;
-              if (Math.abs(delta) > 40) next(delta * (app.isRtl ? -1 : 1) < 0 ? 1 : -1);
-              touchX.current = null;
-            }}
-          >
-            <div className="mx-auto flex h-[min(100vw,62svh)] max-w-[1440px] items-center justify-center sm:h-[min(60vw,520px)] lg:h-[min(50vh,560px)]">
-              {isVideo && videoSrc ? (
-                <video
-                  key={videoSrc}
-                  src={videoSrc}
-                  poster={videoMeta?.poster || undefined}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="size-full bg-ink object-contain"
-                  aria-label={product.name.ar}
-                />
-              ) : (
-                <ProductArt
-                  product={product}
-                  index={index}
-                  iconClass="size-24 sm:size-32 md:size-44"
-                  fit="contain"
-                  className="aspect-auto size-full"
-                />
-              )}
-            </div>
-            {soldOut && (
-              <span className="absolute inset-s-4 top-4 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
-                {t("status.soldout")}
-              </span>
-            )}
-            {!isVideo && (
-              <button
-                type="button"
-                onClick={() => setZoom(true)}
-                aria-label={t("product.zoom")}
-                className="absolute inset-e-4 top-4 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
-              >
-                <Maximize2 className="size-4" aria-hidden />
-              </button>
-            )}
-            {total > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => next(-1)}
-                  aria-label={t("common.previous")}
-                  className="absolute inset-s-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-s-4"
-                >
-                  <ChevronRight className="size-4 rtl:hidden" aria-hidden />
-                  <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => next(1)}
-                  aria-label={t("common.next")}
-                  className="absolute inset-e-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-e-4"
-                >
-                  <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
-                  <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {total > 1 && (
-          <div className="no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => goTo(i)}
-                aria-label={`${t("product.gallery")} ${i + 1}`}
-                aria-current={i === index}
-                className={cn(
-                  "size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition sm:size-20",
-                  i === index
-                    ? "border-primary"
-                    : "border-transparent opacity-70 hover:opacity-100",
-                )}
-              >
-                <ProductArt product={product} index={i} iconClass="size-5 sm:size-7" />
-              </button>
-            ))}
-            {videoSrc && (
-              <button
-                type="button"
-                onClick={() => setIndex(images.length)}
-                aria-label={t("media.video")}
-                aria-current={isVideo}
-                className={cn(
-                  "relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition sm:size-20",
-                  isVideo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
-                )}
-              >
-                {videoMeta?.poster ? (
-                  <img src={videoMeta.poster} alt="" className="size-full object-cover" />
-                ) : (
+      <div className="mt-3 sm:mt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
+        <section aria-label={t("product.gallery")} className="min-w-0">
+          <div className="sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-36 lg:mx-0 lg:max-w-none lg:px-0">
+            <div
+              className="fikra-pdp-stage relative w-full overflow-hidden border-y sm:rounded-3xl sm:border"
+              onTouchStart={(event) => {
+                touchX.current = event.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(event) => {
+                if (touchX.current == null) return;
+                const delta = (event.changedTouches[0]?.clientX ?? 0) - touchX.current;
+                if (Math.abs(delta) > 40) next(delta * (app.isRtl ? -1 : 1) < 0 ? 1 : -1);
+                touchX.current = null;
+              }}
+            >
+              <div className="mx-auto flex h-[min(100vw,62svh)] max-w-[1440px] items-center justify-center sm:h-[min(60vw,520px)] lg:h-[min(62vh,600px)]">
+                {isVideo && videoSrc ? (
                   <video
-                    src={`${videoSrc}#t=0.1`}
-                    muted
+                    key={videoSrc}
+                    src={videoSrc}
+                    poster={videoMeta?.poster || undefined}
+                    controls
                     playsInline
                     preload="metadata"
-                    className="size-full object-cover"
-                    aria-hidden
-                    tabIndex={-1}
+                    className="size-full bg-ink object-contain"
+                    aria-label={product.name.ar}
+                  />
+                ) : (
+                  <ProductArt
+                    product={product}
+                    index={index}
+                    iconClass="size-24 sm:size-32 md:size-44"
+                    fit="contain"
+                    className="aspect-auto size-full"
                   />
                 )}
-                <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
-                  <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
-                    <Play className="size-4 rtl:rotate-180" aria-hidden />
-                  </span>
+              </div>
+              {soldOut && (
+                <span className="absolute inset-s-4 top-4 rounded-full bg-ink px-3 py-1 text-xs font-black text-ink-foreground">
+                  {t("status.soldout")}
                 </span>
-                {videoMeta && videoMeta.duration > 0 && (
-                  <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
-                    {formatDuration(videoMeta.duration)}
-                  </span>
-                )}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-
-      <div className="mx-auto mt-6 max-w-2xl px-4 sm:mt-8">
-        <section className="grid content-start gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <AvailabilityBadge value={product.availability} />
-            {product.featured && (
-              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
-                {t("product.featuredTag")}
-              </span>
-            )}
-            {product.isNew && (
-              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
-                {t("product.newTag")}
-              </span>
-            )}
-          </div>
-
-          <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl">
-            {product.name.ar}
-          </h1>
-          <div className="flex items-start justify-between gap-3">
-            <PriceBlock product={product} large stacked qty={qty} currency={viewCurrency} />
-            <CurrencySwitch value={viewCurrency} onChange={setViewCurrency} />
-          </div>
-          <WholesalePrices product={product} currency={viewCurrency} />
-
-          {description && (
-            <div className="rounded-2xl border bg-surface-muted/50 px-3 py-2">
-              <p
-                className={cn(
-                  "whitespace-pre-line text-sm leading-relaxed text-muted-foreground",
-                  longDescription && !descOpen && "line-clamp-2",
-                )}
-              >
-                {description}
-              </p>
-              {longDescription && (
+              )}
+              {!isVideo && (
                 <button
                   type="button"
-                  onClick={() => setDescOpen((open) => !open)}
-                  className="mt-1 text-xs font-bold text-primary"
+                  onClick={() => setZoom(true)}
+                  aria-label={t("product.zoom")}
+                  className="absolute inset-e-4 top-4 grid size-11 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:bg-surface"
                 >
-                  {descOpen ? t("product.readLess") : t("product.readMore")}
+                  <Maximize2 className="size-4" aria-hidden />
+                </button>
+              )}
+              {total > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => next(-1)}
+                    aria-label={t("common.previous")}
+                    className="absolute inset-s-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-s-4"
+                  >
+                    <ChevronRight className="size-4 rtl:hidden" aria-hidden />
+                    <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => next(1)}
+                    aria-label={t("common.next")}
+                    className="absolute inset-e-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border bg-surface/95 backdrop-blur-sm transition hover:scale-105 hover:bg-surface sm:inset-e-4"
+                  >
+                    <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
+                    <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {total > 1 && (
+            <div className="no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5 lg:mx-0 lg:justify-start lg:px-0">
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-label={`${t("product.gallery")} ${i + 1}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition sm:size-20",
+                    i === index
+                      ? "border-primary"
+                      : "border-transparent opacity-70 hover:opacity-100",
+                  )}
+                >
+                  <ProductArt product={product} index={i} iconClass="size-5 sm:size-7" />
+                </button>
+              ))}
+              {videoSrc && (
+                <button
+                  type="button"
+                  onClick={() => setIndex(images.length)}
+                  aria-label={t("media.video")}
+                  aria-current={isVideo}
+                  className={cn(
+                    "relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition sm:size-20",
+                    isVideo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
+                  )}
+                >
+                  {videoMeta?.poster ? (
+                    <img src={videoMeta.poster} alt="" className="size-full object-cover" />
+                  ) : (
+                    <video
+                      src={`${videoSrc}#t=0.1`}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="size-full object-cover"
+                      aria-hidden
+                      tabIndex={-1}
+                    />
+                  )}
+                  <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
+                    <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
+                      <Play className="size-4 rtl:rotate-180" aria-hidden />
+                    </span>
+                  </span>
+                  {videoMeta && videoMeta.duration > 0 && (
+                    <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
+                      {formatDuration(videoMeta.duration)}
+                    </span>
+                  )}
                 </button>
               )}
             </div>
           )}
-
-          {colors.length > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="shrink-0 text-sm font-bold">{t("product.color")}</span>
-              <Popover open={colorOpen} onOpenChange={setColorOpen}>
-                <PopoverTrigger
-                  aria-label={t("product.color")}
-                  className="inline-flex h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border bg-surface px-3 text-sm font-bold shadow-none hover:bg-muted sm:max-w-xs"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    {selectedColor && (
-                      <span
-                        aria-hidden
-                        className="size-6 shrink-0 overflow-hidden rounded-full border"
-                        style={selectedColor.hex ? { background: selectedColor.hex } : undefined}
-                      >
-                        {!selectedColor.hex && (
-                          <span className="grid size-full place-items-center bg-secondary text-[10px] text-foreground">
-                            {selectedColor.name.slice(0, 1)}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    <span className="truncate">{selectedColor?.name}</span>
-                  </span>
-                  <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-64 rounded-2xl p-1.5">
-                  <div
-                    role="radiogroup"
-                    aria-label={t("product.color")}
-                    className="grid max-h-72 gap-1 overflow-y-auto"
-                  >
-                    {colors.map((color) => {
-                      const active = color.id === selectedColorId;
-                      return (
-                        <button
-                          key={color.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => {
-                            selectColor(color);
-                            setColorOpen(false);
-                          }}
-                          className={cn(
-                            "flex w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-start transition",
-                            active
-                              ? "border-primary bg-accent/40"
-                              : "border-transparent hover:bg-muted",
-                          )}
-                        >
-                          <span
-                            aria-hidden
-                            className="size-5 shrink-0 overflow-hidden rounded-full border"
-                            style={color.hex ? { background: color.hex } : undefined}
-                          >
-                            {!color.hex && (
-                              <span className="grid size-full place-items-center bg-secondary text-[9px] font-black text-foreground">
-                                {color.name.slice(0, 1)}
-                              </span>
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-sm font-bold">
-                            {color.name}
-                          </span>
-                          {active && (
-                            <Check
-                              className="size-4 shrink-0 text-primary"
-                              strokeWidth={3}
-                              aria-hidden
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold">{t("product.quantity")}</span>
-            <QtyStepper value={qty} onChange={setQty} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={soldOut || !app.canOrder}
-              onClick={() => {
-                app.addToCart(product.id, qty, selectedColorId);
-                toast.success(t("product.added"), {
-                  description: selectedColor
-                    ? `${product.name.ar} — ${selectedColor.name}`
-                    : product.name.ar,
-                });
-              }}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary px-3 text-[13px] font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <ShoppingBag className="size-4 shrink-0 sm:size-5" aria-hidden />
-              {soldOut ? t("status.soldout") : t("product.addToCart")}
-            </button>
-            <Link
-              to="/cart"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-primary bg-surface px-3 text-[13px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <ShoppingCart className="size-4 shrink-0 sm:size-5" aria-hidden />
-              {t("product.cart")}
-            </Link>
-          </div>
-
-          {soldOut && (
-            <p
-              role="status"
-              className="rounded-2xl bg-warning-soft p-3 text-xs font-bold text-warning"
-            >
-              {t("product.soldOutBody")}
-            </p>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                app.toggleFavorite(product.id);
-                toast.success(fav ? t("common.remove") : t("product.favorited"));
-              }}
-              aria-pressed={fav}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
-            >
-              <Heart className={cn("size-4", fav && "fill-danger text-danger")} aria-hidden />
-              {fav ? t("product.favorited") : t("product.favorite")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void share()}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
-            >
-              <Share2 className="size-4" aria-hidden />
-              {t("product.share")}
-            </button>
-          </div>
-
-          <Link
-            to="/shop"
-            search={{ cat: product.category }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold hover:bg-accent"
-          >
-            {t("product.categoryLink")}: {app.categoryName(product.category)}
-            <ChevronLeft className="size-3.5" aria-hidden />
-          </Link>
         </section>
+
+        <div className="mx-auto mt-6 max-w-2xl px-4 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:px-0">
+          <section className="grid content-start gap-3 lg:gap-5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <AvailabilityBadge value={product.availability} />
+              {product.featured && (
+                <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
+                  {t("product.featuredTag")}
+                </span>
+              )}
+              {product.isNew && (
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                  {t("product.newTag")}
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl lg:text-[2.1rem]">
+              {product.name.ar}
+            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <PriceBlock product={product} large stacked qty={qty} currency={viewCurrency} />
+              <CurrencySwitch value={viewCurrency} onChange={setViewCurrency} />
+            </div>
+            <WholesalePrices product={product} currency={viewCurrency} />
+
+            {description && (
+              <div className="rounded-2xl border bg-surface-muted/50 px-3 py-2 lg:rounded-3xl lg:px-4 lg:py-3">
+                <p
+                  className={cn(
+                    "whitespace-pre-line text-sm leading-relaxed text-muted-foreground",
+                    longDescription && !descOpen && "line-clamp-2",
+                  )}
+                >
+                  {description}
+                </p>
+                {longDescription && (
+                  <button
+                    type="button"
+                    onClick={() => setDescOpen((open) => !open)}
+                    className="mt-1 text-xs font-bold text-primary"
+                  >
+                    {descOpen ? t("product.readLess") : t("product.readMore")}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {colors.length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-sm font-bold">{t("product.color")}</span>
+                <Popover open={colorOpen} onOpenChange={setColorOpen}>
+                  <PopoverTrigger
+                    aria-label={t("product.color")}
+                    className="inline-flex h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border bg-surface px-3 text-sm font-bold shadow-none hover:bg-muted sm:max-w-xs"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {selectedColor && (
+                        <span
+                          aria-hidden
+                          className="size-6 shrink-0 overflow-hidden rounded-full border"
+                          style={selectedColor.hex ? { background: selectedColor.hex } : undefined}
+                        >
+                          {!selectedColor.hex && (
+                            <span className="grid size-full place-items-center bg-secondary text-[10px] text-foreground">
+                              {selectedColor.name.slice(0, 1)}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                      <span className="truncate">{selectedColor?.name}</span>
+                    </span>
+                    <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-64 rounded-2xl p-1.5">
+                    <div
+                      role="radiogroup"
+                      aria-label={t("product.color")}
+                      className="grid max-h-72 gap-1 overflow-y-auto"
+                    >
+                      {colors.map((color) => {
+                        const active = color.id === selectedColorId;
+                        return (
+                          <button
+                            key={color.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              selectColor(color);
+                              setColorOpen(false);
+                            }}
+                            className={cn(
+                              "flex w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-start transition",
+                              active
+                                ? "border-primary bg-accent/40"
+                                : "border-transparent hover:bg-muted",
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className="size-5 shrink-0 overflow-hidden rounded-full border"
+                              style={color.hex ? { background: color.hex } : undefined}
+                            >
+                              {!color.hex && (
+                                <span className="grid size-full place-items-center bg-secondary text-[9px] font-black text-foreground">
+                                  {color.name.slice(0, 1)}
+                                </span>
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                              {color.name}
+                            </span>
+                            {active && (
+                              <Check
+                                className="size-4 shrink-0 text-primary"
+                                strokeWidth={3}
+                                aria-hidden
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold">{t("product.quantity")}</span>
+              <QtyStepper value={qty} onChange={setQty} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={soldOut || !app.canOrder}
+                onClick={() => {
+                  app.addToCart(product.id, qty, selectedColorId);
+                  toast.success(t("product.added"), {
+                    description: selectedColor
+                      ? `${product.name.ar} — ${selectedColor.name}`
+                      : product.name.ar,
+                  });
+                }}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary px-3 text-[13px] font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm lg:min-h-13 lg:text-[15px]"
+              >
+                <ShoppingBag className="size-4 shrink-0 sm:size-5" aria-hidden />
+                {soldOut ? t("status.soldout") : t("product.addToCart")}
+              </button>
+              <Link
+                to="/cart"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-primary bg-surface px-3 text-[13px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm lg:min-h-13 lg:text-[15px]"
+              >
+                <ShoppingCart className="size-4 shrink-0 sm:size-5" aria-hidden />
+                {t("product.cart")}
+              </Link>
+            </div>
+
+            {soldOut && (
+              <p
+                role="status"
+                className="rounded-2xl bg-warning-soft p-3 text-xs font-bold text-warning"
+              >
+                {t("product.soldOutBody")}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  app.toggleFavorite(product.id);
+                  toast.success(fav ? t("common.remove") : t("product.favorited"));
+                }}
+                aria-pressed={fav}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
+              >
+                <Heart className={cn("size-4", fav && "fill-danger text-danger")} aria-hidden />
+                {fav ? t("product.favorited") : t("product.favorite")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void share()}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:text-sm"
+              >
+                <Share2 className="size-4" aria-hidden />
+                {t("product.share")}
+              </button>
+            </div>
+
+            <Link
+              to="/shop"
+              search={{ cat: product.category }}
+              className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold hover:bg-accent"
+            >
+              {t("product.categoryLink")}: {app.categoryName(product.category)}
+              <ChevronLeft className="size-3.5" aria-hidden />
+            </Link>
+          </section>
+        </div>
       </div>
 
       <Dialog open={zoom} onOpenChange={setZoom}>

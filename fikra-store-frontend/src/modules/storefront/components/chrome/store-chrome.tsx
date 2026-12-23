@@ -18,11 +18,8 @@ export function StoreChrome({ children }: { children: ReactNode }) {
   const bagHeaderRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Continuously collapse the shopping-bag handle according
-   * to the actual scroll position.
-   *
-   * 0px   = fully expanded
-   * 140px = fully collapsed
+   * The shopping-bag handle collapses first. The page does not scroll
+   * until the handle is fully gone. After that the page scrolls normally.
    */
   useEffect(() => {
     if (!isBrand) return;
@@ -30,35 +27,114 @@ export function StoreChrome({ children }: { children: ReactNode }) {
     const shell = bagHeaderRef.current;
     if (!shell) return;
 
-    const collapseDistance = 140;
-    let animationFrame = 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const updateProgress = () => {
-      const progress = Math.min(1, Math.max(0, window.scrollY / collapseDistance));
+    const collapseDistance = 120;
+    let progress = window.scrollY > 0 ? 1 : 0;
+    let touchY: number | null = null;
 
+    // Overlays and inner scroll areas handle their own scroll.
+    const ownsScroll = (target: EventTarget | null) => {
+      let node = target instanceof Element ? target : null;
+
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+
+        if (style.position === "fixed") return true;
+
+        if (
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          node.scrollHeight > node.clientHeight + 1
+        ) {
+          return true;
+        }
+
+        node = node.parentElement;
+      }
+
+      return false;
+    };
+
+    const apply = (next: number) => {
+      progress = Math.min(1, Math.max(0, next));
       shell.style.setProperty("--bag-collapse-progress", progress.toFixed(4));
     };
 
-    const handleScroll = () => {
-      if (animationFrame) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || ownsScroll(event.target)) return;
 
-      animationFrame = window.requestAnimationFrame(() => {
-        animationFrame = 0;
-        updateProgress();
-      });
+      const down = event.deltaY > 0;
+
+      if ((down && progress < 1) || (!down && progress > 0 && window.scrollY <= 0)) {
+        event.preventDefault();
+        apply(progress + event.deltaY / collapseDistance);
+      }
     };
 
-    // Correct initial state, including pages opened at a scroll offset.
-    updateProgress();
+    const handleTouchStart = (event: TouchEvent) => {
+      touchY = event.touches[0]?.clientY ?? null;
+    };
 
+    const handleTouchMove = (event: TouchEvent) => {
+      if (touchY == null || ownsScroll(event.target)) return;
+
+      const y = event.touches[0]?.clientY;
+      if (y == null) return;
+
+      const delta = touchY - y;
+      touchY = y;
+
+      if ((delta > 0 && progress < 1) || (delta < 0 && progress > 0 && window.scrollY <= 0)) {
+        if (event.cancelable) event.preventDefault();
+        apply(progress + delta / collapseDistance);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+      if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const step = event.key === "PageDown" || event.key === "PageUp" ? 0.7 : 0.35;
+
+      if (
+        (event.key === "ArrowDown" || event.key === "PageDown" || event.key === " ") &&
+        progress < 1
+      ) {
+        event.preventDefault();
+        apply(progress + step);
+      } else if (
+        (event.key === "ArrowUp" || event.key === "PageUp") &&
+        progress > 0 &&
+        window.scrollY <= 0
+      ) {
+        event.preventDefault();
+        apply(progress - step);
+      }
+    };
+
+    // Reopen the handle once the page returns to the top.
+    const handleScroll = () => {
+      if (progress >= 1 && window.scrollY === 0) apply(0);
+    };
+
+    apply(progress);
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll);
-
-      if (animationFrame) {
-        window.cancelAnimationFrame(animationFrame);
-      }
 
       shell.style.removeProperty("--bag-collapse-progress");
     };
