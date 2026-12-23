@@ -1,11 +1,13 @@
-// @ts-nocheck
 import type { MouseEvent } from "react";
 import { Handshake, Loader2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
 import { MarketerColumns } from "@/modules/admin/marketers/marketer-columns";
+import {
+  MarketerRowActions,
+  type MarketerTableProps,
+} from "@/modules/admin/marketers/marketer-actions";
 
 function openFromRow(event: MouseEvent, open: () => void) {
   const target = event.target as HTMLElement;
@@ -13,7 +15,7 @@ function openFromRow(event: MouseEvent, open: () => void) {
   open();
 }
 
-export function MarketerTable(props: Record<string, any>) {
+export function MarketerTable(props: MarketerTableProps) {
   const {
     app,
     filtered,
@@ -43,8 +45,8 @@ export function MarketerTable(props: Record<string, any>) {
         <EmptyState title={t("adminMarketers.filteredEmpty")} body={t("adminMarketers.search")} />
       ) : (
         <>
-          <div className="hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table w-full min-w-[860px] text-sm">
+          <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
+            <table className="admin-table sticky-head w-full min-w-[860px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
@@ -52,16 +54,16 @@ export function MarketerTable(props: Record<string, any>) {
                     t("adminMarketers.colCode"),
                     t("adminMarketers.colStatus"),
                     t("adminMarketers.colDiscount"),
-                    t("adminMarketers.colCommission"),
                     t("adminMarketers.colOrders"),
                     t("adminMarketers.colSales"),
-                    t("adminMarketers.colEarnings"),
-                    t("common.actions"),
                   ].map((label) => (
                     <th key={label} className="px-3 py-2.5 text-start font-bold">
                       {label}
                     </th>
                   ))}
+                  <th className="w-10 px-2 py-2.5">
+                    <span className="sr-only">{t("common.actions")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -95,68 +97,16 @@ export function MarketerTable(props: Record<string, any>) {
                         </span>
                       </td>
                       <td className="ltr-iso px-3 py-2.5">{row.customerDiscountPct}%</td>
-                      <td className="ltr-iso px-3 py-2.5">{row.commissionPct}%</td>
                       <td className="ltr-iso px-3 py-2.5">{row.ordersCount}</td>
                       <td className="ltr-iso px-3 py-2.5">{app.money(row.ordersTotalUsd)}</td>
-                      <td className="px-3 py-2.5 text-xs">
-                        <span className="block">
-                          {t("marketer.statsPending")}:{" "}
-                          <span className="ltr-iso font-bold">{app.money(row.pendingUsd)}</span>
-                        </span>
-                        <span className="block">
-                          {t("marketer.statsEarned")}:{" "}
-                          <span className="ltr-iso font-bold">{app.money(row.earnedUsd)}</span>
-                        </span>
-                        <span className="block">
-                          {t("marketer.statsPaid")}:{" "}
-                          <span className="ltr-iso font-bold">{app.money(row.paidUsd)}</span>
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          {row.status === "pending" && (
-                            <>
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => onOpen(row)}
-                                className="h-8 rounded-lg px-2.5 text-xs font-bold"
-                              >
-                                {t("adminMarketers.approve")}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirm({ type: "reject", row })}
-                                className="h-8 rounded-lg px-2.5 text-xs font-bold text-danger"
-                              >
-                                {t("adminMarketers.reject")}
-                              </Button>
-                            </>
-                          )}
-                          {row.status === "active" && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirm({ type: "suspend", row })}
-                              className="h-8 rounded-lg px-2.5 text-xs font-bold text-danger"
-                            >
-                              {t("adminMarketers.suspend")}
-                            </Button>
-                          )}
-                          {row.status === "suspended" && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => reactivate(row)}
-                              className="h-8 rounded-lg px-2.5 text-xs font-bold"
-                            >
-                              {t("adminMarketers.reactivate")}
-                            </Button>
-                          )}
-                        </div>
+                      <td className="px-2 py-2">
+                        <MarketerRowActions
+                          row={row}
+                          onOpen={onOpen}
+                          reactivate={reactivate}
+                          setConfirm={setConfirm}
+                          t={t}
+                        />
                       </td>
                     </tr>
                   );

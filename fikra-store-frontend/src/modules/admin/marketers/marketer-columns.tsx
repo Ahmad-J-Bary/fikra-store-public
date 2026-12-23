@@ -1,113 +1,90 @@
-// @ts-nocheck
+import type { MouseEvent } from "react";
 import { cn } from "@/shared/lib/utils";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
-import { Button } from "@/shared/ui/button";
+import {
+  MarketerRowActions,
+  type MarketerTableProps,
+} from "@/modules/admin/marketers/marketer-actions";
 
-export function MarketerColumns(props: Record<string, any>) {
-  const { app, filtered, onOpen, reactivate, selectedId, setConfirm, statusKey, statusTone, t } =
-    props;
+function openFromRow(event: MouseEvent, open: () => void) {
+  const target = event.target as HTMLElement;
+  if (target.closest("button, a, input, select, [role='combobox'], [role='menuitem']")) return;
+  open();
+}
+
+export function MarketerColumns({
+  app,
+  filtered,
+  onOpen,
+  reactivate,
+  selectedId,
+  setConfirm,
+  statusKey,
+  statusTone,
+  t,
+}: MarketerTableProps) {
   return (
-    <ul className="grid gap-2 md:hidden">
+    <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
       {filtered.map((row) => {
         const selected = row.id === selectedId;
         return (
           <li
             key={row.id}
-            className={cn("rounded-2xl border bg-card p-3", selected && selectedRecordClass)}
+            onClick={(event) => openFromRow(event, () => onOpen(row))}
+            className={cn(
+              "cursor-pointer rounded-2xl border bg-card p-3 transition",
+              selected && selectedRecordClass,
+            )}
           >
-            <button
-              type="button"
-              onClick={() => onOpen(row)}
-              className="grid w-full gap-2 text-start"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold">{row.fullName}</span>
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                    statusTone(row.status),
-                  )}
-                >
-                  {t(statusKey(row.status))}
-                </span>
-                <span className="ltr-iso ms-auto font-black">{row.code || "—"}</span>
-              </div>
-              <p className="ltr-iso text-xs text-muted-foreground">{row.phone}</p>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.colDiscount")}:{" "}
-                  <b className="ltr-iso">{row.customerDiscountPct}%</b>
-                </span>
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.colCommission")}:{" "}
-                  <b className="ltr-iso">{row.commissionPct}%</b>
-                </span>
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.colOrders")}: <b className="ltr-iso">{row.ordersCount}</b>
-                </span>
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.colSales")}:{" "}
-                  <b className="ltr-iso">{app.money(row.ordersTotalUsd)}</b>
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.commissionPending")}:{" "}
-                  <b className="ltr-iso">{app.money(row.pendingUsd)}</b>
-                </span>
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.commissionEarned")}:{" "}
-                  <b className="ltr-iso">{app.money(row.earnedUsd)}</b>
-                </span>
-                <span className="rounded-lg bg-surface-muted px-2 py-1">
-                  {t("adminMarketers.commissionPaid")}:{" "}
-                  <b className="ltr-iso">{app.money(row.paidUsd)}</b>
-                </span>
-              </div>
-            </button>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {row.status === "pending" && (
-                <>
-                  <Button
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-black">
+                {row.fullName.slice(0, 1)}
+              </span>
+              <div className="grid min-w-0 flex-1 gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
                     type="button"
-                    size="sm"
                     onClick={() => onOpen(row)}
-                    className="h-9 rounded-lg px-3 text-xs font-bold"
+                    className="truncate text-start text-sm font-bold hover:underline"
                   >
-                    {t("adminMarketers.approve")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setConfirm({ type: "reject", row })}
-                    className="h-9 rounded-lg px-3 text-xs font-bold text-danger"
+                    {row.fullName}
+                  </button>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                      statusTone(row.status),
+                    )}
                   >
-                    {t("adminMarketers.reject")}
-                  </Button>
-                </>
-              )}
-              {row.status === "active" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setConfirm({ type: "suspend", row })}
-                  className="h-9 rounded-lg px-3 text-xs font-bold text-danger"
-                >
-                  {t("adminMarketers.suspend")}
-                </Button>
-              )}
-              {row.status === "suspended" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => reactivate(row)}
-                  className="h-9 rounded-lg px-3 text-xs font-bold"
-                >
-                  {t("adminMarketers.reactivate")}
-                </Button>
-              )}
+                    {t(statusKey(row.status))}
+                  </span>
+                </div>
+                <p className="ltr-iso truncate text-xs text-muted-foreground">{row.phone}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <span>
+                    {t("adminMarketers.colCode")}:{" "}
+                    <b className="ltr-iso text-foreground">{row.code || "—"}</b>
+                  </span>
+                  <span>
+                    {t("adminMarketers.colDiscount")}:{" "}
+                    <b className="ltr-iso text-foreground">{row.customerDiscountPct}%</b>
+                  </span>
+                  <span>
+                    {t("adminMarketers.colOrders")}:{" "}
+                    <b className="ltr-iso text-foreground">{row.ordersCount}</b>
+                  </span>
+                  <span>
+                    {t("adminMarketers.colSales")}:{" "}
+                    <b className="ltr-iso text-foreground">{app.money(row.ordersTotalUsd)}</b>
+                  </span>
+                </div>
+              </div>
+              <MarketerRowActions
+                row={row}
+                onOpen={onOpen}
+                reactivate={reactivate}
+                setConfirm={setConfirm}
+                t={t}
+              />
             </div>
           </li>
         );
