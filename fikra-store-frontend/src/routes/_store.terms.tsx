@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useApp } from "@/shared/lib/app-state";
 
 export const Route = createFileRoute("/_store/terms")({
@@ -15,7 +14,7 @@ const sections = [
   { id: "cancellation", ar: "الإلغاء والتعديل" },
 ];
 
-const body: Record<string, { ar: string;}> = {
+const body: Record<string, { ar: string }> = {
   orders: {
     ar: "يُعتبر الطلب مؤكداً عندما يؤكده المتجر عبر واتساب. يمكن أن يبقى الطلب بانتظار التأكيد حتى نتواصل معك.",
   },
@@ -38,20 +37,7 @@ function TermsPage() {
   const { t } = app;
   return (
     <div className="mx-auto max-w-5xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("content.termsTitle")}</span>
-      </nav>
-
-      <h1 className="mt-2 text-2xl font-black tracking-tight md:text-3xl">
-        {t("content.termsTitle")}
-      </h1>
+      <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("content.termsTitle")}</h1>
       <p className="text-xs text-muted-foreground">
         {t("content.lastUpdated")}: <span className="ltr-iso">2026-12-01</span>
       </p>

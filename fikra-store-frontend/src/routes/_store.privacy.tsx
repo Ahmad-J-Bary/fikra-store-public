@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useApp } from "@/shared/lib/app-state";
 
 export const Route = createFileRoute("/_store/privacy")({
@@ -15,7 +14,7 @@ const sections = [
   { id: "rights", ar: "حقوقك" },
 ];
 
-const body: Record<string, { ar: string;}> = {
+const body: Record<string, { ar: string }> = {
   what: {
     ar: "نجمع اسمك ورقم هاتفك وعنوان التوصيل وملاحظات الطلب فقط.",
   },
@@ -38,18 +37,7 @@ function PrivacyPage() {
   const { t } = app;
   return (
     <div className="mx-auto max-w-5xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("content.privacyTitle")}</span>
-      </nav>
-
-      <h1 className="mt-2 text-2xl font-black tracking-tight md:text-3xl">
+      <h1 className="text-2xl font-black tracking-tight md:text-3xl">
         {t("content.privacyTitle")}
       </h1>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{app.settings.privacy}</p>

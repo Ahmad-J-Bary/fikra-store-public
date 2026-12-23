@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, ShieldCheck } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { STORE } from "@/shared/lib/store-config";
 import { BannerArt } from "@/modules/storefront/components/ProductArt";
@@ -19,20 +19,7 @@ function AboutPage() {
   const { t } = app;
   return (
     <div className="mx-auto max-w-4xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("content.aboutTitle")}</span>
-      </nav>
-
-      <h1 className="mt-2 text-2xl font-black tracking-tight md:text-3xl">
-        {t("content.aboutTitle")}
-      </h1>
+      <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("content.aboutTitle")}</h1>
 
       <section className="mt-4 overflow-hidden rounded-[2rem] border bg-card">
         <BannerArt hue={150} className="h-40 w-full md:h-56" />
@@ -79,9 +66,7 @@ function AboutPage() {
         </div>
       </section>
 
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        {app.settings.storeName}
-      </p>
+      <p className="mt-3 text-center text-xs text-muted-foreground">{app.settings.storeName}</p>
     </div>
   );
 }

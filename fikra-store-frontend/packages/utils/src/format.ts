@@ -5,11 +5,12 @@ const SYP_LABEL: Record<Lang, string> = {
   ar: "ل.س",
 };
 
-/** Amount only, tabular numerals, no currency code. Both currencies keep two decimals. */
-export function formatAmount(value: number, _currency: Currency): string {
+/** Amount only, tabular numerals, no currency code. SYP is always rounded to a whole number, USD keeps two decimals. */
+export function formatAmount(value: number, currency: Currency): string {
+  const decimals = currency === "SYP" ? 0 : 2;
   return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   }).format(value);
 }
 

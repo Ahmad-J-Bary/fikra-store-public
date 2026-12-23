@@ -46,7 +46,7 @@ export function FilterBar({
       className={cn(
         "grid gap-2 lg:flex lg:shrink-0 lg:flex-wrap lg:items-center",
         sticky &&
-          "sticky top-16 z-30 -mx-4 border-b border-border/80 bg-background/95 px-4 py-2.5 backdrop-blur-sm md:top-18.5",
+          "fikra-sticky-filters sticky top-16 z-30 -mx-4 border-b border-border/80 bg-background/95 px-4 py-2.5 backdrop-blur-sm md:top-18.5",
         className,
       )}
     >
@@ -218,7 +218,10 @@ export function FilterPopover({
 export const FilterButton = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }
->(function FilterButton({ label, active = false, className, children, style, ...props }, forwardedRef) {
+>(function FilterButton(
+  { label, active = false, className, children, style, ...props },
+  forwardedRef,
+) {
   const fitRef = useFitFilterLabel(label);
   return (
     <button
