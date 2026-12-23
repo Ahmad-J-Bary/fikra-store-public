@@ -1226,6 +1226,16 @@
   }
 }
 
+/* Bottom navigation follows the header: it slides away on scroll down and returns on scroll up. */
+
+[data-bottom-nav] {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-nav-hidden] [data-bottom-nav] {
+  transform: translateY(100%);
+}
+
 /* Sticky page filters follow the header: they move to the viewport top while the header is hidden. */
 
 .fikra-sticky-filters {
