@@ -497,36 +497,6 @@ function ProductPage() {
         </section>
       </div>
 
-      {/* sticky mobile action bar */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t bg-background/95 px-3 py-2 backdrop-blur md:bottom-0 lg:hidden">
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-1 text-xs font-bold">{product.name.ar}</p>
-          <PriceBlock product={product} qty={qty} currency={viewCurrency} />
-        </div>
-        <Link
-          to="/cart"
-          aria-label={t("product.cart")}
-          className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-primary bg-surface text-primary"
-        >
-          <ShoppingCart className="size-5" aria-hidden />
-        </Link>
-        <button
-          type="button"
-          disabled={soldOut || !app.canOrder}
-          onClick={() => {
-            app.addToCart(product.id, qty, selectedColorId);
-            toast.success(t("product.added"), {
-              description: selectedColor
-                ? `${product.name.ar} — ${selectedColor.name}`
-                : product.name.ar,
-            });
-          }}
-          className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground disabled:bg-muted disabled:text-muted-foreground"
-        >
-          {soldOut ? t("status.soldout") : t("product.addToCart")}
-        </button>
-      </div>
-
       <Dialog open={zoom} onOpenChange={setZoom}>
         <DialogContent className="max-w-3xl overflow-hidden p-0">
           <DialogTitle className="sr-only">{product.name.ar}</DialogTitle>
