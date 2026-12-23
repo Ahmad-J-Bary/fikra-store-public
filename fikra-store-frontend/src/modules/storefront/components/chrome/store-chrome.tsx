@@ -1,6 +1,6 @@
 import { useAppLocation } from "@/shared/navigation";
 import { X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SocialGlyph } from "../SocialIcons";
 import { useApp } from "@/shared/lib/app-state";
 import { waLink } from "@/shared/lib/format";
@@ -14,8 +14,60 @@ export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
   const location = useAppLocation();
+
+  const isBrand = app.theme.palette === "brand";
   const onProduct = location.pathname.startsWith("/product/");
+
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+  const bagHeaderRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Continuously collapse the shopping-bag handle according
+   * to the actual scroll position.
+   *
+   * 0px   = fully expanded
+   * 140px = fully collapsed
+   */
+  useEffect(() => {
+    if (!isBrand) return;
+
+    const shell = bagHeaderRef.current;
+    if (!shell) return;
+
+    const collapseDistance = 140;
+    let animationFrame = 0;
+
+    const updateProgress = () => {
+      const progress = Math.min(1, Math.max(0, window.scrollY / collapseDistance));
+
+      shell.style.setProperty("--bag-collapse-progress", progress.toFixed(4));
+    };
+
+    const handleScroll = () => {
+      if (animationFrame) return;
+
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0;
+        updateProgress();
+      });
+    };
+
+    // Correct initial state, including pages opened at a scroll offset.
+    updateProgress();
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+
+      if (animationFrame) {
+        window.cancelAnimationFrame(animationFrame);
+      }
+
+      shell.style.removeProperty("--bag-collapse-progress");
+    };
+  }, [isBrand]);
+
   const fabClass = cn(
     "group fixed inset-e-3 z-40 block drop-shadow-[0_6px_14px_rgba(0,0,0,0.28)] motion-safe:animate-fab hover:paused md:bottom-4",
     onProduct
@@ -23,24 +75,52 @@ export function StoreChrome({ children }: { children: ReactNode }) {
       : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]",
   );
 
-  if (app.storeStatus === "unavailable") {
-    return (
-      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-        <Header />
-        <StoreUnavailable />
-        <Footer />
-        <BottomNav />
-      </div>
-    );
-  }
+  /**
+   * The announcement handle and the storefront header are one sticky unit
+   * for the Fikra brand palette.
+   *
+   * Other palettes retain the original announcement bar and sticky header.
+   */
+  const chromeHeader = isBrand ? (
+    <div ref={bagHeaderRef} data-chrome className="fikra-bag-shell" data-bag-header>
+      <div className="fikra-bag-handle">
+        {/* Back half of the handle ring: the strip sits above it on the right */}
+        <span className="fikra-bag-handle-loop" aria-hidden="true" />
 
-  return (
-    <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+        {/* Continuous announcement strip that passes through the handle opening */}
+        <div
+          className={cn("fikra-bag-announcement", announcementDismissed && "is-dismissed")}
+          role="status"
+          aria-hidden={announcementDismissed}
+          inert={announcementDismissed}
+        >
+          <p className="fikra-bag-announcement-text">{t("store.announcement")}</p>
+
+          <button
+            type="button"
+            onClick={() => setAnnouncementDismissed(true)}
+            aria-label={t("store.dismiss")}
+            className="fikra-bag-dismiss"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Front half of the handle ring: it overlaps the strip on the left */}
+        <span className="fikra-bag-handle-loop fikra-bag-handle-loop-front" aria-hidden="true" />
+      </div>
+
+      <Header />
+    </div>
+  ) : (
+    // Keep your existing non-brand implementation unchanged.
+    <>
       {!announcementDismissed && (
         <div data-chrome className="relative bg-ink text-ink-foreground">
           <p className="mx-auto max-w-7xl px-10 py-1.5 text-center text-[11px] font-bold sm:text-xs">
             {t("store.announcement")}
           </p>
+
           <button
             type="button"
             onClick={() => setAnnouncementDismissed(true)}
@@ -53,6 +133,23 @@ export function StoreChrome({ children }: { children: ReactNode }) {
       )}
 
       <Header />
+    </>
+  );
+
+  if (app.storeStatus === "unavailable") {
+    return (
+      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+        {chromeHeader}
+        <StoreUnavailable />
+        <Footer />
+        <BottomNav />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      {chromeHeader}
 
       {app.storeStatus === "paused" && (
         <div role="status" className="border-b bg-warning-soft text-warning">

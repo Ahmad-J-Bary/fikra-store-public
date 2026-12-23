@@ -11,10 +11,13 @@ import { navActive, navBase, navIdle } from "./chrome-styles";
 export function Header() {
   const app = useApp();
   const { t } = app;
+
   const isBrand = app.theme.palette === "brand";
+
   const headerClass = isBrand
-    ? "sticky top-0 z-40 border-b bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)]"
+    ? "fikra-bag-body relative z-20 bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)]"
     : "sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm";
+
   const headerStyle = {
     "--header-surface": isBrand ? "var(--brand-header-bg)" : "var(--background)",
     ...(isBrand
@@ -30,14 +33,17 @@ export function Header() {
         }
       : {}),
   } as React.CSSProperties;
+
   const [searchOpen, setSearchOpen] = useState(false);
   const active = useActiveNav();
+
   const tabClass = (isActive: boolean) => cn(navBase, isActive ? navActive : navIdle);
 
   return (
     <header data-chrome className={headerClass} style={headerStyle}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4 md:h-18.5 lg:gap-3">
         <Logo header />
+
         <nav
           aria-label={t("store.menu")}
           className="hidden min-w-0 items-center gap-1 md:flex lg:gap-1.5"
@@ -49,6 +55,7 @@ export function Header() {
           >
             {t("store.tabHome")}
           </AppLink>
+
           <AppLink
             href="/shop"
             activeOptions={{ exact: true, includeSearch: true }}
@@ -57,6 +64,7 @@ export function Header() {
           >
             {t("store.shopAll")}
           </AppLink>
+
           <AppLink
             href="/categories"
             className={tabClass(active.categories)}
@@ -64,6 +72,7 @@ export function Header() {
           >
             {t("store.categories")}
           </AppLink>
+
           <AppLink
             href="/shop?offers=true"
             className={tabClass(active.offers)}
@@ -72,9 +81,11 @@ export function Header() {
             {t("store.offers")}
           </AppLink>
         </nav>
+
         <div className="ms-auto hidden min-w-0 max-w-md flex-1 lg:block">
           <SearchField />
         </div>
+
         <HeaderActions
           onOpenSearch={() => setSearchOpen((value) => !value)}
           searchOpen={searchOpen}
