@@ -98,6 +98,11 @@ export const checkout = {
   "coupon.applied": "كود {code} مفعّل — خصم {pct}%",
   "coupon.discountLine": "خصم الكود ({code})",
   "coupon.invalid": "كود الخصم غير صالح",
+  "coupon.inactive": "كود الخصم موقف حالياً.",
+  "coupon.expired": "كود الخصم منتهٍ.",
+  "coupon.notStarted": "كود الخصم لم يبدأ بعد.",
+  "coupon.personalRow": "خصم المسوق الشخصي",
+  "coupon.personalLine": "خصم المسوق الشخصي ({pct}%)",
   "coupon.hint": "أدخل كود المسوق للحصول على الخصم. لا يُحفظ الكود تلقائياً.",
 
   // ---------- marketer portal ----------

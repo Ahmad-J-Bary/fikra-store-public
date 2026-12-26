@@ -83,6 +83,11 @@ impl AppError {
             AppError::Forbidden(_) => "forbidden",
             AppError::NotFound(_) => "not_found",
             AppError::Unavailable(_) => "item_unavailable",
+            AppError::Coupon(msg) if msg == "Discount code is inactive" => "coupon_inactive",
+            AppError::Coupon(msg) if msg == "Discount code has expired" => "coupon_expired",
+            AppError::Coupon(msg) if msg == "Discount code is not active yet" => {
+                "coupon_not_started"
+            }
             AppError::Coupon(_) => "invalid_coupon",
             AppError::Conflict(_) => "invalid_transition",
             AppError::TotalMismatch(_) => "total_mismatch",
@@ -164,6 +169,9 @@ fn arabic_for(code: &str, english: &str) -> String {
         "not_found" => "العنصر غير موجود.".to_string(),
         "item_unavailable" => "هذا المنتج غير متاح.".to_string(),
         "invalid_coupon" => "رمز الخصم غير صالح.".to_string(),
+        "coupon_inactive" => "كود الخصم موقف حالياً.".to_string(),
+        "coupon_expired" => "كود الخصم منتهٍ.".to_string(),
+        "coupon_not_started" => "كود الخصم لم يبدأ بعد.".to_string(),
         "invalid_transition" => "لا يمكن تغيير حالة الطلب.".to_string(),
         "total_mismatch" => "تغيّر إجمالي الطلب. حدّث السلة.".to_string(),
         "service_unavailable" => "الخدمة غير متاحة الآن.".to_string(),

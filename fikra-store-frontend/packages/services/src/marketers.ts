@@ -54,7 +54,16 @@ export const marketersApi = {
   },
   approveMarketer: async (
     id: string,
-    input: { code: string; customerDiscountPct: number; commissionPct: number },
+    input: {
+      code: string;
+      customerDiscountPct: number;
+      commissionPct: number;
+      personalDiscountPct: number;
+      personalDiscountEnabled: boolean;
+      codeActive: boolean;
+      codeStartsAt: string | null;
+      codeEndsAt: string | null;
+    },
   ): Promise<void> => {
     await ensureAdminSession();
     await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}/approve`, {
@@ -63,12 +72,26 @@ export const marketersApi = {
         code: input.code,
         customer_discount_pct: input.customerDiscountPct,
         commission_pct: input.commissionPct,
+        personal_discount_pct: input.personalDiscountPct,
+        personal_discount_enabled: input.personalDiscountEnabled,
+        code_active: input.codeActive,
+        code_starts_at: input.codeStartsAt,
+        code_ends_at: input.codeEndsAt,
       }),
     });
   },
   updateMarketer: async (
     id: string,
-    input: { code: string; customerDiscountPct: number; commissionPct: number },
+    input: {
+      code: string;
+      customerDiscountPct: number;
+      commissionPct: number;
+      personalDiscountPct: number;
+      personalDiscountEnabled: boolean;
+      codeActive: boolean;
+      codeStartsAt: string | null;
+      codeEndsAt: string | null;
+    },
   ): Promise<void> => {
     await ensureAdminSession();
     await request<unknown>(`/admin/marketers/${encodeURIComponent(id)}`, {
@@ -77,6 +100,11 @@ export const marketersApi = {
         code: input.code,
         customer_discount_pct: input.customerDiscountPct,
         commission_pct: input.commissionPct,
+        personal_discount_pct: input.personalDiscountPct,
+        personal_discount_enabled: input.personalDiscountEnabled,
+        code_active: input.codeActive,
+        code_starts_at: input.codeStartsAt,
+        code_ends_at: input.codeEndsAt,
       }),
     });
   },

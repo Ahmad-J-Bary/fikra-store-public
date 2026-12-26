@@ -1,6 +1,7 @@
 //! Order routes. Every handler is thin: it checks the session and calls a use case.
 
-use crate::adapters::http::auth::{CustomerSession, current_admin, current_user};
+use crate::adapters::http::auth::{ShopperSession, current_admin, current_user};
+use crate::adapters::http::{PageQuery, normalize_page};
 use crate::application::orders as order_use_cases;
 use crate::application::orders::{
     CreateOrderRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
@@ -8,7 +9,6 @@ use crate::application::orders::{
 use crate::application::records::OrderDto;
 use crate::errors::AppError;
 use crate::state::AppState;
-use crate::adapters::http::{PageQuery, normalize_page};
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
@@ -46,7 +46,7 @@ pub fn admin_router() -> Router<AppState> {
 
 async fn list_my_orders(
     State(state): State<AppState>,
-    CustomerSession(user): CustomerSession,
+    ShopperSession(user): ShopperSession,
     Query(page): Query<PageQuery>,
 ) -> Result<Json<Vec<OrderDto>>, AppError> {
     let (limit, offset) = normalize_page(page.limit, page.offset);
@@ -57,7 +57,7 @@ async fn list_my_orders(
 
 async fn get_my_order(
     State(state): State<AppState>,
-    CustomerSession(user): CustomerSession,
+    ShopperSession(user): ShopperSession,
     Path(no): Path<String>,
 ) -> Result<Json<OrderDto>, AppError> {
     Ok(Json(
@@ -65,10 +65,10 @@ async fn get_my_order(
     ))
 }
 
-/// Checkout creates an order only for a signed-in customer.
+/// Checkout creates an order for a signed-in customer or an active marketer.
 async fn create_order(
     State(state): State<AppState>,
-    CustomerSession(user): CustomerSession,
+    ShopperSession(user): ShopperSession,
     headers: HeaderMap,
     Json(body): Json<CreateOrderRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
@@ -83,7 +83,7 @@ async fn create_order(
 /// The customer cancels their own order while it is new.
 async fn cancel_order(
     State(state): State<AppState>,
-    CustomerSession(user): CustomerSession,
+    ShopperSession(user): ShopperSession,
     Path(no): Path<String>,
 ) -> Result<Json<OrderDto>, AppError> {
     Ok(Json(
@@ -117,7 +117,7 @@ async fn update_status(
 
 async fn store_invoice_pdf(
     State(state): State<AppState>,
-    CustomerSession(user): CustomerSession,
+    ShopperSession(user): ShopperSession,
     Path(no): Path<String>,
     Json(body): Json<WhatsAppPdfRequest>,
 ) -> Result<Json<OrderDto>, AppError> {

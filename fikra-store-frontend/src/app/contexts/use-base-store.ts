@@ -4,7 +4,12 @@ import { HERO_BANNERS, STORE, setDemoUsdToSyp, setUsdToSyp } from "@/shared/lib/
 import { getHome } from "@fikra/services/public";
 import { createBanner, getAdminHome, saveHomeSections, updateBanner } from "@fikra/services/admin";
 import type { Banner as HomeBanner, BannerWrite, HomeSections } from "@fikra/types";
-import { api, type MerchantApplication, type NotificationItem } from "@/shared/lib/api";
+import {
+  api,
+  type MarketerMe,
+  type MerchantApplication,
+  type NotificationItem,
+} from "@/shared/lib/api";
 import { translate } from "@/shared/lib/i18n";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { paletteColors } from "@/shared/lib/palettes";
@@ -101,6 +106,7 @@ export function useBaseStore() {
   const [hydrated, setHydrated] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [marketerSignedIn, setMarketerSignedIn] = useState(false);
+  const [marketerMe, setMarketerMe] = useState<MarketerMe | null>(null);
   const [blocksMarketerJoin, setBlocksMarketerJoin] = useState(false);
   const [rateStamp, setRateStamp] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -200,14 +206,21 @@ export function useBaseStore() {
       if (result.user.role === "marketer") {
         setMarketerSignedIn(true);
         setBlocksMarketerJoin(false);
-        setState((prev) =>
-          prev.role === "guest" && prev.customer == null
+        try {
+          setMarketerMe(await api.marketerMe());
+        } catch {
+          setMarketerMe(null);
+        }
+        setState((prev) => ({
+          ...(prev.role === "guest" && prev.customer == null
             ? prev
-            : { ...prev, role: "guest", customer: null },
-        );
+            : { ...prev, role: "guest", customer: null }),
+          coupon: null,
+        }));
         return;
       }
       setMarketerSignedIn(false);
+      setMarketerMe(null);
       if (result.user.role === "admin") {
         setBlocksMarketerJoin(false);
         setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
@@ -249,6 +262,7 @@ export function useBaseStore() {
       setBlocksMarketerJoin(false);
     } catch {
       setMarketerSignedIn(false);
+      setMarketerMe(null);
       setBlocksMarketerJoin(false);
       setState((prev) =>
         prev.role === "guest" ? prev : { ...prev, role: "guest", customer: null, currency: "USD" },
@@ -547,6 +561,7 @@ export function useBaseStore() {
     customerTier,
     sessionChecked,
     marketerSignedIn,
+    marketerMe,
     blocksMarketerJoin,
     refreshProgramSession,
   };

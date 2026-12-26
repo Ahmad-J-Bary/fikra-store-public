@@ -43,13 +43,18 @@ function AppProvider({ children }: { children: ReactNode }) {
     hydrated,
     sessionChecked,
     marketerSignedIn,
+    marketerMe,
     blocksMarketerJoin,
     refreshProgramSession,
     t,
     money,
     date,
   } = base;
-  const catalog = useCatalog({ state, setState, customerTier });
+  const marketerPersonalPct =
+    marketerMe?.status === "active" && marketerMe.personalDiscountEnabled
+      ? marketerMe.personalDiscountPct
+      : 0;
+  const catalog = useCatalog({ state, setState, customerTier, marketerPersonalPct });
   const data = useAdminData({
     state,
     setState,
@@ -120,6 +125,7 @@ function AppProvider({ children }: { children: ReactNode }) {
       customerTier,
       sessionChecked,
       marketerSignedIn,
+      marketerMe,
       blocksMarketerJoin,
       refreshProgramSession,
       storeCategories: catalog.storeCategories,
@@ -146,6 +152,8 @@ function AppProvider({ children }: { children: ReactNode }) {
       customerTier,
       sessionChecked,
       marketerSignedIn,
+      marketerMe,
+      marketerPersonalPct,
       blocksMarketerJoin,
       refreshProgramSession,
       catalog,

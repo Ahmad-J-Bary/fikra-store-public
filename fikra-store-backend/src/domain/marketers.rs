@@ -1,5 +1,6 @@
 use crate::domain::digits_only;
 use crate::domain::error::DomainError;
+use chrono::{DateTime, Utc};
 
 pub const APPLY_CHANNELS: &[&str] = &[
     "instagram",
@@ -37,6 +38,35 @@ pub fn valid_code(raw: &str) -> Result<String, DomainError> {
         ));
     }
     Ok(code)
+}
+
+/// Personal shopping discount applies only when the admin turned it on and the percent is above zero.
+pub fn personal_discount_pct(enabled: bool, pct: f64) -> f64 {
+    if enabled && pct.is_finite() && pct > 0.0 {
+        pct
+    } else {
+        0.0
+    }
+}
+
+/// A referral code is open when the marketer and the code are active and now is inside the window.
+pub fn code_window_open(
+    marketer_active: bool,
+    code_active: bool,
+    starts_at: Option<DateTime<Utc>>,
+    ends_at: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+) -> bool {
+    if !marketer_active || !code_active {
+        return false;
+    }
+    if starts_at.is_some_and(|start| now < start) {
+        return false;
+    }
+    if ends_at.is_some_and(|end| now > end) {
+        return false;
+    }
+    true
 }
 
 pub fn valid_pct(value: f64, name: &str) -> Result<f64, DomainError> {
@@ -165,6 +195,31 @@ mod tests {
         assert!(valid_pct(100.0, "x").is_ok());
         assert!(valid_pct(-1.0, "x").is_err());
         assert!(valid_pct(100.1, "x").is_err());
+    }
+
+    #[test]
+    fn personal_discount_needs_the_toggle_and_a_positive_percent() {
+        assert_eq!(personal_discount_pct(true, 10.0), 10.0);
+        assert_eq!(personal_discount_pct(false, 10.0), 0.0);
+        assert_eq!(personal_discount_pct(true, 0.0), 0.0);
+    }
+
+    #[test]
+    fn code_window_rejects_inactive_or_out_of_range_codes() {
+        let now = DateTime::parse_from_rfc3339("2026-06-15T12:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let start = DateTime::parse_from_rfc3339("2026-06-01T00:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let end = DateTime::parse_from_rfc3339("2026-06-30T00:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        assert!(code_window_open(true, true, Some(start), Some(end), now));
+        assert!(!code_window_open(false, true, None, None, now));
+        assert!(!code_window_open(true, false, None, None, now));
+        assert!(!code_window_open(true, true, Some(end), None, now));
+        assert!(!code_window_open(true, true, None, Some(start), now));
     }
 
     #[test]

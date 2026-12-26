@@ -127,6 +127,20 @@ export function OrderPanel({
       }
     >
       <div className="flex min-h-full flex-col gap-3">
+        {(order.personalDiscountUsd ?? 0) > 0 ? (
+          <section className="mx-3.5 rounded-2xl border bg-card p-3 md:mx-3">
+            <h2 className="text-sm font-black">{t("coupon.personalRow")}</h2>
+            <p className="mt-2 text-xs font-bold">
+              {t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })} — −
+              {formatOrderMoney(
+                order.personalDiscountUsd ?? 0,
+                order.paymentCurrency,
+                order.paymentRate,
+              )}
+            </p>
+          </section>
+        ) : null}
+
         {order.couponCode || order.marketerId ? (
           <section className="mx-3.5 rounded-2xl border bg-card p-3 md:mx-3">
             <h2 className="text-sm font-black">{t("adminOrders.marketerCard")}</h2>

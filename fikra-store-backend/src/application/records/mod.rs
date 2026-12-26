@@ -22,14 +22,15 @@ pub use home::{
 };
 pub use identity::{AdminUserResponse, UserRow};
 pub use marketers::{
-    CodeInfo, ConvertMarketer, DefaultsDto, MarketerAdminDetail, MarketerAdminOrder,
-    MarketerAdminRow, MarketerMe, MarketerOrder, MarketerStats, PayoutDetails, PayoutMethod,
+    CodeInfo, CodeLookup, ConvertMarketer, DefaultsDto, MarketerAdminDetail, MarketerAdminOrder,
+    MarketerAdminRow, MarketerMe, MarketerOrder, MarketerRates, MarketerStats, PayoutDetails,
+    PayoutMethod,
 };
 pub use media::{MediaListResponse, MediaRow, NewMedia, QuotaDto, UploadResponse};
 pub use notifications::{
     ActivityDto, ActivityQuery, CreateActivityRequest, NotificationDto, NotificationListDto,
     NotificationSummaryDto, ReadRequest,
 };
-pub use orders::{MarketerCode, NewOrder, OrderDto, OrderLineDto, ProductPick};
+pub use orders::{MarketerCode, MarketerShop, NewOrder, OrderDto, OrderLineDto, ProductPick};
 pub use rate::{RateDto, RateRow};
 pub use settings::{BrandingDto, BrandingInput};

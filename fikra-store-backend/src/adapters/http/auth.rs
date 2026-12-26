@@ -154,6 +154,38 @@ impl FromRequestParts<AppState> for AdminSession {
     }
 }
 
+/// Extractor: a signed-in customer, or an active marketer shopping with the same account.
+pub struct ShopperSession(pub UserRow);
+
+#[async_trait]
+impl FromRequestParts<AppState> for ShopperSession {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let user = current_user(state, &parts.headers).await?;
+        if user.role == "customer" {
+            return Ok(ShopperSession(user));
+        }
+        if user.role == "marketer" {
+            let shop = state
+                .store
+                .load_marketer_shop(user.id)
+                .await?
+                .ok_or_else(|| AppError::Forbidden("Active marketer account required".into()))?;
+            if shop.status == "active" {
+                return Ok(ShopperSession(user));
+            }
+            return Err(AppError::Forbidden(
+                "Active marketer account required".into(),
+            ));
+        }
+        Err(AppError::Forbidden("Customer session required".into()))
+    }
+}
+
 /// Extractor: requires a signed-in customer.
 pub struct CustomerSession(pub UserRow);
 

@@ -22,7 +22,8 @@ struct AdminOrderRow {
 }
 
 const ADMIN_SELECT: &str = "SELECT u.id, u.full_name, u.phone, m.code, m.status,
-        m.customer_discount_pct, m.commission_pct, m.instagram, m.whatsapp, m.note,
+        m.customer_discount_pct, m.commission_pct, m.personal_discount_pct, m.personal_discount_enabled,
+        m.code_active, m.code_starts_at, m.code_ends_at, m.instagram, m.whatsapp, m.note,
         m.channels, m.profile_link, m.payout_methods, m.payout_fav, m.created_at,
         COALESCE(s.orders_count, 0) AS orders_count,
         COALESCE(s.orders_total, 0) AS orders_total_usd,
@@ -138,20 +139,25 @@ pub async fn code_taken(pool: &DbPool, code: &str, owner: Uuid) -> Result<bool, 
 pub async fn approve(
     pool: &DbPool,
     id: Uuid,
-    code: &str,
-    discount: f64,
-    commission: f64,
+    rates: &super::rows::MarketerRateWrite<'_>,
 ) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query(
         "UPDATE marketers
          SET code = $1, customer_discount_pct = $2, commission_pct = $3,
+             personal_discount_pct = $4, personal_discount_enabled = $5,
+             code_active = $6, code_starts_at = $7, code_ends_at = $8,
              status = 'active', updated_at = now()
-         WHERE user_id = $4",
+         WHERE user_id = $9",
     )
-    .bind(code)
-    .bind(discount)
-    .bind(commission)
+    .bind(rates.code)
+    .bind(rates.customer_discount_pct)
+    .bind(rates.commission_pct)
+    .bind(rates.personal_discount_pct)
+    .bind(rates.personal_discount_enabled)
+    .bind(rates.code_active)
+    .bind(rates.code_starts_at)
+    .bind(rates.code_ends_at)
     .bind(id)
     .execute(&mut *tx)
     .await?;
@@ -188,18 +194,24 @@ pub async fn set_status(pool: &DbPool, id: Uuid, status: &str) -> Result<bool, s
 pub async fn update_rates(
     pool: &DbPool,
     id: Uuid,
-    code: &str,
-    discount: f64,
-    commission: f64,
+    rates: &super::rows::MarketerRateWrite<'_>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE marketers
-         SET code = $1, customer_discount_pct = $2, commission_pct = $3, updated_at = now()
-         WHERE user_id = $4",
+         SET code = $1, customer_discount_pct = $2, commission_pct = $3,
+             personal_discount_pct = $4, personal_discount_enabled = $5,
+             code_active = $6, code_starts_at = $7, code_ends_at = $8,
+             updated_at = now()
+         WHERE user_id = $9",
     )
-    .bind(code)
-    .bind(discount)
-    .bind(commission)
+    .bind(rates.code)
+    .bind(rates.customer_discount_pct)
+    .bind(rates.commission_pct)
+    .bind(rates.personal_discount_pct)
+    .bind(rates.personal_discount_enabled)
+    .bind(rates.code_active)
+    .bind(rates.code_starts_at)
+    .bind(rates.code_ends_at)
     .bind(id)
     .execute(pool)
     .await?;

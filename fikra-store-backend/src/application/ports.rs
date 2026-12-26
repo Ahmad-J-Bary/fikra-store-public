@@ -197,7 +197,8 @@ pub trait Store: Send + Sync {
     ) -> Result<bool, AppError>;
     async fn find_marketer_login(&self, email: &str) -> Result<Option<(Uuid, String)>, AppError>;
     async fn load_marketer_me(&self, id: Uuid) -> Result<Option<MarketerMe>, AppError>;
-    async fn marketer_code_info(&self, code: &str) -> Result<Option<CodeInfo>, AppError>;
+    async fn load_marketer_shop(&self, id: Uuid) -> Result<Option<MarketerShop>, AppError>;
+    async fn marketer_code_lookup(&self, code: &str) -> Result<Option<CodeLookup>, AppError>;
     async fn list_marketers(
         &self,
         limit: i64,
@@ -211,22 +212,10 @@ pub trait Store: Send + Sync {
     ) -> Result<DefaultsDto, AppError>;
     async fn ensure_marketer(&self, id: Uuid) -> Result<bool, AppError>;
     async fn marketer_code_taken(&self, code: &str, owner: Uuid) -> Result<bool, AppError>;
-    async fn approve_marketer(
-        &self,
-        id: Uuid,
-        code: &str,
-        discount: f64,
-        commission: f64,
-    ) -> Result<(), AppError>;
+    async fn approve_marketer(&self, id: Uuid, rates: &MarketerRates) -> Result<(), AppError>;
     async fn reject_marketer(&self, id: Uuid) -> Result<bool, AppError>;
     async fn set_marketer_status(&self, id: Uuid, status: &str) -> Result<bool, AppError>;
-    async fn update_marketer_rates(
-        &self,
-        id: Uuid,
-        code: &str,
-        discount: f64,
-        commission: f64,
-    ) -> Result<(), AppError>;
+    async fn update_marketer_rates(&self, id: Uuid, rates: &MarketerRates) -> Result<(), AppError>;
     async fn pay_commissions(&self, id: Uuid, orders: &[String]) -> Result<u64, AppError>;
 
     async fn list_banners(&self, active_only: bool) -> Result<Vec<BannerRow>, AppError>;

@@ -1,4 +1,10 @@
-import { orderGrandUsd, orderTotalUsd, type Order } from "./mock";
+import {
+  orderDiscountUsd,
+  orderGrandUsd,
+  orderPersonalDiscount,
+  orderTotalUsd,
+  type Order,
+} from "./mock";
 import { invoiceShareUrl } from "./invoice-link";
 
 /** Full order text plus the invoice link, matching the cart WhatsApp handoff. */
@@ -14,8 +20,10 @@ export function buildOrderWhatsAppMessage(
     )
     .join("\n");
   const coupon =
-    order.couponDiscountUsd && order.couponDiscountUsd > 0
-      ? `\n🎁 خصم الكوبون${order.couponCode ? ` (${order.couponCode})` : ""}: -${money(order.couponDiscountUsd)}`
+    orderDiscountUsd(order) > 0
+      ? orderPersonalDiscount(order)
+        ? `\n🎁 خصم المسوق الشخصي (${order.personalDiscountPct ?? 0}%): -${money(order.personalDiscountUsd ?? 0)}`
+        : `\n🎁 خصم الكوبون${order.couponCode ? ` (${order.couponCode})` : ""}: -${money(order.couponDiscountUsd ?? 0)}`
       : "\n📌 لا يوجد خصم مفعّل حالياً.";
   const note = order.note.trim() ? `\n📝 ملاحظة: ${order.note.trim()}` : "";
 

@@ -3,7 +3,7 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { mediaUrl } from "../api";
-import { orderGrandUsd, orderTotalUsd, type Order, type Product } from "../mock";
+import { orderDiscountUsd, orderGrandUsd, orderTotalUsd, type Order, type Product } from "../mock";
 import { BORDER, DOC_W, FONT, HEAD_BG, IMG, INK, MARGIN_BOTTOM, MARGIN_TOP, MM_W, MUTED, PAGE_H, PX_MM, SCALE, TONES, ZEBRA, esc, footerCanvas, settleImages, wait } from "./shared";
 
 /* ---------- order / invoice PDF ---------- */
@@ -111,10 +111,10 @@ ${order.note ? `<div style="font-size:10px;color:${MUTED};margin-top:4px">${esc(
 </table></div>`;
 
   const couponRow =
-    order.couponDiscountUsd && order.couponDiscountUsd > 0
+    orderDiscountUsd(order) > 0
       ? `<div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:2px">
 <span style="font-size:10px;color:${MUTED}">${esc(labels.couponDiscount)}</span>
-<span style="font-size:11px;font-weight:700;color:${INK};direction:ltr">-${esc(input.money(order.couponDiscountUsd))}</span>
+<span style="font-size:11px;font-weight:700;color:${INK};direction:ltr">-${esc(input.money(orderDiscountUsd(order)))}</span>
 </div>
 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:6px">
 <span style="font-size:10px;color:${MUTED}">${esc(labels.lineTotal)}</span>

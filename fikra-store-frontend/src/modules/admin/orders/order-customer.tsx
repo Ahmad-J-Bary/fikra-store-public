@@ -163,6 +163,20 @@ export function OrderCustomer(props: Record<string, any>) {
           </div>
         </section>
 
+        {(order.personalDiscountUsd ?? 0) > 0 && (
+          <section className="rounded-3xl border bg-card p-4">
+            <h2 className="text-sm font-black">{t("coupon.personalRow")}</h2>
+            <p className="mt-2 text-xs font-bold">
+              {t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })} — −
+              {formatOrderMoney(
+                order.personalDiscountUsd ?? 0,
+                order.paymentCurrency,
+                order.paymentRate,
+              )}
+            </p>
+          </section>
+        )}
+
         {(order.couponCode || order.marketerId) && (
           <section className="rounded-3xl border bg-card p-4">
             <h2 className="text-sm font-black">{t("adminOrders.marketerCard")}</h2>

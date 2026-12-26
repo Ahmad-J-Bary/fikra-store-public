@@ -38,6 +38,8 @@ function CustomerInvoicePage() {
       setLoading(false);
       return;
     }
+    // Marketer cookies keep role guest, so wait until the session check finishes.
+    if (!k && !app.sessionChecked) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -45,7 +47,7 @@ function CustomerInvoicePage() {
           ? await api.publicInvoice(k)
           : app.role === "admin"
             ? (await api.adminOrders()).find((item) => item.no === orderNo)
-            : app.role === "customer"
+            : app.role === "customer" || app.marketerSignedIn
               ? await api.myOrder(orderNo)
               : undefined;
         if (cancelled) return;
@@ -65,7 +67,7 @@ function CustomerInvoicePage() {
     return () => {
       cancelled = true;
     };
-  }, [local, k, orderNo, app.role]);
+  }, [local, k, orderNo, app.role, app.marketerSignedIn, app.sessionChecked]);
 
   if (loading) {
     return (

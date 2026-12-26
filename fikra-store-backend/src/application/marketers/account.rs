@@ -5,7 +5,7 @@ use crate::application::records::{
 };
 use crate::domain::digits_only;
 use crate::domain::marketers::{
-    normalize_code, valid_channels, valid_note, valid_payouts, valid_profile_link,
+    code_window_open, normalize_code, valid_channels, valid_note, valid_payouts, valid_profile_link,
 };
 use crate::errors::AppError;
 use crate::state::AppState;
@@ -163,9 +163,35 @@ pub async fn load_me(state: &AppState, id: Uuid) -> Result<MarketerMe, AppError>
 
 pub async fn code_info(state: &AppState, code: &str) -> Result<CodeInfo, AppError> {
     let code = normalize_code(code);
-    state
+    let found = state
         .store
-        .marketer_code_info(&code)
+        .marketer_code_lookup(&code)
         .await?
-        .ok_or_else(|| AppError::coupon("Invalid discount code"))
+        .ok_or_else(|| AppError::coupon("Invalid discount code"))?;
+    if !found.customer_discount_pct.is_finite() || found.customer_discount_pct <= 0.0 {
+        return Err(AppError::coupon("Invalid discount code"));
+    }
+    let now = state.clock.now();
+    if !found.code_active || found.status != "active" || !found.user_active {
+        return Err(AppError::coupon("Discount code is inactive"));
+    }
+    if found.code_starts_at.is_some_and(|start| now < start) {
+        return Err(AppError::coupon("Discount code is not active yet"));
+    }
+    if found.code_ends_at.is_some_and(|end| now > end) {
+        return Err(AppError::coupon("Discount code has expired"));
+    }
+    if !code_window_open(
+        found.status == "active" && found.user_active,
+        found.code_active,
+        found.code_starts_at,
+        found.code_ends_at,
+        now,
+    ) {
+        return Err(AppError::coupon("Invalid discount code"));
+    }
+    Ok(CodeInfo {
+        code: found.code,
+        customer_discount_pct: found.customer_discount_pct,
+    })
 }

@@ -1,6 +1,12 @@
 import { mediaUrl } from "@/shared/lib/api";
 import type { Currency } from "@/shared/lib/format";
-import { orderGrandUsd, orderTotalUsd, type Order, type Product } from "@/shared/lib/mock";
+import {
+  orderDiscountUsd,
+  orderGrandUsd,
+  orderTotalUsd,
+  type Order,
+  type Product,
+} from "@/shared/lib/mock";
 
 /** White invoice paper uses the dark store mark, same as the light header. */
 export const INVOICE_LOGO_FALLBACK = "/logo-dark.png";
@@ -59,10 +65,8 @@ export function purchaseInvoiceModel(
   },
 ): PurchaseInvoiceModel {
   const address = [order.city.trim(), order.address.trim()].filter(Boolean).join(" — ");
-  const discount =
-    order.couponDiscountUsd && order.couponDiscountUsd > 0
-      ? money(order.couponDiscountUsd)
-      : undefined;
+  const discountUsd = orderDiscountUsd(order);
+  const discount = discountUsd > 0 ? money(discountUsd) : undefined;
   const invoiceCurrency = order.invoice?.currency ?? currency;
   return {
     orderNo: order.no,

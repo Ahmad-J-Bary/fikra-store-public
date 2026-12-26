@@ -75,6 +75,8 @@ export interface ApiOrder {
   totalUsd: number;
   couponCode?: string | null;
   couponDiscountUsd?: number;
+  personalDiscountPct?: number;
+  personalDiscountUsd?: number;
   invoicePdfToken?: string | null;
   invoicePdfReady?: boolean;
   marketerId?: string | null;
@@ -142,6 +144,11 @@ export interface MarketerMe {
   status: MarketerStatus;
   customerDiscountPct: number;
   commissionPct: number;
+  personalDiscountPct: number;
+  personalDiscountEnabled: boolean;
+  codeActive: boolean;
+  codeStartsAt: string | null;
+  codeEndsAt: string | null;
   createdAt: string;
   stats: MarketerStats;
   orders: MarketerOrder[];
@@ -155,6 +162,11 @@ export interface MarketerAdminRow {
   status: MarketerStatus;
   customerDiscountPct: number;
   commissionPct: number;
+  personalDiscountPct: number;
+  personalDiscountEnabled: boolean;
+  codeActive: boolean;
+  codeStartsAt: string | null;
+  codeEndsAt: string | null;
   instagram: string;
   whatsapp: string;
   note: string;

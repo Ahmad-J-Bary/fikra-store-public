@@ -3,12 +3,12 @@
 use crate::adapters::http::auth::{
     create_session, current_admin, current_user, parse_client_mode, session_cookie,
 };
+use crate::adapters::http::{PageQuery, normalize_page};
 use crate::application::marketers as marketer_use_cases;
 use crate::application::records::{DefaultsDto, MarketerAdminDetail, MarketerAdminRow, MarketerMe};
 use crate::domain::identity::ClientMode;
 use crate::errors::AppError;
 use crate::state::AppState;
-use crate::adapters::http::{PageQuery, normalize_page};
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
@@ -94,11 +94,38 @@ pub struct LoginRequest {
     pub client_mode: Option<String>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 pub struct RatesRequest {
     pub code: String,
     pub customer_discount_pct: f64,
     pub commission_pct: f64,
+    #[serde(default)]
+    pub personal_discount_pct: f64,
+    #[serde(default)]
+    pub personal_discount_enabled: bool,
+    #[serde(default = "default_true")]
+    pub code_active: bool,
+    #[serde(default)]
+    pub code_starts_at: Option<String>,
+    #[serde(default)]
+    pub code_ends_at: Option<String>,
+}
+
+fn rates_input(body: &RatesRequest) -> marketer_use_cases::RatesInput<'_> {
+    marketer_use_cases::RatesInput {
+        code: &body.code,
+        customer_discount_pct: body.customer_discount_pct,
+        commission_pct: body.commission_pct,
+        personal_discount_pct: body.personal_discount_pct,
+        personal_discount_enabled: body.personal_discount_enabled,
+        code_active: body.code_active,
+        code_starts_at: body.code_starts_at.as_deref(),
+        code_ends_at: body.code_ends_at.as_deref(),
+    }
 }
 
 #[derive(Deserialize)]
@@ -243,14 +270,7 @@ async fn approve(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    marketer_use_cases::approve(
-        &state,
-        id,
-        &body.code,
-        body.customer_discount_pct,
-        body.commission_pct,
-    )
-    .await?;
+    marketer_use_cases::approve(&state, id, rates_input(&body)).await?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -285,14 +305,7 @@ async fn update_marketer(
 ) -> Result<Json<Value>, AppError> {
     current_admin(&state, &headers).await?;
     let id = parse_id(&id)?;
-    marketer_use_cases::update_marketer(
-        &state,
-        id,
-        &body.code,
-        body.customer_discount_pct,
-        body.commission_pct,
-    )
-    .await?;
+    marketer_use_cases::update_marketer(&state, id, rates_input(&body)).await?;
     Ok(Json(json!({ "success": true })))
 }
 

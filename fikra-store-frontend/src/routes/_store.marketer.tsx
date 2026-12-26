@@ -192,10 +192,27 @@ function MarketerPage() {
         </div>
 
         <section className="mt-5 rounded-3xl border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-bold text-muted-foreground">{t("marketer.personalTitle")}</p>
+          <p className="mt-1 text-sm font-black">
+            {me.personalDiscountEnabled
+              ? `${t("marketer.personalDiscount")}: ${me.personalDiscountPct}%`
+              : t("marketer.personalOff")}
+          </p>
+        </section>
+
+        <section className="mt-3 rounded-3xl border bg-card p-4">
+          <p className="text-xs font-bold text-muted-foreground">{t("marketer.referralTitle")}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-muted-foreground">{t("marketer.myCode")}</p>
               <p className="ltr-iso mt-1 text-3xl font-black tracking-widest">{me.code}</p>
+              <p className="mt-1 text-xs font-bold text-muted-foreground">
+                {me.codeActive ? t("marketer.codeOn") : t("marketer.codeOff")}
+                {" · "}
+                {me.codeStartsAt || me.codeEndsAt
+                  ? `${me.codeStartsAt ? app.date(me.codeStartsAt, true) : "—"} → ${me.codeEndsAt ? app.date(me.codeEndsAt, true) : "—"}`
+                  : t("marketer.codeOpen")}
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -364,7 +381,11 @@ function MarketerPage() {
           title={t("marketer.title")}
           body={t("marketer.loginRequired")}
           action={
-            <Link to="/login" search={{ redirect: "/marketer" }} className={programPrimaryLinkClass}>
+            <Link
+              to="/login"
+              search={{ redirect: "/marketer" }}
+              className={programPrimaryLinkClass}
+            >
               {t("marketer.signIn")}
             </Link>
           }

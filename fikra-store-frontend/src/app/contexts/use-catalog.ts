@@ -10,10 +10,12 @@ export function useCatalog({
   state,
   setState,
   customerTier,
+  marketerPersonalPct = 0,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   customerTier: PriceTier;
+  marketerPersonalPct?: number;
 }) {
   // The catalog comes from the API. The API also drops the rows this customer type may not see.
   const reloadCatalog = useCallback(async () => {
@@ -191,7 +193,8 @@ export function useCatalog({
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalUsd = cartDetails.reduce((sum, l) => sum + l.lineUsd, 0);
   const cartHasSoldOut = cartDetails.some((l) => l.product.availability === "soldout");
-  const couponDiscountUsd = state.coupon ? Math.round(cartTotalUsd * state.coupon.pct) / 100 : 0;
+  const discountPct = marketerPersonalPct > 0 ? marketerPersonalPct : (state.coupon?.pct ?? 0);
+  const couponDiscountUsd = discountPct > 0 ? Math.round(cartTotalUsd * discountPct) / 100 : 0;
   const cartGrandTotalUsd = Math.max(0, cartTotalUsd - couponDiscountUsd);
 
   return {

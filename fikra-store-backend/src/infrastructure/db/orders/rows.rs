@@ -34,6 +34,8 @@ pub struct OrderDto {
     pub total_usd: f64,
     pub coupon_code: Option<String>,
     pub coupon_discount_usd: f64,
+    pub personal_discount_pct: f64,
+    pub personal_discount_usd: f64,
     pub marketer_id: Option<String>,
     pub marketer_name: Option<String>,
     pub commission_pct: f64,
@@ -68,6 +70,10 @@ pub struct MarketerCode {
     pub phone: String,
     pub customer_discount_pct: f64,
     pub commission_pct: f64,
+    pub status: String,
+    pub code_active: bool,
+    pub code_starts_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub code_ends_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 pub struct NewOrder<'a> {
@@ -81,6 +87,8 @@ pub struct NewOrder<'a> {
     pub total_usd: f64,
     pub coupon_code: Option<&'a str>,
     pub coupon_discount_usd: f64,
+    pub personal_discount_pct: f64,
+    pub personal_discount_usd: f64,
     pub marketer_id: Option<Uuid>,
     pub commission_pct: f64,
     pub commission_usd: f64,

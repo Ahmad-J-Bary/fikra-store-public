@@ -78,15 +78,27 @@ function ConfirmationPage() {
       <OrderWhatsAppHandoff order={order} />
 
       <div className="mt-4 grid gap-2">
-        <Link
-          to="/account"
-          search={{ tab: "orders" }}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border bg-surface font-bold hover:bg-muted"
-        >
-          <ShoppingBag className="size-4" aria-hidden />
-          {t("confirm.myOrders")}
-          <ChevronLeft className="size-4" aria-hidden />
-        </Link>
+        {app.marketerSignedIn ? (
+          <Link
+            to="/invoice/$orderNo"
+            params={{ orderNo: order.no }}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border bg-surface font-bold hover:bg-muted"
+          >
+            <ShoppingBag className="size-4" aria-hidden />
+            {t("invoice.title")}
+            <ChevronLeft className="size-4" aria-hidden />
+          </Link>
+        ) : (
+          <Link
+            to="/account"
+            search={{ tab: "orders" }}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border bg-surface font-bold hover:bg-muted"
+          >
+            <ShoppingBag className="size-4" aria-hidden />
+            {t("confirm.myOrders")}
+            <ChevronLeft className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
     </div>
   );

@@ -22,6 +22,8 @@ struct OrderRow {
     total_usd: f64,
     coupon_code: Option<String>,
     coupon_discount_usd: f64,
+    personal_discount_pct: f64,
+    personal_discount_usd: f64,
     marketer_id: Option<Uuid>,
     marketer_name: Option<String>,
     commission_pct: f64,
@@ -51,7 +53,8 @@ pub async fn load_orders(
 ) -> Result<Vec<OrderDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
-                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
+                o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
                 o.invoice_pdf_token, o.invoice_pdf_ready,
                 o.payment_currency, o.payment_rate
@@ -105,6 +108,8 @@ pub async fn load_orders(
             total_usd: row.total_usd,
             coupon_code: row.coupon_code,
             coupon_discount_usd: row.coupon_discount_usd,
+            personal_discount_pct: row.personal_discount_pct,
+            personal_discount_usd: row.personal_discount_usd,
             marketer_id: row.marketer_id.map(|id| id.to_string()),
             marketer_name: row.marketer_name,
             commission_pct: row.commission_pct,
@@ -121,7 +126,8 @@ pub async fn load_orders(
 pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sqlx::Error> {
     let row = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
-                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
+                o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
                 o.invoice_pdf_token, o.invoice_pdf_ready,
                 o.payment_currency, o.payment_rate
@@ -146,7 +152,8 @@ pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sql
 pub async fn load_order_by_id(pool: &DbPool, id: Uuid) -> Result<Option<OrderDto>, sqlx::Error> {
     let row = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
-                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
+                o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
                 o.invoice_pdf_token, o.invoice_pdf_ready,
                 o.payment_currency, o.payment_rate
@@ -175,7 +182,8 @@ pub async fn load_order_by_idempotency(
 ) -> Result<Option<OrderDto>, sqlx::Error> {
     let Some(row) = sqlx::query_as::<_, OrderRow>(
         "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
-                o.coupon_code, o.coupon_discount_usd, o.marketer_id, mu.full_name AS marketer_name,
+                o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
+                o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
                 o.invoice_pdf_token, o.invoice_pdf_ready,
                 o.payment_currency, o.payment_rate
@@ -231,6 +239,8 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         total_usd: row.total_usd,
         coupon_code: row.coupon_code,
         coupon_discount_usd: row.coupon_discount_usd,
+        personal_discount_pct: row.personal_discount_pct,
+        personal_discount_usd: row.personal_discount_usd,
         marketer_id: row.marketer_id.map(|id| id.to_string()),
         marketer_name: row.marketer_name,
         commission_pct: row.commission_pct,

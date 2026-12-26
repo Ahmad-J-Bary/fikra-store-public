@@ -149,6 +149,8 @@ export function toOrder(o: ApiOrder): Order {
     createdAt: o.createdAt,
     couponCode: o.couponCode ?? undefined,
     couponDiscountUsd: o.couponDiscountUsd ?? 0,
+    personalDiscountPct: o.personalDiscountPct ?? 0,
+    personalDiscountUsd: o.personalDiscountUsd ?? 0,
     ...(o.invoicePdfToken ? { invoicePdfToken: o.invoicePdfToken } : {}),
     invoicePdfReady: Boolean(o.invoicePdfReady),
     marketerId: o.marketerId ?? undefined,

@@ -1,6 +1,6 @@
 //! The marketer's own account: signup, login, and the personal dashboard.
 
-use super::rows::{CodeInfo, ConvertMarketer, MarketerMe, MarketerOrder, MarketerStats};
+use super::rows::{ConvertMarketer, MarketerMe, MarketerOrder, MarketerStats};
 use crate::infrastructure::db::DbPool;
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -15,6 +15,11 @@ struct MeRow {
     status: String,
     customer_discount_pct: f64,
     commission_pct: f64,
+    personal_discount_pct: f64,
+    personal_discount_enabled: bool,
+    code_active: bool,
+    code_starts_at: Option<DateTime<Utc>>,
+    code_ends_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
 }
 
@@ -116,7 +121,9 @@ pub async fn find_marketer_login(
 
 pub async fn load_me(pool: &DbPool, id: Uuid) -> Result<Option<MarketerMe>, sqlx::Error> {
     let Some(row) = sqlx::query_as::<_, MeRow>(
-        "SELECT u.id, u.full_name, u.phone, m.code, m.status, m.customer_discount_pct, m.commission_pct, m.created_at
+        "SELECT u.id, u.full_name, u.phone, m.code, m.status, m.customer_discount_pct, m.commission_pct,
+                m.personal_discount_pct, m.personal_discount_enabled, m.code_active, m.code_starts_at, m.code_ends_at,
+                m.created_at
          FROM marketers m JOIN users u ON u.id = m.user_id
          WHERE m.user_id = $1",
     )
@@ -169,24 +176,75 @@ pub async fn load_me(pool: &DbPool, id: Uuid) -> Result<Option<MarketerMe>, sqlx
         status: row.status,
         customer_discount_pct: row.customer_discount_pct,
         commission_pct: row.commission_pct,
+        personal_discount_pct: row.personal_discount_pct,
+        personal_discount_enabled: row.personal_discount_enabled,
+        code_active: row.code_active,
+        code_starts_at: row.code_starts_at.map(|d| d.to_rfc3339()),
+        code_ends_at: row.code_ends_at.map(|d| d.to_rfc3339()),
         created_at: row.created_at.to_rfc3339(),
         stats,
         orders,
     }))
 }
 
-pub async fn code_info(pool: &DbPool, code: &str) -> Result<Option<CodeInfo>, sqlx::Error> {
-    let row: Option<(String, f64)> = sqlx::query_as(
-        "SELECT upper(m.code), m.customer_discount_pct
+pub struct CodeLookup {
+    pub code: String,
+    pub customer_discount_pct: f64,
+    pub status: String,
+    pub user_active: bool,
+    pub code_active: bool,
+    pub code_starts_at: Option<DateTime<Utc>>,
+    pub code_ends_at: Option<DateTime<Utc>>,
+}
+
+pub async fn code_lookup(pool: &DbPool, code: &str) -> Result<Option<CodeLookup>, sqlx::Error> {
+    let row: Option<(
+        String,
+        f64,
+        String,
+        bool,
+        bool,
+        Option<DateTime<Utc>>,
+        Option<DateTime<Utc>>,
+    )> = sqlx::query_as(
+        "SELECT upper(m.code), m.customer_discount_pct, m.status, u.is_active, m.code_active,
+                m.code_starts_at, m.code_ends_at
          FROM marketers m JOIN users u ON u.id = m.user_id
-         WHERE upper(m.code) = $1 AND m.status = 'active' AND u.is_active = TRUE
-           AND m.customer_discount_pct > 0",
+         WHERE upper(m.code) = $1",
     )
     .bind(code)
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(|(code, customer_discount_pct)| CodeInfo {
-        code,
-        customer_discount_pct,
-    }))
+    Ok(row.map(
+        |(
+            code,
+            customer_discount_pct,
+            status,
+            user_active,
+            code_active,
+            code_starts_at,
+            code_ends_at,
+        )| CodeLookup {
+            code,
+            customer_discount_pct,
+            status,
+            user_active,
+            code_active,
+            code_starts_at,
+            code_ends_at,
+        },
+    ))
+}
+
+pub async fn load_shop(
+    pool: &DbPool,
+    id: Uuid,
+) -> Result<Option<(String, f64, bool)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT status, personal_discount_pct, personal_discount_enabled
+         FROM marketers WHERE user_id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
 }

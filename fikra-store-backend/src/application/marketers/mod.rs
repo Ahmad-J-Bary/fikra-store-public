@@ -8,6 +8,6 @@ pub use account::{
     load_me, login_marketer,
 };
 pub use admin::{
-    approve, get_defaults, list_marketers, marketer_detail, pay_commissions, reject, save_defaults,
-    set_status, update_marketer,
+    RatesInput, approve, get_defaults, list_marketers, marketer_detail, pay_commissions, reject,
+    save_defaults, set_status, update_marketer,
 };

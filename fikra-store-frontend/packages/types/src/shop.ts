@@ -111,6 +111,8 @@ export interface Order {
   createdAt: string;
   couponCode?: string | undefined;
   couponDiscountUsd?: number | undefined;
+  personalDiscountPct?: number | undefined;
+  personalDiscountUsd?: number | undefined;
   invoicePdfToken?: string | undefined;
   invoicePdfReady?: boolean | undefined;
   marketerId?: string | undefined;

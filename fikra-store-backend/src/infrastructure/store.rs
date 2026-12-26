@@ -25,6 +25,19 @@ impl PgStore {
     }
 }
 
+fn rate_write(rates: &rec::MarketerRates) -> db::marketers::MarketerRateWrite<'_> {
+    db::marketers::MarketerRateWrite {
+        code: &rates.code,
+        customer_discount_pct: rates.customer_discount_pct,
+        commission_pct: rates.commission_pct,
+        personal_discount_pct: rates.personal_discount_pct,
+        personal_discount_enabled: rates.personal_discount_enabled,
+        code_active: rates.code_active,
+        code_starts_at: rates.code_starts_at,
+        code_ends_at: rates.code_ends_at,
+    }
+}
+
 fn db_err(err: sqlx::Error) -> AppError {
     if let sqlx::Error::Protocol(message) = &err {
         return AppError::validation_error(message);
@@ -125,6 +138,8 @@ fn order_dto(order: db::orders::OrderDto) -> rec::OrderDto {
         total_usd: order.total_usd,
         coupon_code: order.coupon_code,
         coupon_discount_usd: order.coupon_discount_usd,
+        personal_discount_pct: order.personal_discount_pct,
+        personal_discount_usd: order.personal_discount_usd,
         marketer_id: order.marketer_id,
         marketer_name: order.marketer_name,
         commission_pct: order.commission_pct,
@@ -222,6 +237,11 @@ fn marketer_me(row: db::marketers::MarketerMe) -> rec::MarketerMe {
         status: row.status,
         customer_discount_pct: row.customer_discount_pct,
         commission_pct: row.commission_pct,
+        personal_discount_pct: row.personal_discount_pct,
+        personal_discount_enabled: row.personal_discount_enabled,
+        code_active: row.code_active,
+        code_starts_at: row.code_starts_at,
+        code_ends_at: row.code_ends_at,
         created_at: row.created_at,
         stats: marketer_stats(row.stats),
         orders: row
@@ -249,6 +269,11 @@ fn admin_marketer(row: db::marketers::MarketerAdminRow) -> rec::MarketerAdminRow
         status: row.status,
         customer_discount_pct: row.customer_discount_pct,
         commission_pct: row.commission_pct,
+        personal_discount_pct: row.personal_discount_pct,
+        personal_discount_enabled: row.personal_discount_enabled,
+        code_active: row.code_active,
+        code_starts_at: row.code_starts_at,
+        code_ends_at: row.code_ends_at,
         instagram: row.instagram,
         whatsapp: row.whatsapp,
         note: row.note,
@@ -709,12 +734,14 @@ impl Store for PgStore {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<rec::OrderDto>, AppError> {
-        Ok(db::orders::load_orders(self.pool()?, user_id, limit, offset)
-            .await
-            .map_err(db_err)?
-            .into_iter()
-            .map(order_dto)
-            .collect())
+        Ok(
+            db::orders::load_orders(self.pool()?, user_id, limit, offset)
+                .await
+                .map_err(db_err)?
+                .into_iter()
+                .map(order_dto)
+                .collect(),
+        )
     }
 
     async fn load_order(&self, no: &str) -> Result<Option<rec::OrderDto>, AppError> {
@@ -736,10 +763,12 @@ impl Store for PgStore {
         user_id: Uuid,
         key: &str,
     ) -> Result<Option<rec::OrderDto>, AppError> {
-        Ok(db::orders::load_order_by_idempotency(self.pool()?, user_id, key)
-            .await
-            .map_err(db_err)?
-            .map(order_dto))
+        Ok(
+            db::orders::load_order_by_idempotency(self.pool()?, user_id, key)
+                .await
+                .map_err(db_err)?
+                .map(order_dto),
+        )
     }
 
     async fn set_order_status(&self, no: &str, from: &str, status: &str) -> Result<u64, AppError> {
@@ -960,13 +989,31 @@ impl Store for PgStore {
             .map(marketer_me))
     }
 
-    async fn marketer_code_info(&self, code: &str) -> Result<Option<rec::CodeInfo>, AppError> {
-        Ok(db::marketers::code_info(self.pool()?, code)
+    async fn load_marketer_shop(&self, id: Uuid) -> Result<Option<rec::MarketerShop>, AppError> {
+        Ok(db::marketers::load_shop(self.pool()?, id)
             .await
             .map_err(db_err)?
-            .map(|row| rec::CodeInfo {
+            .map(
+                |(status, personal_discount_pct, personal_discount_enabled)| rec::MarketerShop {
+                    status,
+                    personal_discount_pct,
+                    personal_discount_enabled,
+                },
+            ))
+    }
+
+    async fn marketer_code_lookup(&self, code: &str) -> Result<Option<rec::CodeLookup>, AppError> {
+        Ok(db::marketers::code_lookup(self.pool()?, code)
+            .await
+            .map_err(db_err)?
+            .map(|row| rec::CodeLookup {
                 code: row.code,
                 customer_discount_pct: row.customer_discount_pct,
+                status: row.status,
+                user_active: row.user_active,
+                code_active: row.code_active,
+                code_starts_at: row.code_starts_at,
+                code_ends_at: row.code_ends_at,
             }))
     }
 
@@ -1036,14 +1083,8 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
-    async fn approve_marketer(
-        &self,
-        id: Uuid,
-        code: &str,
-        discount: f64,
-        commission: f64,
-    ) -> Result<(), AppError> {
-        db::marketers::approve(self.pool()?, id, code, discount, commission)
+    async fn approve_marketer(&self, id: Uuid, rates: &rec::MarketerRates) -> Result<(), AppError> {
+        db::marketers::approve(self.pool()?, id, &rate_write(rates))
             .await
             .map_err(db_err)
     }
@@ -1063,11 +1104,9 @@ impl Store for PgStore {
     async fn update_marketer_rates(
         &self,
         id: Uuid,
-        code: &str,
-        discount: f64,
-        commission: f64,
+        rates: &rec::MarketerRates,
     ) -> Result<(), AppError> {
-        db::marketers::update_rates(self.pool()?, id, code, discount, commission)
+        db::marketers::update_rates(self.pool()?, id, &rate_write(rates))
             .await
             .map_err(db_err)
     }
@@ -1316,6 +1355,10 @@ impl OrderTx for PgOrderTx {
                 phone: row.phone,
                 customer_discount_pct: row.customer_discount_pct,
                 commission_pct: row.commission_pct,
+                status: row.status,
+                code_active: row.code_active,
+                code_starts_at: row.code_starts_at,
+                code_ends_at: row.code_ends_at,
             }))
     }
 
@@ -1337,6 +1380,8 @@ impl OrderTx for PgOrderTx {
             total_usd: order.total_usd,
             coupon_code: order.coupon_code,
             coupon_discount_usd: order.coupon_discount_usd,
+            personal_discount_pct: order.personal_discount_pct,
+            personal_discount_usd: order.personal_discount_usd,
             marketer_id: order.marketer_id,
             commission_pct: order.commission_pct,
             commission_usd: order.commission_usd,
@@ -1349,7 +1394,9 @@ impl OrderTx for PgOrderTx {
         db::orders::insert_order(&mut self.tx, id, &db_order)
             .await
             .map_err(|err| match &err {
-                sqlx::Error::Database(db) if db.code().as_deref() == Some("23505") && order.idempotency_key.is_some() => {
+                sqlx::Error::Database(db)
+                    if db.code().as_deref() == Some("23505") && order.idempotency_key.is_some() =>
+                {
                     AppError::Conflict("Duplicate idempotency key".into())
                 }
                 _ => db_err(err),

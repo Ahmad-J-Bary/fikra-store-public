@@ -108,20 +108,43 @@ pub async fn find_marketer_by_code(
     tx: &mut Transaction<'_, Postgres>,
     code: &str,
 ) -> Result<Option<MarketerCode>, sqlx::Error> {
-    let found: Option<(Uuid, String, f64, f64)> = sqlx::query_as(
-        "SELECT m.user_id, u.phone, m.customer_discount_pct, m.commission_pct
+    let found: Option<(
+        Uuid,
+        String,
+        f64,
+        f64,
+        String,
+        bool,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<chrono::DateTime<chrono::Utc>>,
+    )> = sqlx::query_as(
+        "SELECT m.user_id, u.phone, m.customer_discount_pct, m.commission_pct,
+                m.status, m.code_active, m.code_starts_at, m.code_ends_at
          FROM marketers m JOIN users u ON u.id = m.user_id
-         WHERE upper(m.code) = $1 AND m.status = 'active' AND u.is_active = TRUE",
+         WHERE upper(m.code) = $1 AND u.is_active = TRUE",
     )
     .bind(code)
     .fetch_optional(&mut **tx)
     .await?;
     Ok(found.map(
-        |(user_id, phone, customer_discount_pct, commission_pct)| MarketerCode {
+        |(
             user_id,
             phone,
             customer_discount_pct,
             commission_pct,
+            status,
+            code_active,
+            code_starts_at,
+            code_ends_at,
+        )| MarketerCode {
+            user_id,
+            phone,
+            customer_discount_pct,
+            commission_pct,
+            status,
+            code_active,
+            code_starts_at,
+            code_ends_at,
         },
     ))
 }

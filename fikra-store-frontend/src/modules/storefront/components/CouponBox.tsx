@@ -41,7 +41,19 @@ export function CouponBox() {
             setCode("");
             toast.success(t("common.done"));
           })
-          .catch(() => toast.error(t("coupon.invalid")))
+          .catch((error: unknown) => {
+            const code =
+              error && typeof error === "object" && "code" in error ? String(error.code) : "";
+            toast.error(
+              code === "coupon_inactive"
+                ? t("coupon.inactive")
+                : code === "coupon_expired"
+                  ? t("coupon.expired")
+                  : code === "coupon_not_started"
+                    ? t("coupon.notStarted")
+                    : t("coupon.invalid"),
+            );
+          })
           .finally(() => setBusy(false));
       }}
     >

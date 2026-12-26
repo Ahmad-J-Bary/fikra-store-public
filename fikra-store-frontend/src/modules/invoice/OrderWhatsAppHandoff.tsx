@@ -30,7 +30,7 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
   }, [order]);
 
   useEffect(() => {
-    if (current.invoicePdfReady || app.role !== "customer") return;
+    if (current.invoicePdfReady || (app.role !== "customer" && !app.marketerSignedIn)) return;
     let cancelled = false;
     void api
       .myOrder(current.no)
@@ -43,7 +43,7 @@ export function OrderWhatsAppHandoff({ order }: { order: Order }) {
     return () => {
       cancelled = true;
     };
-  }, [app.role, current.invoicePdfReady, current.no]);
+  }, [app.role, app.marketerSignedIn, current.invoicePdfReady, current.no]);
   const whatsapp = app.settings.whatsapp || STORE.whatsapp;
 
   return (

@@ -17,7 +17,9 @@ import { formatOrderMoney, waLink } from "@/shared/lib/format";
 import { sendOrderPdfToWhatsApp } from "@/shared/lib/order-whatsapp";
 import {
   nextStatus,
+  orderDiscountUsd,
   orderGrandUsd,
+  orderPersonalDiscount,
   type Currency,
   type OrderStatus,
   type PaymentStatus,
@@ -112,24 +114,32 @@ export function OrderLines(props: Record<string, any>) {
             </table>
           </div>
           <div className="grid gap-1.5 border-t bg-surface-muted px-3 py-2.5 text-sm font-bold">
-            {Boolean(order.couponDiscountUsd && order.couponDiscountUsd > 0) && (
+            {orderDiscountUsd(order) > 0 && (
               <>
                 <div className="flex items-center justify-between gap-2">
                   <span>{t("cart.subtotal")}</span>
                   <span className="ltr-iso">
                     {formatOrderMoney(
-                      order.lines.reduce((sum, line) => sum + line.unitUsd * line.qty, 0),
+                      order.lines.reduce(
+                        (sum: number, line: { unitUsd: number; qty: number }) =>
+                          sum + line.unitUsd * line.qty,
+                        0,
+                      ),
                       order.paymentCurrency,
                       order.paymentRate,
                     )}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-success">
-                  <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
+                  <span>
+                    {orderPersonalDiscount(order)
+                      ? t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })
+                      : t("coupon.discountLine", { code: order.couponCode ?? "" })}
+                  </span>
                   <span className="ltr-iso">
                     −
                     {formatOrderMoney(
-                      order.couponDiscountUsd ?? 0,
+                      orderDiscountUsd(order),
                       order.paymentCurrency,
                       order.paymentRate,
                     )}

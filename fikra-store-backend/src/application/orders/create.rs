@@ -4,7 +4,7 @@ use crate::application::records::{NewOrder, OrderDto, OrderLineDto, UserRow};
 use crate::domain::catalog::{Availability, Localized};
 use crate::domain::customers::{PriceTier, PricingInput, apply_coupon, commission, discount_pct};
 use crate::domain::digits_only;
-use crate::domain::marketers::normalize_code;
+use crate::domain::marketers::{code_window_open, normalize_code, personal_discount_pct};
 use crate::domain::orders as order_rules;
 use crate::errors::AppError;
 use crate::state::AppState;
@@ -167,23 +167,64 @@ pub async fn create_order(
 
     let mut coupon_code: Option<String> = None;
     let mut coupon_discount = Decimal::ZERO;
+    let mut personal_pct = 0.0;
+    let mut personal_discount = Decimal::ZERO;
     let mut marketer_id: Option<Uuid> = None;
     let mut commission_pct = Decimal::ZERO;
     let mut commission_usd = Decimal::ZERO;
     let mut total = subtotal.round_dp(2);
-
-    if let Some(code) = body
+    let typed_code = body
         .discount_code
         .as_deref()
         .map(normalize_code)
-        .filter(|code| !code.is_empty())
-    {
+        .filter(|code| !code.is_empty());
+
+    if user.role == "marketer" {
+        if typed_code.is_some() {
+            return Err(AppError::coupon("Marketers cannot use a discount code"));
+        }
+        let shop = state
+            .store
+            .load_marketer_shop(user.id)
+            .await?
+            .ok_or_else(|| AppError::Forbidden("Active marketer account required".into()))?;
+        if shop.status != "active" {
+            return Err(AppError::Forbidden(
+                "Active marketer account required".into(),
+            ));
+        }
+        personal_pct =
+            personal_discount_pct(shop.personal_discount_enabled, shop.personal_discount_pct);
+        if personal_pct > 0.0 {
+            let pct = Decimal::try_from(personal_pct).unwrap_or(Decimal::ZERO);
+            let (discount, discounted_total) = apply_coupon(total, pct);
+            personal_discount = discount;
+            total = discounted_total;
+        }
+    } else if user.role != "customer" {
+        return Err(AppError::Forbidden("Customer session required".into()));
+    } else if let Some(code) = typed_code {
         let found = tx
             .find_marketer_by_code(&code)
             .await?
             .ok_or_else(|| AppError::coupon("Invalid discount code"))?;
         if !found.customer_discount_pct.is_finite() || found.customer_discount_pct <= 0.0 {
             return Err(AppError::coupon("Invalid discount code"));
+        }
+        if !code_window_open(
+            found.status == "active",
+            found.code_active,
+            found.code_starts_at,
+            found.code_ends_at,
+            state.clock.now(),
+        ) {
+            return Err(coupon_window_error(
+                found.status == "active",
+                found.code_active,
+                found.code_starts_at,
+                found.code_ends_at,
+                state.clock.now(),
+            ));
         }
         if digits_only(&body.phone) == digits_only(&found.phone) {
             return Err(AppError::coupon("You cannot use your own discount code"));
@@ -217,30 +258,33 @@ pub async fn create_order(
         "none"
     };
 
-    let insert_result = tx.insert_order(
-        order_id,
-        &NewOrder {
-            order_no: &order_no,
-            user_id: customer_id,
-            customer_name: body.name.trim(),
-            customer_phone: body.phone.trim(),
-            city: body.city.trim(),
-            address: body.address.trim(),
-            note: body.note.trim(),
-            total_usd: to_f64(total),
-            coupon_code: coupon_code.as_deref(),
-            coupon_discount_usd: to_f64(coupon_discount),
-            marketer_id,
-            commission_pct: to_f64(commission_pct),
-            commission_usd: to_f64(commission_usd),
-            commission_status,
-            invoice_pdf_token: &invoice_pdf_token,
-            payment_currency: &payment_currency,
-            payment_rate,
-            idempotency_key: normalized_key,
-        },
-    )
-    .await;
+    let insert_result = tx
+        .insert_order(
+            order_id,
+            &NewOrder {
+                order_no: &order_no,
+                user_id: customer_id,
+                customer_name: body.name.trim(),
+                customer_phone: body.phone.trim(),
+                city: body.city.trim(),
+                address: body.address.trim(),
+                note: body.note.trim(),
+                total_usd: to_f64(total),
+                coupon_code: coupon_code.as_deref(),
+                coupon_discount_usd: to_f64(coupon_discount),
+                personal_discount_pct: personal_pct,
+                personal_discount_usd: to_f64(personal_discount),
+                marketer_id,
+                commission_pct: to_f64(commission_pct),
+                commission_usd: to_f64(commission_usd),
+                commission_status,
+                invoice_pdf_token: &invoice_pdf_token,
+                payment_currency: &payment_currency,
+                payment_rate,
+                idempotency_key: normalized_key,
+            },
+        )
+        .await;
     if let Err(err) = insert_result {
         if matches!(&err, AppError::Conflict(msg) if msg == "Duplicate idempotency key")
             && let Some(key) = normalized_key
@@ -282,4 +326,22 @@ pub async fn create_order(
         .load_order(&order_no)
         .await?
         .ok_or_else(|| AppError::Internal("Order was saved but could not be loaded".into()))
+}
+
+fn coupon_window_error(
+    marketer_active: bool,
+    code_active: bool,
+    starts_at: Option<chrono::DateTime<chrono::Utc>>,
+    ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> AppError {
+    if !marketer_active || !code_active {
+        AppError::coupon("Discount code is inactive")
+    } else if starts_at.is_some_and(|start| now < start) {
+        AppError::coupon("Discount code is not active yet")
+    } else if ends_at.is_some_and(|end| now > end) {
+        AppError::coupon("Discount code has expired")
+    } else {
+        AppError::coupon("Invalid discount code")
+    }
 }

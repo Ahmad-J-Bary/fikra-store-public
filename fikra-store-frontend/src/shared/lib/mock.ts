@@ -128,9 +128,18 @@ export function orderTotalUsd(o: Order): number {
   return o.lines.reduce((sum, l) => sum + l.unitUsd * l.qty, 0);
 }
 
-/** What the customer pays after the coupon discount. */
+/** Coupon or personal discount on this order. The two never stack. */
+export function orderDiscountUsd(o: Order): number {
+  return (o.couponDiscountUsd ?? 0) + (o.personalDiscountUsd ?? 0);
+}
+
+export function orderPersonalDiscount(o: Order): boolean {
+  return (o.personalDiscountUsd ?? 0) > 0;
+}
+
+/** What the buyer pays after the coupon or personal discount. */
 export function orderGrandUsd(o: Order): number {
-  return Math.max(0, orderTotalUsd(o) - (o.couponDiscountUsd ?? 0));
+  return Math.max(0, orderTotalUsd(o) - orderDiscountUsd(o));
 }
 
 export function lineUsd(l: OrderLine): number {

@@ -1,5 +1,5 @@
 import { Handshake, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   api,
@@ -10,11 +10,15 @@ import {
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
-import { ConfirmDialog, Field } from "@/shared/kit";
+import { ConfirmDialog, Field, SwitchRow } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-
-const CODE_PATTERN = /^[A-Z0-9_-]{3,20}$/;
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import {
+  validateMarketerRates,
+  type MarketerRateErrorKey,
+  type MarketerRateField,
+} from "@/modules/admin/marketers/marketer-panel-validate";
 
 function statusKey(status: MarketerStatus): string {
   if (status === "active") return "adminMarketers.statusActive";
@@ -67,16 +71,62 @@ function payoutLabel(t: (key: string) => string, method: string) {
   return keys[method] ? t(keys[method]) : method;
 }
 
+function toLocalInput(iso?: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocalInput(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const date = new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 function seedRates(detail: MarketerAdminDetail, defaults: MarketerDefaults) {
   const pendingNew = detail.status === "pending" && !detail.code;
   return {
     code: detail.code || (pendingNew ? `FIKRA${Math.floor(100 + Math.random() * 900)}` : ""),
-    discount: String(
-      pendingNew ? defaults.customerDiscountPct || 5 : detail.customerDiscountPct,
-    ),
+    discount: String(pendingNew ? defaults.customerDiscountPct || 5 : detail.customerDiscountPct),
     commission: String(pendingNew ? defaults.commissionPct || 5 : detail.commissionPct),
+    personal: String(detail.personalDiscountPct ?? 0),
+    personalEnabled: Boolean(detail.personalDiscountEnabled),
+    codeActive: detail.codeActive ?? true,
+    codeLimited: Boolean(detail.codeEndsAt),
+    ends: toLocalInput(detail.codeEndsAt),
   };
 }
+
+function PanelBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid min-w-0 gap-3 rounded-2xl border bg-card p-3">
+      <h3 className="text-xs font-black">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function DetailField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid min-w-0 gap-1">
+      <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
+      <dd className="whitespace-pre-wrap break-words text-sm font-bold leading-relaxed text-foreground">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+const RATE_FIELD_IDS: Record<MarketerRateField, string> = {
+  code: "marketer-panel-code",
+  discount: "marketer-panel-discount",
+  commission: "marketer-panel-commission",
+  personal: "marketer-panel-personal",
+  ends: "marketer-panel-ends",
+};
 
 export function MarketerPanel({
   marketerId,
@@ -94,13 +144,37 @@ export function MarketerPanel({
   const [code, setCode] = useState("");
   const [discountPct, setDiscountPct] = useState("");
   const [commissionPct, setCommissionPct] = useState("");
-  const [saved, setSaved] = useState({ code: "", discount: "", commission: "" });
+  const [personalPct, setPersonalPct] = useState("0");
+  const [personalEnabled, setPersonalEnabled] = useState(false);
+  const [codeActive, setCodeActive] = useState(true);
+  const [codeLimited, setCodeLimited] = useState(false);
+  const [codeEnds, setCodeEnds] = useState("");
+  const [saved, setSaved] = useState({
+    code: "",
+    discount: "",
+    commission: "",
+    personal: "0",
+    personalEnabled: false,
+    codeActive: true,
+    codeLimited: false,
+    ends: "",
+  });
+  const [errors, setErrors] = useState<Partial<Record<MarketerRateField, MarketerRateErrorKey>>>(
+    {},
+  );
   const [busy, setBusy] = useState(false);
   const [leaveDialog, setLeaveDialog] = useState(false);
   const [confirm, setConfirm] = useState<"reject" | "suspend" | null>(null);
 
   const dirty =
-    code !== saved.code || discountPct !== saved.discount || commissionPct !== saved.commission;
+    code !== saved.code ||
+    discountPct !== saved.discount ||
+    commissionPct !== saved.commission ||
+    personalPct !== saved.personal ||
+    personalEnabled !== saved.personalEnabled ||
+    codeActive !== saved.codeActive ||
+    codeLimited !== saved.codeLimited ||
+    codeEnds !== saved.ends;
 
   const applyDetail = useCallback((next: MarketerAdminDetail, defaults: MarketerDefaults) => {
     const rates = seedRates(next, defaults);
@@ -108,7 +182,13 @@ export function MarketerPanel({
     setCode(rates.code);
     setDiscountPct(rates.discount);
     setCommissionPct(rates.commission);
+    setPersonalPct(rates.personal);
+    setPersonalEnabled(rates.personalEnabled);
+    setCodeActive(rates.codeActive);
+    setCodeLimited(rates.codeLimited);
+    setCodeEnds(rates.ends);
     setSaved(rates);
+    setErrors({});
   }, []);
 
   const load = useCallback(async () => {
@@ -138,28 +218,48 @@ export function MarketerPanel({
     onClose();
   };
 
+  const clearError = (field: MarketerRateField) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const fieldError = (field: MarketerRateField) =>
+    errors[field] ? t(`adminMarketers.${errors[field]}`) : undefined;
+
   const save = () => {
     if (!detail || busy) return;
-    const cleanCode = code.trim().toUpperCase();
-    const discount = Number(discountPct);
-    const commission = Number(commissionPct);
-    if (!CODE_PATTERN.test(cleanCode)) {
-      toast.error(t("adminMarketers.codeInvalid"));
+    const checked = validateMarketerRates({
+      code,
+      discountPct,
+      commissionPct,
+      personalPct,
+      codeLimited,
+      codeEnds,
+    });
+    if (!checked.ok) {
+      setErrors(checked.errors);
+      const first = (["code", "discount", "commission", "personal", "ends"] as const).find(
+        (field) => checked.errors[field],
+      );
+      if (first) document.getElementById(RATE_FIELD_IDS[first])?.focus();
       return;
     }
-    if (
-      !Number.isFinite(discount) ||
-      discount <= 0 ||
-      discount > 100 ||
-      !Number.isFinite(commission) ||
-      commission < 0 ||
-      commission > 100
-    ) {
-      toast.error(t("adminMarketers.pctInvalid"));
-      return;
-    }
+    setErrors({});
     setBusy(true);
-    const input = { code: cleanCode, customerDiscountPct: discount, commissionPct: commission };
+    const input = {
+      code: checked.values.code,
+      customerDiscountPct: checked.values.customerDiscountPct,
+      commissionPct: checked.values.commissionPct,
+      personalDiscountPct: checked.values.personalDiscountPct,
+      personalDiscountEnabled: personalEnabled,
+      codeActive,
+      codeStartsAt: null,
+      codeEndsAt: codeLimited ? fromLocalInput(codeEnds) : null,
+    };
     const call =
       detail.status === "pending"
         ? api.approveMarketer(detail.id, input)
@@ -225,9 +325,35 @@ export function MarketerPanel({
   };
 
   const earnedOrders =
-    detail?.orders.filter((order) => order.commissionStatus === "earned").map((order) => order.no) ??
-    [];
-  const canEditRates = detail?.status === "pending" || detail?.status === "active" || detail?.status === "suspended";
+    detail?.orders
+      .filter((order) => order.commissionStatus === "earned")
+      .map((order) => order.no) ?? [];
+  const canEditRates =
+    detail?.status === "pending" || detail?.status === "active" || detail?.status === "suspended";
+
+  const channelsValue =
+    detail && detail.channels.length > 0
+      ? detail.channels.map((channel) => channelLabel(t, channel)).join(" · ")
+      : t("adminMarketers.noChannels");
+  const payoutsValue =
+    detail && detail.payoutMethods.length > 0
+      ? detail.payoutMethods
+          .map((method) => {
+            const number = method.details?.number ? ` — ${method.details.number}` : "";
+            const fav = detail.payoutFav === method.k ? ` (${t("adminMarketers.payoutFav")})` : "";
+            return `${payoutLabel(t, method.k)}${number}${fav}`;
+          })
+          .join("\n")
+      : t("adminMarketers.noPayouts");
+  const contactValue =
+    detail && (detail.instagram || detail.whatsapp)
+      ? [
+          detail.instagram ? `Instagram: ${detail.instagram}` : null,
+          detail.whatsapp ? `WhatsApp: ${detail.whatsapp}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : t("adminMarketers.noContact");
 
   return (
     <>
@@ -292,102 +418,72 @@ export function MarketerPanel({
             <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden />
           </div>
         ) : detail ? (
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                  statusTone(detail.status),
-                )}
-              >
-                {t(statusKey(detail.status))}
-              </span>
-              <span className="ltr-iso text-sm font-bold">{detail.phone}</span>
-              <span className="ltr-iso ms-auto text-sm font-black">{detail.code || "—"}</span>
+          <div className="grid min-w-0 gap-3">
+            <div className="grid gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                    statusTone(detail.status),
+                  )}
+                >
+                  {t(statusKey(detail.status))}
+                </span>
+                <span className="ltr-iso text-sm font-bold tabular-nums">{detail.phone}</span>
+                <span className="ltr-iso ms-auto text-sm font-black">{detail.code || "—"}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("adminMarketers.joined")}: {app.date(detail.createdAt)}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t("adminMarketers.joined")}: {app.date(detail.createdAt)}
-            </p>
 
-            <section className="rounded-2xl bg-surface-muted p-3 text-xs">
-              <p className="font-bold">{t("adminMarketers.channels")}</p>
-              {detail.channels.length > 0 ? (
-                <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
-                  {detail.channels.map((channel) => (
-                    <span key={channel}>{channelLabel(t, channel)}</span>
-                  ))}
-                </p>
-              ) : (
-                <p className="mt-1 text-muted-foreground">{t("adminMarketers.noChannels")}</p>
-              )}
-              {detail.profileLink ? (
-                <p className="mt-2">
-                  <span className="font-bold">{t("adminMarketers.profileLink")}:</span>{" "}
-                  <span className="ltr-iso text-muted-foreground">{detail.profileLink}</span>
-                </p>
-              ) : null}
-              <p className="mt-2 font-bold">{t("adminMarketers.payouts")}</p>
-              {detail.payoutMethods.length > 0 ? (
-                <ul className="mt-1 grid gap-1 text-muted-foreground">
-                  {detail.payoutMethods.map((method) => (
-                    <li key={method.k}>
-                      {payoutLabel(t, method.k)}
-                      {method.details?.number ? (
-                        <span className="ltr-iso"> — {method.details.number}</span>
-                      ) : null}
-                      {detail.payoutFav === method.k ? ` (${t("adminMarketers.payoutFav")})` : ""}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-muted-foreground">{t("adminMarketers.noPayouts")}</p>
-              )}
-              <p className="mt-2 font-bold">{t("adminMarketers.contact")}</p>
-              {detail.instagram || detail.whatsapp ? (
-                <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
-                  {detail.instagram ? (
-                    <span className="ltr-iso">Instagram: {detail.instagram}</span>
-                  ) : null}
-                  {detail.whatsapp ? (
-                    <span className="ltr-iso">WhatsApp: {detail.whatsapp}</span>
-                  ) : null}
-                </p>
-              ) : (
-                <p className="mt-1 text-muted-foreground">{t("adminMarketers.noContact")}</p>
-              )}
-              {detail.note ? (
-                <p className="mt-2">
-                  <span className="font-bold">{t("adminMarketers.bio")}:</span> {detail.note}
-                </p>
-              ) : null}
+            <section className="rounded-2xl border bg-surface-muted p-3.5">
+              <h3 className="text-xs font-black">{t("adminMarketers.details")}</h3>
+              <dl className="mt-3 grid gap-3.5">
+                <DetailField label={t("adminMarketers.channels")} value={channelsValue} />
+                <DetailField
+                  label={t("adminMarketers.profileLink")}
+                  value={detail.profileLink || "—"}
+                />
+                <DetailField label={t("adminMarketers.payouts")} value={payoutsValue} />
+                <DetailField label={t("adminMarketers.contact")} value={contactValue} />
+                <DetailField label={t("adminMarketers.bio")} value={detail.note || "—"} />
+              </dl>
             </section>
 
             {canEditRates ? (
               <form
-                className="grid gap-3"
+                className="grid min-w-0 gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
                   save();
                 }}
               >
-                <Field
-                  label={t("adminMarketers.code")}
-                  htmlFor="marketer-panel-code"
-                  required
-                  hint={t("adminMarketers.codeHint")}
-                >
-                  <Input
-                    id="marketer-panel-code"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    className="ltr-iso h-11 uppercase"
-                  />
-                </Field>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <PanelBlock title={t("adminMarketers.codeSection")}>
                   <Field
+                    label={t("adminMarketers.code")}
+                    htmlFor="marketer-panel-code"
+                    required
+                    hint={t("adminMarketers.codeHint")}
+                    error={fieldError("code")}
+                  >
+                    <Input
+                      id="marketer-panel-code"
+                      value={code}
+                      aria-invalid={Boolean(errors.code) || undefined}
+                      onChange={(event) => {
+                        setCode(event.target.value.toUpperCase());
+                        clearError("code");
+                      }}
+                      className="ltr-iso h-11 w-full min-w-0 uppercase"
+                    />
+                  </Field>
+                  <Field
+                    inline
                     label={t("adminMarketers.discountPct")}
                     htmlFor="marketer-panel-discount"
                     required
+                    error={fieldError("discount")}
                   >
                     <Input
                       id="marketer-panel-discount"
@@ -396,14 +492,20 @@ export function MarketerPanel({
                       max={100}
                       step="0.5"
                       value={discountPct}
-                      onChange={(event) => setDiscountPct(event.target.value)}
-                      className="ltr-iso h-11"
+                      aria-invalid={Boolean(errors.discount) || undefined}
+                      onChange={(event) => {
+                        setDiscountPct(event.target.value);
+                        clearError("discount");
+                      }}
+                      className="ltr-iso ms-auto h-11 w-24 shrink-0 tabular-nums"
                     />
                   </Field>
                   <Field
+                    inline
                     label={t("adminMarketers.commissionPct")}
                     htmlFor="marketer-panel-commission"
                     required
+                    error={fieldError("commission")}
                   >
                     <Input
                       id="marketer-panel-commission"
@@ -412,66 +514,152 @@ export function MarketerPanel({
                       max={100}
                       step="0.5"
                       value={commissionPct}
-                      onChange={(event) => setCommissionPct(event.target.value)}
-                      className="ltr-iso h-11"
+                      aria-invalid={Boolean(errors.commission) || undefined}
+                      onChange={(event) => {
+                        setCommissionPct(event.target.value);
+                        clearError("commission");
+                      }}
+                      className="ltr-iso ms-auto h-11 w-24 shrink-0 tabular-nums"
                     />
                   </Field>
-                </div>
+                  <SwitchRow
+                    label={t("adminMarketers.codeActive")}
+                    checked={codeActive}
+                    onChange={setCodeActive}
+                  />
+                  <RadioGroup
+                    value={codeLimited ? "limited" : "unlimited"}
+                    onValueChange={(value) => {
+                      setCodeLimited(value === "limited");
+                      if (value !== "limited") clearError("ends");
+                    }}
+                    dir="rtl"
+                    aria-label={t("adminMarketers.codeWindow")}
+                    className="grid grid-cols-2 gap-2"
+                  >
+                    {(
+                      [
+                        ["unlimited", t("adminMarketers.codeUnlimited")],
+                        ["limited", t("adminMarketers.codeLimited")],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <label
+                        key={value}
+                        className={cn(
+                          "relative flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-surface px-2 py-2.5 md:min-h-0 md:py-1.5",
+                          (value === "limited") === codeLimited && "border-primary bg-accent/30",
+                        )}
+                      >
+                        <RadioGroupItem value={value} aria-label={label} />
+                        <span className="text-xs font-bold md:text-[11px]">{label}</span>
+                      </label>
+                    ))}
+                  </RadioGroup>
+                  {codeLimited ? (
+                    <Field
+                      label={t("adminMarketers.codeEnds")}
+                      htmlFor="marketer-panel-ends"
+                      required
+                      error={fieldError("ends")}
+                    >
+                      <Input
+                        id="marketer-panel-ends"
+                        type="datetime-local"
+                        value={codeEnds}
+                        aria-invalid={Boolean(errors.ends) || undefined}
+                        onChange={(event) => {
+                          setCodeEnds(event.target.value);
+                          clearError("ends");
+                        }}
+                        className="ltr-iso h-11 w-full min-w-0"
+                      />
+                    </Field>
+                  ) : null}
+                </PanelBlock>
+
+                <PanelBlock title={t("adminMarketers.personalSection")}>
+                  <SwitchRow
+                    label={t("adminMarketers.personalEnabled")}
+                    checked={personalEnabled}
+                    onChange={setPersonalEnabled}
+                  />
+                  <Field
+                    label={t("adminMarketers.personalPct")}
+                    htmlFor="marketer-panel-personal"
+                    error={fieldError("personal")}
+                  >
+                    <Input
+                      id="marketer-panel-personal"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={personalPct}
+                      aria-invalid={Boolean(errors.personal) || undefined}
+                      onChange={(event) => {
+                        setPersonalPct(event.target.value);
+                        clearError("personal");
+                      }}
+                      className="ltr-iso h-11 w-full min-w-0 tabular-nums"
+                    />
+                  </Field>
+                </PanelBlock>
               </form>
             ) : null}
 
-            <section>
-              <h3 className="text-sm font-black">{t("adminMarketers.statsTitle")}</h3>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+            <PanelBlock title={t("adminMarketers.statsTitle")}>
+              <div className="grid grid-cols-2 gap-2">
                 {[
                   { label: t("marketer.statsOrders"), value: String(detail.ordersCount) },
                   { label: t("marketer.statsSales"), value: app.money(detail.ordersTotalUsd) },
                   { label: t("marketer.statsPending"), value: app.money(detail.pendingUsd) },
                   { label: t("marketer.statsEarned"), value: app.money(detail.earnedUsd) },
                   { label: t("marketer.statsPaid"), value: app.money(detail.paidUsd) },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl border bg-card p-2.5">
+                ].map((item, index) => (
+                  <div
+                    key={item.label}
+                    className={cn(
+                      "rounded-xl border bg-surface p-2.5",
+                      index === 4 && "col-span-2",
+                    )}
+                  >
                     <p className="text-[11px] font-bold text-muted-foreground">{item.label}</p>
-                    <p className="ltr-iso mt-1 text-sm font-black">{item.value}</p>
+                    <p className="ltr-iso mt-1 text-sm font-black tabular-nums">{item.value}</p>
                   </div>
                 ))}
               </div>
-            </section>
+            </PanelBlock>
 
-            <section>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-black">{t("adminMarketers.ordersTitle")}</h3>
-                {earnedOrders.length > 0 ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => payCommission(earnedOrders)}
-                    className="h-11 min-h-11 rounded-lg px-2.5 text-xs font-bold md:h-8"
-                  >
-                    {t("adminMarketers.payAll")}
-                  </Button>
-                ) : null}
-              </div>
+            <PanelBlock title={t("adminMarketers.ordersTitle")}>
+              {earnedOrders.length > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => payCommission(earnedOrders)}
+                  className="h-11 min-h-11 rounded-lg px-2.5 text-xs font-bold md:h-8"
+                >
+                  {t("adminMarketers.payAll")}
+                </Button>
+              ) : null}
               {detail.orders.length === 0 ? (
-                <p className="mt-2 rounded-xl bg-surface-muted p-3 text-xs text-muted-foreground">
+                <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted-foreground">
                   {t("adminMarketers.noOrders")}
                 </p>
               ) : (
-                <ul className="mt-2 grid gap-2">
+                <ul className="grid gap-2">
                   {detail.orders.map((order) => (
-                    <li
-                      key={order.no}
-                      className="grid gap-2 rounded-xl border p-2.5 text-xs"
-                    >
+                    <li key={order.no} className="grid gap-2 rounded-xl border p-2.5 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="ltr-iso font-black">{order.no}</span>
+                        <span className="ltr-iso font-black tabular-nums">{order.no}</span>
                         <span className="font-bold">{order.customerName}</span>
                         <span className="text-muted-foreground">{app.date(order.createdAt)}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="ltr-iso font-bold">{app.money(order.totalUsd)}</span>
-                        <span className="ltr-iso rounded-full bg-success-soft px-2 py-0.5 font-bold text-success">
+                        <span className="ltr-iso font-bold tabular-nums">
+                          {app.money(order.totalUsd)}
+                        </span>
+                        <span className="ltr-iso rounded-full bg-success-soft px-2 py-0.5 font-bold tabular-nums text-success">
                           {app.money(order.commissionUsd)}
                         </span>
                         <span className="rounded-full bg-muted px-2 py-0.5 font-bold">
@@ -505,7 +693,7 @@ export function MarketerPanel({
                   ))}
                 </ul>
               )}
-            </section>
+            </PanelBlock>
           </div>
         ) : (
           <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted-foreground">

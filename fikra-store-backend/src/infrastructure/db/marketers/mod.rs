@@ -5,8 +5,8 @@ mod admin;
 mod rows;
 
 pub use account::{
-    account_taken, code_info, convert_customer_to_marketer, default_rates, find_marketer_login,
-    load_me, marketer_phone_taken,
+    CodeLookup, account_taken, code_lookup, convert_customer_to_marketer, default_rates,
+    find_marketer_login, load_me, load_shop, marketer_phone_taken,
 };
 pub use admin::{
     approve, code_taken, ensure_marketer, list_marketers, marketer_detail, pay_commissions, reject,
@@ -14,6 +14,6 @@ pub use admin::{
 };
 pub use rows::{
     CodeInfo, ConvertMarketer, DefaultsDto, MarketerAdminDbRow, MarketerAdminDetail,
-    MarketerAdminOrder, MarketerAdminRow, MarketerMe, MarketerOrder, MarketerStats, PayoutDetails,
-    PayoutMethod,
+    MarketerAdminOrder, MarketerAdminRow, MarketerMe, MarketerOrder, MarketerRateWrite,
+    MarketerStats, PayoutDetails, PayoutMethod,
 };

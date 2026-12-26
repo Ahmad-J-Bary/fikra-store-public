@@ -37,7 +37,8 @@ export function CartOrderPanel({
   const app = useApp();
   const { t } = app;
   const navigate = useAppNavigate();
-  const signedIn = app.role === "customer" && app.customer !== null;
+  const marketerShopping = app.marketerSignedIn && app.marketerMe?.status === "active";
+  const signedIn = (app.role === "customer" && app.customer !== null) || marketerShopping;
   const blocked = app.cartHasSoldOut || !app.canOrder;
   const [contact, setContact] = useState<CartContact>(() => loadCartContact());
   const [errors, setErrors] = useState<Errors>({});
@@ -49,8 +50,8 @@ export function CartOrderPanel({
   const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
   const checkoutMoney = (usd: number) => formatOrderMoney(usd, checkoutCurrency, checkoutRate);
 
-  const customerName = app.customer?.name ?? "";
-  const customerPhone = app.customer?.phone ?? "";
+  const customerName = app.customer?.name ?? app.marketerMe?.fullName ?? "";
+  const customerPhone = app.customer?.phone ?? app.marketerMe?.phone ?? "";
   const savedCity = app.addresses[0]?.city ?? "";
   const savedAddress = app.addresses[0]?.address ?? "";
 
@@ -80,11 +81,17 @@ export function CartOrderPanel({
       ...draftOrderFromCart(
         app.cartDetails,
         contact,
-        app.coupon,
-        app.couponDiscountUsd,
+        marketerShopping ? null : app.coupon,
+        marketerShopping ? 0 : app.couponDiscountUsd,
         checkoutCurrency,
         checkoutRate,
       ),
+      ...(marketerShopping && app.couponDiscountUsd > 0
+        ? {
+            personalDiscountUsd: app.couponDiscountUsd,
+            personalDiscountPct: app.marketerMe?.personalDiscountPct ?? 0,
+          }
+        : {}),
       no: draftNo,
     }),
     [
@@ -92,6 +99,8 @@ export function CartOrderPanel({
       contact,
       app.coupon,
       app.couponDiscountUsd,
+      app.marketerMe,
+      marketerShopping,
       draftNo,
       checkoutCurrency,
       checkoutRate,
@@ -151,7 +160,7 @@ export function CartOrderPanel({
         city: contact.city.trim(),
         address: contact.address.trim(),
         note: "",
-        discountCode: app.coupon?.code,
+        discountCode: marketerShopping ? undefined : app.coupon?.code,
         expectedTotal: app.cartGrandTotalUsd,
         currency: checkoutCurrency,
       });
@@ -181,7 +190,7 @@ export function CartOrderPanel({
       const opened = window.open(url, "_blank");
       if (!opened) window.location.href = url;
       toast.success(t("confirm.title"));
-      void navigate(`/order-confirmation/${order.no }`);
+      void navigate(`/order-confirmation/${order.no}`);
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
         toast.error(t("checkout.itemUnavailable"));
@@ -193,8 +202,22 @@ export function CartOrderPanel({
         void navigate("/login?redirect=/cart");
         return;
       }
-      if (error instanceof ApiError && error.code === "invalid_coupon") {
-        toast.error(t("coupon.invalid"));
+      if (
+        error instanceof ApiError &&
+        (error.code === "invalid_coupon" ||
+          error.code === "coupon_inactive" ||
+          error.code === "coupon_expired" ||
+          error.code === "coupon_not_started")
+      ) {
+        toast.error(
+          error.code === "coupon_inactive"
+            ? t("coupon.inactive")
+            : error.code === "coupon_expired"
+              ? t("coupon.expired")
+              : error.code === "coupon_not_started"
+                ? t("coupon.notStarted")
+                : t("coupon.invalid"),
+        );
         app.removeCoupon();
         return;
       }
@@ -300,11 +323,16 @@ export function CartOrderPanel({
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">{t("coupon.discountRow")}</span>
+          <span className="text-muted-foreground">
+            {marketerShopping ? t("coupon.personalRow") : t("coupon.discountRow")}
+          </span>
           <span
-            className={cn("font-bold", app.coupon && app.couponDiscountUsd > 0 && "text-success")}
+            className={cn(
+              "font-bold",
+              app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) && "text-success",
+            )}
           >
-            {app.coupon && app.couponDiscountUsd > 0 ? (
+            {app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) ? (
               <Money
                 usd={app.couponDiscountUsd}
                 minus
@@ -325,7 +353,7 @@ export function CartOrderPanel({
       </div>
 
       <div className="mt-4 grid gap-3">
-        <CouponBox />
+        {marketerShopping ? null : <CouponBox />}
         {blocked && (
           <p role="alert" className="rounded-xl bg-danger-soft p-2.5 text-xs font-bold text-danger">
             {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}

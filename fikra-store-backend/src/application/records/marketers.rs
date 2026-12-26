@@ -9,6 +9,16 @@ pub struct CodeInfo {
     pub customer_discount_pct: f64,
 }
 
+pub struct CodeLookup {
+    pub code: String,
+    pub customer_discount_pct: f64,
+    pub status: String,
+    pub user_active: bool,
+    pub code_active: bool,
+    pub code_starts_at: Option<DateTime<Utc>>,
+    pub code_ends_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct MarketerStats {
@@ -41,6 +51,11 @@ pub struct MarketerMe {
     pub status: String,
     pub customer_discount_pct: f64,
     pub commission_pct: f64,
+    pub personal_discount_pct: f64,
+    pub personal_discount_enabled: bool,
+    pub code_active: bool,
+    pub code_starts_at: Option<String>,
+    pub code_ends_at: Option<String>,
     pub created_at: String,
     pub stats: MarketerStats,
     pub orders: Vec<MarketerOrder>,
@@ -69,6 +84,11 @@ pub struct MarketerAdminRow {
     pub status: String,
     pub customer_discount_pct: f64,
     pub commission_pct: f64,
+    pub personal_discount_pct: f64,
+    pub personal_discount_enabled: bool,
+    pub code_active: bool,
+    pub code_starts_at: Option<DateTime<Utc>>,
+    pub code_ends_at: Option<DateTime<Utc>>,
     pub instagram: String,
     pub whatsapp: String,
     pub note: String,
@@ -111,6 +131,17 @@ pub struct MarketerAdminDetail {
 pub struct DefaultsDto {
     pub customer_discount_pct: f64,
     pub commission_pct: f64,
+}
+
+pub struct MarketerRates {
+    pub code: String,
+    pub customer_discount_pct: f64,
+    pub commission_pct: f64,
+    pub personal_discount_pct: f64,
+    pub personal_discount_enabled: bool,
+    pub code_active: bool,
+    pub code_starts_at: Option<DateTime<Utc>>,
+    pub code_ends_at: Option<DateTime<Utc>>,
 }
 
 pub struct ConvertMarketer<'a> {

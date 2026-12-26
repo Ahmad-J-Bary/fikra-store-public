@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, FileText, MessageCircle } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { waLink } from "@/shared/lib/format";
-import { orderGrandUsd, orderTotalUsd } from "@/shared/lib/mock";
+import { orderDiscountUsd, orderGrandUsd, orderPersonalDiscount, orderTotalUsd } from "@/shared/lib/mock";
 import { EmptyState, Money, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 
@@ -94,7 +94,7 @@ function CustomerOrderPage() {
           })}
         </ul>
         <div className="mt-3 grid gap-1.5 rounded-2xl bg-surface-muted p-3 text-sm font-bold">
-          {Boolean(order.couponDiscountUsd && order.couponDiscountUsd > 0) && (
+          {orderDiscountUsd(order) > 0 && (
             <>
               <div className="flex items-center justify-between gap-2">
                 <span>{t("cart.subtotal")}</span>
@@ -105,9 +105,13 @@ function CustomerOrderPage() {
                 />
               </div>
               <div className="flex items-center justify-between gap-2 text-success">
-                <span>{t("coupon.discountLine", { code: order.couponCode ?? "" })}</span>
+                <span>
+                  {orderPersonalDiscount(order)
+                    ? t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })
+                    : t("coupon.discountLine", { code: order.couponCode ?? "" })}
+                </span>
                 <Money
-                  usd={order.couponDiscountUsd ?? 0}
+                  usd={orderDiscountUsd(order)}
                   currency={order.paymentCurrency}
                   rate={order.paymentRate}
                   minus

@@ -15,7 +15,7 @@ import type {
   PriceTier,
   Customer,
 } from "@/shared/lib/mock";
-import type { NotificationItem, MerchantApplication } from "@/shared/lib/api";
+import type { MarketerMe, NotificationItem, MerchantApplication } from "@/shared/lib/api";
 import type {
   CartDetail,
   DeviceWidth,
@@ -53,6 +53,8 @@ export interface AppContextValue extends PersistedState {
   sessionChecked: boolean;
   /** True when the current cookie belongs to a marketer account. */
   marketerSignedIn: boolean;
+  /** Loaded marketer profile while a marketer cookie is present. */
+  marketerMe: MarketerMe | null;
   /** True when this customer is a merchant or has a pending merchant application. */
   blocksMarketerJoin: boolean;
   refreshProgramSession: () => Promise<void>;

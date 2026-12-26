@@ -4,7 +4,13 @@ import { InvoiceSheet as InvoiceSheetView } from "@fikra/ui";
 import { useApp } from "@/shared/lib/app-state";
 import { downloadOrderPdf } from "@/shared/lib/order-whatsapp";
 import { formatAmount, formatOrderMoney } from "@/shared/lib/format";
-import { orderGrandUsd, orderTotalUsd, type Order } from "@/shared/lib/mock";
+import {
+  orderDiscountUsd,
+  orderGrandUsd,
+  orderPersonalDiscount,
+  orderTotalUsd,
+  type Order,
+} from "@/shared/lib/mock";
 import { BrandMark } from "@/modules/storefront/components/Chrome";
 
 export function InvoiceSheet({
@@ -103,13 +109,15 @@ export function InvoiceSheet({
       qtyLabel={t("invoice.qty")}
       unitLabel={t("invoice.unit")}
       lineTotalLabel={t("invoice.lineTotal")}
-      {...(order.couponDiscountUsd && order.couponDiscountUsd > 0
+      {...(orderDiscountUsd(order) > 0
         ? {
             coupon: {
               subtotalLabel: t("cart.subtotal"),
               subtotal: money(orderTotalUsd(order)),
-              discountLabel: t("coupon.discountLine", { code: order.couponCode ?? "" }),
-              discount: money(order.couponDiscountUsd ?? 0),
+              discountLabel: orderPersonalDiscount(order)
+                ? t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })
+                : t("coupon.discountLine", { code: order.couponCode ?? "" }),
+              discount: money(orderDiscountUsd(order)),
             },
           }
         : {})}
