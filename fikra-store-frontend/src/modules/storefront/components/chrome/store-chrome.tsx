@@ -4,6 +4,7 @@ import { SocialGlyph } from "../SocialIcons";
 import { useApp } from "@/shared/lib/app-state";
 import { waLink } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { useAppLocation } from "@/shared/navigation";
 import { Header } from "./header";
 import { StoreUnavailable } from "./store-unavailable";
 import { Footer } from "./footer";
@@ -13,6 +14,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
   const isBrand = app.theme.palette === "brand";
+  const productPage = useAppLocation().pathname.startsWith("/product/");
 
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const bagHeaderRef = useRef<HTMLDivElement>(null);
@@ -22,7 +24,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
    * until the handle is fully gone. After that the page scrolls normally.
    */
   useEffect(() => {
-    if (!isBrand) return;
+    if (!isBrand || productPage) return;
 
     const shell = bagHeaderRef.current;
     if (!shell) return;
@@ -138,7 +140,7 @@ export function StoreChrome({ children }: { children: ReactNode }) {
 
       shell.style.removeProperty("--bag-collapse-progress");
     };
-  }, [isBrand]);
+  }, [isBrand, productPage]);
 
   /**
    * The storefront header hides while the page scrolls down and comes back
@@ -194,40 +196,46 @@ export function StoreChrome({ children }: { children: ReactNode }) {
    * Other palettes retain the original announcement bar and sticky header.
    */
   const chromeHeader = isBrand ? (
-    <div ref={bagHeaderRef} data-chrome className="fikra-bag-shell" data-bag-header>
-      <div className="fikra-bag-handle">
-        {/* Back half of the handle ring: the strip sits above it on the right */}
-        <span className="fikra-bag-handle-loop" aria-hidden="true" />
+    productPage ? (
+      <div data-chrome className="sticky top-0 z-40">
+        <Header />
+      </div>
+    ) : (
+      <div ref={bagHeaderRef} data-chrome className="fikra-bag-shell" data-bag-header>
+        <div className="fikra-bag-handle">
+          {/* Back half of the handle ring: the strip sits above it on the right */}
+          <span className="fikra-bag-handle-loop" aria-hidden="true" />
 
-        {/* Continuous announcement strip that passes through the handle opening */}
-        <div
-          className={cn("fikra-bag-announcement", announcementDismissed && "is-dismissed")}
-          role="status"
-          aria-hidden={announcementDismissed}
-          inert={announcementDismissed}
-        >
-          <p className="fikra-bag-announcement-text">{t("store.announcement")}</p>
-
-          <button
-            type="button"
-            onClick={() => setAnnouncementDismissed(true)}
-            aria-label={t("store.dismiss")}
-            className="fikra-bag-dismiss"
+          {/* Continuous announcement strip that passes through the handle opening */}
+          <div
+            className={cn("fikra-bag-announcement", announcementDismissed && "is-dismissed")}
+            role="status"
+            aria-hidden={announcementDismissed}
+            inert={announcementDismissed}
           >
-            <X className="size-3.5" aria-hidden="true" />
-          </button>
+            <p className="fikra-bag-announcement-text">{t("store.announcement")}</p>
+
+            <button
+              type="button"
+              onClick={() => setAnnouncementDismissed(true)}
+              aria-label={t("store.dismiss")}
+              className="fikra-bag-dismiss"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Front half of the handle ring: it overlaps the strip on the left */}
+          <span className="fikra-bag-handle-loop fikra-bag-handle-loop-front" aria-hidden="true" />
         </div>
 
-        {/* Front half of the handle ring: it overlaps the strip on the left */}
-        <span className="fikra-bag-handle-loop fikra-bag-handle-loop-front" aria-hidden="true" />
+        <Header />
       </div>
-
-      <Header />
-    </div>
+    )
   ) : (
     // Keep your existing non-brand implementation unchanged.
     <>
-      {!announcementDismissed && (
+      {!productPage && !announcementDismissed && (
         <div data-chrome className="relative bg-ink text-ink-foreground">
           <p className="mx-auto max-w-7xl px-10 py-1.5 text-center text-[11px] font-bold sm:text-xs">
             {t("store.announcement")}
@@ -253,14 +261,21 @@ export function StoreChrome({ children }: { children: ReactNode }) {
       <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         {chromeHeader}
         <StoreUnavailable />
-        <Footer />
+        {!productPage && <Footer />}
         <BottomNav />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div
+      className={cn(
+        "flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0",
+        productPage
+          ? "h-dvh overflow-hidden md:h-auto md:min-h-screen md:overflow-visible"
+          : "min-h-screen",
+      )}
+    >
       {chromeHeader}
 
       {app.storeStatus === "paused" && (
@@ -274,9 +289,11 @@ export function StoreChrome({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="flex-1">{children}</main>
+      <main className={cn("flex-1", productPage && "min-h-0 max-md:overflow-y-auto")}>
+        {children}
+      </main>
 
-      <Footer />
+      {!productPage && <Footer />}
 
       <BottomNav />
 

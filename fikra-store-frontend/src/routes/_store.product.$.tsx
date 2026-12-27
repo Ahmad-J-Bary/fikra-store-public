@@ -1,14 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  Heart,
-  Play,
-  Share2,
-  ShoppingBag,
-  ShoppingCart,
-} from "lucide-react";
+import { Check, ChevronDown, Heart, Play, Share2, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDuration, useVideoMeta } from "@/modules/storefront/product/use-video-meta";
 import { toast } from "sonner";
@@ -186,14 +177,17 @@ function ProductPage() {
   };
 
   return (
-    <div ref={rootRef} className="relative pb-24 md:pb-16 lg:pb-10">
-      <div className="pt-0 sm:pt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
+    <div
+      ref={rootRef}
+      className="relative max-md:flex max-md:h-full max-md:min-h-0 max-md:flex-col max-md:overflow-hidden md:pb-16 lg:pb-10"
+    >
+      <div className="pt-0 max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col sm:pt-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-4">
         <section
           ref={galleryRef}
           aria-label={t("product.gallery")}
-          className="min-w-0 max-lg:sticky max-lg:top-0 max-lg:z-0"
+          className="min-w-0 max-md:flex max-md:shrink-0 max-md:flex-col max-lg:sticky max-lg:top-0 max-lg:z-0"
         >
-          <div className="sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-36 lg:mx-0 lg:max-w-none lg:px-0">
+          <div className="max-md:flex max-md:flex-col sm:mx-auto sm:max-w-7xl sm:px-4 lg:sticky lg:top-24 lg:mx-0 lg:max-w-none lg:px-0">
             <div
               className={cn(
                 "fikra-pdp-stage relative w-full overflow-hidden border-b select-none [touch-action:pan-y_pinch-zoom] sm:rounded-3xl sm:border",
@@ -219,7 +213,7 @@ function ProductPage() {
               }}
               onDragStart={(event) => event.preventDefault()}
             >
-              <div className="mx-auto flex h-[min(100vw,62svh)] max-w-[1440px] items-center justify-center sm:h-[min(60vw,520px)] lg:h-[min(62vh,600px)]">
+              <div className="mx-auto flex h-[min(52vw,28dvh)] max-w-[1440px] items-center justify-center md:h-[min(60vw,520px)] lg:h-[min(62vh,600px)]">
                 {isVideo && videoSrc ? (
                   <video
                     key={videoSrc}
@@ -280,68 +274,70 @@ function ProductPage() {
                 </div>
               )}
             </div>
-          </div>
 
-          {total > 1 && (
-            <div className="fikra-pdp-thumbs no-scrollbar mx-auto mt-3 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-4 sm:gap-2.5 lg:mx-0 lg:justify-start lg:px-0">
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`${t("product.gallery")} ${i + 1}`}
-                  aria-current={i === index}
-                  className={cn(
-                    "size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition sm:size-20",
-                    i === index
-                      ? "border-primary"
-                      : "border-transparent opacity-70 hover:opacity-100",
-                  )}
-                >
-                  <ProductArt product={product} index={i} iconClass="size-5 sm:size-7" />
-                </button>
-              ))}
-              {videoSrc && (
-                <button
-                  type="button"
-                  onClick={() => setIndex(images.length)}
-                  aria-label={t("media.video")}
-                  aria-current={isVideo}
-                  className={cn(
-                    "relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 bg-ink transition sm:size-20",
-                    isVideo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
-                  )}
-                >
-                  {videoMeta?.poster ? (
-                    <img src={videoMeta.poster} alt="" className="size-full object-cover" />
-                  ) : (
-                    <video
-                      src={`${videoSrc}#t=0.1`}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="size-full object-cover"
-                      aria-hidden
-                      tabIndex={-1}
-                    />
-                  )}
-                  <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
-                    <span className="grid size-8 place-items-center rounded-full bg-white/90 text-ink">
-                      <Play className="size-4 rtl:rotate-180" aria-hidden />
+            {total > 1 && (
+              <div className="fikra-pdp-thumbs no-scrollbar mx-auto mt-2 flex max-w-7xl items-center justify-center gap-2 overflow-x-auto px-4 sm:mt-3 sm:gap-2.5 sm:px-0 lg:mx-0 lg:justify-start">
+                {images.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => goTo(i)}
+                    aria-label={`${t("product.gallery")} ${i + 1}`}
+                    aria-current={i === index}
+                    className={cn(
+                      "size-12 shrink-0 overflow-hidden rounded-xl border-2 transition sm:size-16 lg:size-20 lg:rounded-2xl",
+                      i === index
+                        ? "border-primary"
+                        : "border-transparent opacity-70 hover:opacity-100",
+                    )}
+                  >
+                    <ProductArt product={product} index={i} iconClass="size-5 sm:size-7" />
+                  </button>
+                ))}
+                {videoSrc && (
+                  <button
+                    type="button"
+                    onClick={() => setIndex(images.length)}
+                    aria-label={t("media.video")}
+                    aria-current={isVideo}
+                    className={cn(
+                      "relative size-12 shrink-0 overflow-hidden rounded-xl border-2 bg-ink transition sm:size-16 lg:size-20 lg:rounded-2xl",
+                      isVideo
+                        ? "border-primary"
+                        : "border-transparent opacity-70 hover:opacity-100",
+                    )}
+                  >
+                    {videoMeta?.poster ? (
+                      <img src={videoMeta.poster} alt="" className="size-full object-cover" />
+                    ) : (
+                      <video
+                        src={`${videoSrc}#t=0.1`}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="size-full object-cover"
+                        aria-hidden
+                        tabIndex={-1}
+                      />
+                    )}
+                    <span className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/30">
+                      <span className="grid size-6 place-items-center rounded-full bg-white/90 text-ink sm:size-8">
+                        <Play className="size-3.5 rtl:rotate-180 sm:size-4" aria-hidden />
+                      </span>
                     </span>
-                  </span>
-                  {videoMeta && videoMeta.duration > 0 && (
-                    <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
-                      {formatDuration(videoMeta.duration)}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
-          )}
+                    {videoMeta && videoMeta.duration > 0 && (
+                      <span className="pointer-events-none absolute bottom-1 inset-e-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white ltr-iso">
+                        {formatDuration(videoMeta.duration)}
+                      </span>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
-        <div className="relative z-10 mx-auto mt-3 max-w-2xl rounded-t-3xl bg-background px-4 pt-3 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:rounded-none lg:px-0 lg:pt-0">
+        <div className="relative z-10 mx-auto mt-2 max-w-2xl min-h-0 shrink rounded-t-3xl bg-background px-4 pt-3 sm:mt-8 lg:mx-0 lg:mt-0 lg:max-w-none lg:rounded-none lg:px-0 lg:pt-0">
           <section className="grid content-start gap-3 lg:gap-5">
             <h1 className="text-xl font-black leading-tight sm:text-2xl md:text-3xl lg:text-[2.1rem]">
               {product.name.ar}
@@ -375,7 +371,7 @@ function ProductPage() {
             )}
 
             {colors.length > 0 && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-sm:pe-16">
                 <span className="shrink-0 text-sm font-bold">{t("product.color")}</span>
                 <Popover open={colorOpen} onOpenChange={setColorOpen}>
                   <PopoverTrigger
@@ -455,47 +451,68 @@ function ProductPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 max-sm:pe-16">
               <span className="text-sm font-bold">{t("product.quantity")}</span>
               <QtyStepper value={qty} onChange={setQty} />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={soldOut || !app.canOrder}
-                onClick={() => {
-                  app.addToCart(product.id, qty, selectedColorId);
-                  toast.success(t("product.added"), {
-                    description: selectedColor
-                      ? `${product.name.ar} — ${selectedColor.name}`
-                      : product.name.ar,
-                  });
-                }}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-primary px-3 text-[13px] font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm lg:min-h-13 lg:text-[15px]"
-              >
-                <ShoppingBag className="size-4 shrink-0 sm:size-5" aria-hidden />
-                {soldOut ? t("status.soldout") : t("product.addToCart")}
-              </button>
-              <Link
-                to="/cart"
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-primary bg-surface px-3 text-[13px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm lg:min-h-13 lg:text-[15px]"
-              >
-                <ShoppingCart className="size-4 shrink-0 sm:size-5" aria-hidden />
-                {t("product.cart")}
-              </Link>
-            </div>
+            <button
+              type="button"
+              disabled={soldOut || !app.canOrder}
+              onClick={() => {
+                app.addToCart(product.id, qty, selectedColorId);
+                toast.success(t("product.added"), {
+                  description: selectedColor
+                    ? `${product.name.ar} — ${selectedColor.name}`
+                    : product.name.ar,
+                });
+              }}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-3 text-[13px] font-extrabold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground max-sm:w-[calc(100%-4rem)] sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm lg:min-h-13 lg:text-[15px]"
+            >
+              <ShoppingBag className="size-4 shrink-0 sm:size-5" aria-hidden />
+              {soldOut ? t("status.soldout") : t("product.addToCart")}
+            </button>
 
             {soldOut && (
               <p
                 role="status"
-                className="rounded-2xl bg-warning-soft p-3 text-xs font-bold text-warning"
+                className="rounded-2xl bg-warning-soft p-3 text-xs font-bold text-warning max-sm:me-16"
               >
                 {t("product.soldOutBody")}
               </p>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div
+              className={cn(
+                "fixed inset-e-3 z-40 flex w-14 flex-col items-center gap-2 sm:hidden",
+                app.settings.floatingWhatsapp
+                  ? "bottom-[calc(9rem+env(safe-area-inset-bottom))]"
+                  : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]",
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  app.toggleFavorite(product.id);
+                  toast.success(fav ? t("common.remove") : t("product.favorited"));
+                }}
+                aria-pressed={fav}
+                aria-label={fav ? t("product.favorited") : t("product.favorite")}
+                className="grid size-11 place-items-center rounded-full border bg-surface text-foreground shadow-sm hover:bg-muted"
+              >
+                <Heart className={cn("size-6", fav && "fill-danger text-danger")} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => void share()}
+                aria-label={t("product.share")}
+                className="grid size-11 place-items-center rounded-full border bg-surface text-foreground shadow-sm hover:bg-muted"
+              >
+                <Share2 className="size-6" aria-hidden />
+              </button>
+            </div>
+
+            <div className="hidden grid-cols-2 gap-2 sm:grid">
               <button
                 type="button"
                 onClick={() => {
@@ -517,15 +534,6 @@ function ProductPage() {
                 {t("product.share")}
               </button>
             </div>
-
-            <Link
-              to="/shop"
-              search={{ cat: product.category }}
-              className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold hover:bg-accent"
-            >
-              {t("product.categoryLink")}: {app.categoryName(product.category)}
-              <ChevronLeft className="size-3.5" aria-hidden />
-            </Link>
           </section>
         </div>
       </div>
