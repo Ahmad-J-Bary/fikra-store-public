@@ -130,14 +130,14 @@ export function AdminPeriodRange({
 
   return (
     <div className="flex w-full min-w-0 max-w-full items-center gap-2 lg:w-auto">
-      <RangeDateField
+      <DayDateField
         label={t("adminOrders.from")}
         value={value.from}
         emptyLabel={t("adminOrders.pickDate")}
         formatDate={(iso) => app.date(iso)}
         onChange={(day) => setSide("from", day)}
       />
-      <RangeDateField
+      <DayDateField
         label={t("adminOrders.to")}
         value={value.to}
         emptyLabel={t("adminOrders.pickDate")}
@@ -180,28 +180,37 @@ function PeriodMenu({
   );
 }
 
-function RangeDateField({
+export function DayDateField({
+  id,
   label,
   value,
   emptyLabel,
   formatDate,
   onChange,
+  className,
+  invalid,
 }: {
+  id?: string;
   label: string;
   value: string;
   emptyLabel: string;
   formatDate: (iso: string) => string;
   onChange: (value: string) => void;
+  className?: string;
+  invalid?: boolean;
 }) {
   const date = parseIsoDay(value);
   const shown = date ? formatDate(value) : emptyLabel;
   return (
     <Popover>
       <PopoverTrigger
+        id={id}
         aria-label={`${label} ${shown}`}
+        aria-invalid={invalid || undefined}
         className={cn(
           "flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl border bg-surface px-2 text-xs font-bold hover:bg-muted lg:w-56 lg:flex-none lg:px-3",
           !date && "text-muted-foreground",
+          className,
         )}
       >
         <span className="shrink-0 text-muted-foreground">{label}</span>

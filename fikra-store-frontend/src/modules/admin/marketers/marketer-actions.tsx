@@ -1,20 +1,20 @@
-import { Ban, Check, MoreHorizontal, Pencil, RotateCcw, X } from "lucide-react";
+import { Ban, Check, Eye, MoreHorizontal, Pencil, RotateCcw, X } from "lucide-react";
 import type { MarketerAdminRow, MarketerStatus } from "@/shared/lib/api";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 
 export type MarketerConfirmState = { type: "reject" | "suspend"; row: MarketerAdminRow };
 
 export type MarketerTableProps = {
-  app: { money: (usd: number) => string };
+  app: { money: (usd: number) => string; date: (iso: string) => string };
   filtered: MarketerAdminRow[];
   loading: boolean;
   onOpen: (row: MarketerAdminRow) => void;
+  onEdit: (row: MarketerAdminRow) => void;
   reactivate: (row: MarketerAdminRow) => void;
   rows: MarketerAdminRow[];
   selectedId: string | undefined;
@@ -27,10 +27,11 @@ export type MarketerTableProps = {
 export function MarketerRowActions({
   row,
   onOpen,
+  onEdit,
   reactivate,
   setConfirm,
   t,
-}: Pick<MarketerTableProps, "onOpen" | "reactivate" | "setConfirm" | "t"> & {
+}: Pick<MarketerTableProps, "onOpen" | "onEdit" | "reactivate" | "setConfirm" | "t"> & {
   row: MarketerAdminRow;
 }) {
   return (
@@ -42,9 +43,13 @@ export function MarketerRowActions({
         <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => onOpen(row)}>
+          <Eye className="size-4" aria-hidden />
+          {t("adminMarketers.view")}
+        </DropdownMenuItem>
         {row.status === "pending" && (
           <>
-            <DropdownMenuItem onSelect={() => onOpen(row)}>
+            <DropdownMenuItem onSelect={() => onEdit(row)}>
               <Check className="size-4" aria-hidden />
               {t("adminMarketers.approve")}
             </DropdownMenuItem>
@@ -72,11 +77,12 @@ export function MarketerRowActions({
             {t("adminMarketers.reactivate")}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => onOpen(row)}>
-          <Pencil className="size-4" aria-hidden />
-          {t("adminMarketers.edit")}
-        </DropdownMenuItem>
+        {row.status === "active" || row.status === "suspended" ? (
+          <DropdownMenuItem onSelect={() => onEdit(row)}>
+            <Pencil className="size-4" aria-hidden />
+            {t("adminMarketers.edit")}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

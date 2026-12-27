@@ -26,11 +26,24 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs font-bold text-danger">
+        <p
+          role="alert"
+          className={
+            inline ? "w-full text-xs font-bold text-danger" : "text-xs font-bold text-danger"
+          }
+        >
           {error}
         </p>
       ) : (
-        hint && <p className="text-xs text-muted-foreground">{hint}</p>
+        hint && (
+          <p
+            className={
+              inline ? "w-full text-xs text-muted-foreground" : "text-xs text-muted-foreground"
+            }
+          >
+            {hint}
+          </p>
+        )
       )}
     </div>
   );

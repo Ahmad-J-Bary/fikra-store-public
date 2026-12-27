@@ -50,10 +50,13 @@ function MarketersPage() {
   const [status, setStatus] = useAdminPref<MarketerStatus | "all">("marketers.status", "all");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [editNonce, setEditNonce] = useState(0);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const load = useCallback(async () => {
     try {
       setRows(await api.adminMarketers());
+      setRefreshNonce((current) => current + 1);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
@@ -66,10 +69,17 @@ function MarketersPage() {
   }, [load]);
 
   const openMarketer = (row: MarketerAdminRow) => {
+    setEditNonce(0);
+    void navigate({ to: "/admin/marketers", search: { marketer: row.id } });
+  };
+
+  const editMarketer = (row: MarketerAdminRow) => {
+    setEditNonce((current) => current + 1);
     void navigate({ to: "/admin/marketers", search: { marketer: row.id } });
   };
 
   const closePanel = () => {
+    setEditNonce(0);
     void navigate({ to: "/admin/marketers", search: {} });
   };
 
@@ -134,8 +144,13 @@ function MarketersPage() {
             <MarketerPanel
               key={selectedMarketer}
               marketerId={selectedMarketer}
+              editNonce={editNonce}
+              refreshNonce={refreshNonce}
               onClose={closePanel}
               onChanged={load}
+              onReject={(row) => setConfirm({ type: "reject", row })}
+              onSuspend={(row) => setConfirm({ type: "suspend", row })}
+              onReactivate={reactivate}
             />
           ) : null
         }
@@ -146,6 +161,7 @@ function MarketersPage() {
             filtered,
             loading,
             onOpen: openMarketer,
+            onEdit: editMarketer,
             reactivate,
             rows,
             selectedId: selected?.id ?? selectedMarketer,

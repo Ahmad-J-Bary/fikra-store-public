@@ -61,8 +61,8 @@ describe("validateMarketerRates", () => {
   });
 
   it("accepts a limited code with an end date", () => {
-    expect(
-      validateMarketerRates({ ...valid, codeLimited: true, codeEnds: "2026-12-31T23:59" }).ok,
-    ).toBe(true);
+    expect(validateMarketerRates({ ...valid, codeLimited: true, codeEnds: "2026-12-31" }).ok).toBe(
+      true,
+    );
   });
 });

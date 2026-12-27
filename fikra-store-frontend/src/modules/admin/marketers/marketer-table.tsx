@@ -21,6 +21,7 @@ export function MarketerTable(props: MarketerTableProps) {
     filtered,
     loading,
     onOpen,
+    onEdit,
     reactivate,
     rows,
     selectedId,
@@ -46,7 +47,7 @@ export function MarketerTable(props: MarketerTableProps) {
       ) : (
         <>
           <div className="mt-3 hidden min-h-0 flex-1 overflow-auto rounded-2xl border bg-card md:block">
-            <table className="admin-table sticky-head w-full min-w-[860px] text-sm">
+            <table className="admin-table sticky-head w-full min-w-[1100px] text-sm">
               <thead className="bg-surface-muted text-xs text-muted-foreground">
                 <tr>
                   {[
@@ -54,8 +55,10 @@ export function MarketerTable(props: MarketerTableProps) {
                     t("adminMarketers.colCode"),
                     t("adminMarketers.colStatus"),
                     t("adminMarketers.colDiscount"),
+                    t("adminMarketers.colPersonal"),
                     t("adminMarketers.colOrders"),
                     t("adminMarketers.colSales"),
+                    t("adminMarketers.colJoined"),
                   ].map((label) => (
                     <th key={label} className="px-3 py-2.5 text-start font-bold">
                       {label}
@@ -85,7 +88,14 @@ export function MarketerTable(props: MarketerTableProps) {
                           {row.phone}
                         </span>
                       </td>
-                      <td className="ltr-iso px-3 py-2.5 font-bold">{row.code || "—"}</td>
+                      <td
+                        className={cn(
+                          "ltr-iso px-3 py-2.5 font-bold",
+                          row.codeActive === false && "text-muted-foreground line-through",
+                        )}
+                      >
+                        {row.code || "—"}
+                      </td>
                       <td className="px-3 py-2.5">
                         <span
                           className={cn(
@@ -97,12 +107,31 @@ export function MarketerTable(props: MarketerTableProps) {
                         </span>
                       </td>
                       <td className="ltr-iso px-3 py-2.5">{row.customerDiscountPct}%</td>
+                      <td
+                        className={cn(
+                          "ltr-iso px-3 py-2.5",
+                          row.personalDiscountEnabled
+                            ? "font-bold"
+                            : "text-muted-foreground line-through",
+                        )}
+                        title={
+                          row.personalDiscountEnabled
+                            ? t("adminMarketers.personalOn")
+                            : t("adminMarketers.personalOff")
+                        }
+                      >
+                        {row.personalDiscountPct ?? 0}%
+                      </td>
                       <td className="ltr-iso px-3 py-2.5">{row.ordersCount}</td>
                       <td className="ltr-iso px-3 py-2.5">{app.money(row.ordersTotalUsd)}</td>
+                      <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                        {app.date(row.createdAt)}
+                      </td>
                       <td className="px-2 py-2">
                         <MarketerRowActions
                           row={row}
                           onOpen={onOpen}
+                          onEdit={onEdit}
                           reactivate={reactivate}
                           setConfirm={setConfirm}
                           t={t}

@@ -8,6 +8,7 @@ export function PanelSection({
   icon,
   title,
   badge,
+  badgeClassName,
   defaultOpen = true,
   open: controlledOpen,
   onOpenChange,
@@ -16,6 +17,7 @@ export function PanelSection({
   icon?: ReactNode;
   title: string;
   badge?: string | undefined;
+  badgeClassName?: string | undefined;
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -37,7 +39,12 @@ export function PanelSection({
         {icon && <span className="text-muted-foreground">{icon}</span>}
         <span className="text-xs font-black">{title}</span>
         {badge && (
-          <span className="ltr-iso rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+          <span
+            className={cn(
+              "ltr-iso rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground",
+              badgeClassName,
+            )}
+          >
             {badge}
           </span>
         )}

@@ -16,6 +16,7 @@ export function MarketerColumns({
   app,
   filtered,
   onOpen,
+  onEdit,
   reactivate,
   selectedId,
   setConfirm,
@@ -62,11 +63,38 @@ export function MarketerColumns({
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                   <span>
                     {t("adminMarketers.colCode")}:{" "}
-                    <b className="ltr-iso text-foreground">{row.code || "—"}</b>
+                    <b
+                      className={cn(
+                        "ltr-iso",
+                        row.codeActive === false
+                          ? "text-muted-foreground line-through"
+                          : "text-foreground",
+                      )}
+                    >
+                      {row.code || "—"}
+                    </b>
                   </span>
                   <span>
                     {t("adminMarketers.colDiscount")}:{" "}
                     <b className="ltr-iso text-foreground">{row.customerDiscountPct}%</b>
+                  </span>
+                  <span>
+                    {t("adminMarketers.colPersonal")}:{" "}
+                    <b
+                      className={cn(
+                        "ltr-iso",
+                        row.personalDiscountEnabled
+                          ? "text-foreground"
+                          : "text-muted-foreground line-through",
+                      )}
+                      title={
+                        row.personalDiscountEnabled
+                          ? t("adminMarketers.personalOn")
+                          : t("adminMarketers.personalOff")
+                      }
+                    >
+                      {row.personalDiscountPct ?? 0}%
+                    </b>
                   </span>
                   <span>
                     {t("adminMarketers.colOrders")}:{" "}
@@ -76,11 +104,16 @@ export function MarketerColumns({
                     {t("adminMarketers.colSales")}:{" "}
                     <b className="ltr-iso text-foreground">{app.money(row.ordersTotalUsd)}</b>
                   </span>
+                  <span>
+                    {t("adminMarketers.colJoined")}:{" "}
+                    <b className="text-foreground">{app.date(row.createdAt)}</b>
+                  </span>
                 </div>
               </div>
               <MarketerRowActions
                 row={row}
                 onOpen={onOpen}
+                onEdit={onEdit}
                 reactivate={reactivate}
                 setConfirm={setConfirm}
                 t={t}
