@@ -15,6 +15,7 @@ export const marketersApi = {
       body: JSON.stringify({
         channels: input.channels,
         link: input.link ?? "",
+        links: input.links ?? {},
         note: input.note ?? "",
         methods: input.methods.map((item) => ({
           k: item.k,

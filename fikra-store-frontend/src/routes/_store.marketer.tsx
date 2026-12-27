@@ -2,13 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Copy, Loader2, LogOut, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  AuthField,
-  authFormClass,
-  authSubmitClass,
-  authTitleClass,
-} from "@/modules/storefront/auth/auth-form";
+import { AuthField } from "@/modules/storefront/auth/auth-form";
 import { authInputClass } from "@/modules/storefront/auth/auth-fields";
+import { SocialGlyph } from "@/modules/storefront/components/SocialIcons";
 import {
   ProgramBlockedCard,
   ProgramCard,
@@ -19,6 +15,11 @@ import {
 } from "@/modules/storefront/program-page";
 import { api, type MarketerMe, type MarketerPayoutKey } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
+import {
+  APPLY_CHANNELS,
+  channelPlaceholder,
+  missingChannelLinks,
+} from "@/shared/lib/marketer-channels";
 import { cn } from "@/shared/lib/utils";
 import { Money } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
@@ -31,15 +32,18 @@ export const Route = createFileRoute("/_store/marketer")({
   component: MarketerPage,
 });
 
-const CHANNELS = [
-  { id: "instagram", labelKey: "marketer.channelInstagram" },
-  { id: "tiktok", labelKey: "marketer.channelTiktok" },
-  { id: "facebook", labelKey: "marketer.channelFacebook" },
-  { id: "whatsapp", labelKey: "marketer.channelWhatsapp" },
-  { id: "snapchat", labelKey: "marketer.channelSnapchat" },
-  { id: "website", labelKey: "marketer.channelWebsite" },
-  { id: "other", labelKey: "marketer.channelOther" },
-] as const;
+function ChannelIcon({ id, className }: { id: string; className?: string | undefined }) {
+  if (
+    id === "instagram" ||
+    id === "tiktok" ||
+    id === "facebook" ||
+    id === "whatsapp" ||
+    id === "telegram"
+  ) {
+    return <SocialGlyph channel={id} className={className ?? "size-4"} />;
+  }
+  return null;
+}
 
 const PAYOUTS: { id: MarketerPayoutKey; labelKey: string; wallet: boolean }[] = [
   { id: "cash", labelKey: "marketer.payoutCash", wallet: false },
@@ -73,7 +77,7 @@ function MarketerPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [channels, setChannels] = useState<string[]>([]);
-  const [link, setLink] = useState("");
+  const [links, setLinks] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [methods, setMethods] = useState<MarketerPayoutKey[]>([]);
   const [wallets, setWallets] = useState<Record<string, string>>({});
@@ -120,6 +124,10 @@ function MarketerPage() {
       setError(t("marketer.channelsRequired"));
       return;
     }
+    if (missingChannelLinks(channels, links).length > 0) {
+      setError(t("marketer.channelLinkRequired"));
+      return;
+    }
     if (methods.length === 0) {
       setError(t("marketer.payoutRequired"));
       return;
@@ -143,7 +151,7 @@ function MarketerPage() {
     void api
       .applyMarketer({
         channels,
-        link,
+        links: Object.fromEntries(channels.map((id) => [id, (links[id] ?? "").trim()])),
         note,
         methods: methods.map((id) => ({
           k: id,
@@ -176,6 +184,7 @@ function MarketerPage() {
   const waiting = loading || !app.sessionChecked;
   const merchantBlocked = !waiting && app.blocksMarketerJoin && !me;
   const showDashboard = Boolean(me && me.status === "active");
+  const showApplyForm = Boolean(!waiting && !merchantBlocked && !me && customer);
 
   if (showDashboard && me) {
     return (
@@ -324,7 +333,7 @@ function MarketerPage() {
   }
 
   return (
-    <ProgramPage>
+    <ProgramPage className={showApplyForm ? "mx-auto max-w-lg px-3 pt-4 pb-6 sm:px-4" : undefined}>
       {waiting ? (
         <ProgramLoading />
       ) : merchantBlocked ? (
@@ -401,74 +410,107 @@ function MarketerPage() {
         />
       ) : (
         <form
-          className={authFormClass}
+          className="grid gap-4 rounded-2xl border bg-card p-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             submitApply();
           }}
         >
-          <h1 className={authTitleClass}>{t("marketer.title")}</h1>
+          <h1 className="text-center text-lg font-black leading-snug">{t("marketer.title")}</h1>
 
-          <p className="text-sm font-black">{t("marketer.accountSection")}</p>
           <AuthField id="marketer-name" label={t("auth.fullName")}>
             <Input
               id="marketer-name"
               value={customer.name}
               readOnly
-              className={authInputClass(false)}
+              className={authInputClass(false, "h-11 text-sm md:text-sm")}
               autoComplete="name"
             />
           </AuthField>
 
           <div className="grid gap-2">
-            <p className="text-sm font-bold">{t("marketer.channelsSection")}</p>
-            <p className="text-sm text-muted-foreground">{t("marketer.channelsHint")}</p>
+            <div className="grid gap-1">
+              <p className="text-sm font-bold leading-snug">{t("marketer.channelsSection")}</p>
+              <p className="text-xs leading-normal text-muted-foreground">
+                {t("marketer.channelsHint")}
+              </p>
+            </div>
+            {channels.length > 0 ? (
+              <div className="grid gap-2">
+                {channels.map((id) => {
+                  const channel = APPLY_CHANNELS.find((item) => item.id === id);
+                  if (!channel) return null;
+                  const linkId = `marketer-link-${channel.id}`;
+                  return (
+                    <div
+                      key={channel.id}
+                      className="grid gap-2 rounded-xl border border-primary bg-surface-muted p-2"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={true}
+                        onClick={() => toggleChannel(channel.id)}
+                        className="flex min-h-9 w-full items-center gap-2 text-start text-sm font-bold"
+                      >
+                        <ChannelIcon id={channel.id} />
+                        {t(channel.labelKey)}
+                      </button>
+                      <label className="sr-only" htmlFor={linkId}>
+                        {t(channel.labelKey)} {t("marketer.channelLink")}
+                      </label>
+                      <Input
+                        id={linkId}
+                        value={links[channel.id] ?? ""}
+                        onChange={(event) =>
+                          setLinks((prev) => ({ ...prev, [channel.id]: event.target.value }))
+                        }
+                        className={authInputClass(
+                          false,
+                          "h-9 rounded-lg bg-card px-2.5 text-end text-xs font-medium tracking-normal [letter-spacing:0] ltr-iso sm:h-10 sm:text-sm md:text-sm",
+                        )}
+                        placeholder={channelPlaceholder(channel.id)}
+                        inputMode="url"
+                        autoComplete="url"
+                        required
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-2">
-              {CHANNELS.map((channel) => {
-                const selected = channels.includes(channel.id);
-                return (
-                  <button
-                    key={channel.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleChannel(channel.id)}
-                    className={cn(
-                      "min-h-10 rounded-xl border px-3 text-sm font-bold",
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "bg-surface hover:bg-muted",
-                    )}
-                  >
-                    {t(channel.labelKey)}
-                  </button>
-                );
-              })}
+              {APPLY_CHANNELS.filter((channel) => !channels.includes(channel.id)).map((channel) => (
+                <button
+                  key={channel.id}
+                  type="button"
+                  aria-pressed={false}
+                  onClick={() => toggleChannel(channel.id)}
+                  className="inline-flex min-h-9 flex-1 basis-[calc((100%-1rem)/3)] items-center justify-center gap-1 rounded-xl border bg-surface px-2 text-xs font-bold hover:bg-muted sm:min-h-10 sm:flex-none sm:basis-auto sm:gap-1.5 sm:px-3 sm:text-sm"
+                >
+                  <ChannelIcon id={channel.id} className="size-3.5 sm:size-4" />
+                  <span className="truncate">{t(channel.labelKey)}</span>
+                </button>
+              ))}
             </div>
           </div>
-
-          <AuthField id="marketer-link" label={t("marketer.link")}>
-            <Input
-              id="marketer-link"
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              className={authInputClass(false, "ltr-iso")}
-              placeholder="https://"
-            />
-          </AuthField>
           <AuthField id="marketer-note" label={t("marketer.note")}>
             <Textarea
               id="marketer-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              className="min-h-24 rounded-xl"
-              rows={3}
+              className="min-h-16 rounded-xl text-sm md:text-sm"
+              rows={2}
             />
           </AuthField>
 
           <div className="grid gap-2">
-            <p className="text-sm font-bold">{t("marketer.payoutSection")}</p>
-            <p className="text-sm text-muted-foreground">{t("marketer.payoutHint")}</p>
+            <div className="grid gap-1">
+              <p className="text-sm font-bold leading-snug">{t("marketer.payoutSection")}</p>
+              <p className="text-xs leading-normal text-muted-foreground">
+                {t("marketer.payoutHint")}
+              </p>
+            </div>
             <div className="grid gap-2">
               {PAYOUTS.map((payout) => {
                 const selected = methods.includes(payout.id);
@@ -476,7 +518,7 @@ function MarketerPage() {
                   <div
                     key={payout.id}
                     className={cn(
-                      "rounded-2xl border p-3",
+                      "rounded-xl border px-3 py-2",
                       selected ? "border-primary bg-surface-muted" : "bg-surface",
                     )}
                   >
@@ -484,11 +526,11 @@ function MarketerPage() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleMethod(payout.id)}
-                      className="flex min-h-10 w-full items-center justify-between gap-2 text-start text-sm font-bold"
+                      className="flex min-h-9 w-full items-center justify-between gap-2 text-start text-sm font-bold"
                     >
                       <span>{t(payout.labelKey)}</span>
                       {selected && fav === payout.id ? (
-                        <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">
+                        <span className="rounded-md bg-primary px-2 py-0.5 text-xs text-primary-foreground">
                           {t("marketer.favorite")}
                         </span>
                       ) : null}
@@ -506,7 +548,7 @@ function MarketerPage() {
                             setWallets((prev) => ({ ...prev, [payout.id]: event.target.value }))
                           }
                           inputMode="tel"
-                          className={authInputClass(false, "ltr-iso")}
+                          className={authInputClass(false, "mt-2 h-10 text-sm ltr-iso md:text-sm")}
                         />
                       </AuthField>
                     ) : null}
@@ -514,7 +556,7 @@ function MarketerPage() {
                       <button
                         type="button"
                         onClick={() => setFav(payout.id)}
-                        className="mt-2 text-sm font-bold text-primary underline-offset-4 hover:underline"
+                        className="mt-1 min-h-9 text-xs font-bold text-primary underline-offset-4 hover:underline"
                       >
                         {t("marketer.makeFavorite")}
                       </button>
@@ -525,7 +567,7 @@ function MarketerPage() {
             </div>
           </div>
 
-          <label className="flex min-h-12 cursor-pointer items-start gap-3 text-sm font-bold leading-normal">
+          <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm font-bold leading-normal">
             <Checkbox
               checked={agree}
               onCheckedChange={(value) => setAgree(value === true)}
@@ -546,7 +588,7 @@ function MarketerPage() {
             </p>
           )}
 
-          <Button type="submit" disabled={busy} className={authSubmitClass}>
+          <Button type="submit" disabled={busy} className="h-11 rounded-xl text-sm font-extrabold">
             {busy ? t("merchant.submitting") : t("marketer.apply")}
           </Button>
         </form>

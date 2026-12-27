@@ -5,8 +5,14 @@ import { authFormClass, authPageClass, authTitleClass } from "@/modules/storefro
 export const programPrimaryLinkClass =
   "inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-base font-extrabold text-primary-foreground";
 
-export function ProgramPage({ children }: { children: ReactNode }) {
-  return <div className={authPageClass}>{children}</div>;
+export function ProgramPage({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string | undefined;
+}) {
+  return <div className={className ?? authPageClass}>{children}</div>;
 }
 
 export function ProgramLoading() {

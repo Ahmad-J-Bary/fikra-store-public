@@ -11,25 +11,14 @@ import {
 } from "@/shared/lib/api";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { useApp } from "@/shared/lib/app-state";
+import { ChannelLinks } from "@/modules/admin/marketers/channel-links";
 import { cn } from "@/shared/lib/utils";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, Field } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 function channelLabel(t: (key: string) => string, channel: string) {
   const keys: Record<string, string> = {
@@ -37,6 +26,7 @@ function channelLabel(t: (key: string) => string, channel: string) {
     tiktok: "adminMarketers.channelTiktok",
     facebook: "adminMarketers.channelFacebook",
     whatsapp: "adminMarketers.channelWhatsapp",
+    telegram: "adminMarketers.channelTelegram",
     snapchat: "adminMarketers.channelSnapchat",
     website: "adminMarketers.channelWebsite",
     other: "adminMarketers.channelOther",
@@ -54,10 +44,27 @@ function payoutLabel(t: (key: string) => string, method: string) {
 }
 
 export function MarketerDetail(props: Record<string, any>) {
-  const { app, busy, commissionKey, confirm, detailFor, detailLoading, earnedOrders, marketerOrders, payCommission, runConfirm, setConfirm, setDetailFor, setDetailOrders, statusKey, statusTone, t } = props;
+  const {
+    app,
+    busy,
+    commissionKey,
+    confirm,
+    detailFor,
+    detailLoading,
+    earnedOrders,
+    marketerOrders,
+    payCommission,
+    runConfirm,
+    setConfirm,
+    setDetailFor,
+    setDetailOrders,
+    statusKey,
+    statusTone,
+    t,
+  } = props;
   return (
     <>
-<Dialog
+      <Dialog
         open={Boolean(detailFor)}
         onOpenChange={(open) => {
           if (!open) {
@@ -114,21 +121,15 @@ export function MarketerDetail(props: Record<string, any>) {
                 </dl>
                 <div className="mt-2 border-t pt-2">
                   <p className="font-bold">{t("adminMarketers.channels")}</p>
-                  {Array.isArray(detailFor.channels) && detailFor.channels.length > 0 ? (
-                    <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
-                      {detailFor.channels.map((channel: string) => (
-                        <span key={channel}>{channelLabel(t, channel)}</span>
-                      ))}
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-muted-foreground">{t("adminMarketers.noChannels")}</p>
-                  )}
-                  {detailFor.profileLink ? (
-                    <p className="mt-2">
-                      <span className="font-bold">{t("adminMarketers.profileLink")}:</span>{" "}
-                      <span className="ltr-iso text-muted-foreground">{detailFor.profileLink}</span>
-                    </p>
-                  ) : null}
+                  <div className="mt-1">
+                    <ChannelLinks
+                      channels={Array.isArray(detailFor.channels) ? detailFor.channels : []}
+                      profileLink={detailFor.profileLink ?? ""}
+                      label={(channel) => channelLabel(t, channel)}
+                      emptyLabel={t("adminMarketers.noChannels")}
+                      linkLabel={t("adminMarketers.profileLink")}
+                    />
+                  </div>
                   <p className="mt-2 font-bold">{t("adminMarketers.payouts")}</p>
                   {Array.isArray(detailFor.payoutMethods) && detailFor.payoutMethods.length > 0 ? (
                     <ul className="mt-1 grid gap-1 text-muted-foreground">
@@ -148,19 +149,6 @@ export function MarketerDetail(props: Record<string, any>) {
                     </ul>
                   ) : (
                     <p className="mt-1 text-muted-foreground">{t("adminMarketers.noPayouts")}</p>
-                  )}
-                  <p className="mt-2 font-bold">{t("adminMarketers.contact")}</p>
-                  {detailFor.instagram || detailFor.whatsapp ? (
-                    <p className="mt-1 flex flex-wrap gap-2 text-muted-foreground">
-                      {detailFor.instagram && (
-                        <span className="ltr-iso">Instagram: {detailFor.instagram}</span>
-                      )}
-                      {detailFor.whatsapp && (
-                        <span className="ltr-iso">WhatsApp: {detailFor.whatsapp}</span>
-                      )}
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-muted-foreground">{t("adminMarketers.noContact")}</p>
                   )}
                   {detailFor.note && (
                     <p className="mt-2">

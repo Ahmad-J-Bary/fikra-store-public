@@ -7,8 +7,7 @@ pub const APPLY_CHANNELS: &[&str] = &[
     "tiktok",
     "facebook",
     "whatsapp",
-    "snapchat",
-    "website",
+    "telegram",
     "other",
 ];
 
@@ -115,6 +114,41 @@ pub fn valid_profile_link(raw: &str) -> Result<String, DomainError> {
         ));
     }
     Ok(link.to_string())
+}
+
+pub fn encode_profile_links(
+    channels: &[String],
+    links: &[(String, String)],
+    legacy_link: &str,
+) -> Result<String, DomainError> {
+    if links.is_empty() {
+        return valid_profile_link(legacy_link);
+    }
+    let mut stored = std::collections::BTreeMap::new();
+    for channel in channels {
+        let raw = links
+            .iter()
+            .find(|(key, _)| key == channel)
+            .map(|(_, value)| value.as_str())
+            .unwrap_or("");
+        let link = valid_profile_link(raw)?;
+        if link.is_empty() {
+            return Err(DomainError::Validation(
+                "A link is required for each publishing channel".to_string(),
+            ));
+        }
+        stored.insert(channel.clone(), link);
+    }
+    serde_json::to_string(&stored)
+        .map_err(|_| DomainError::Validation("Profile link is not valid".to_string()))
+}
+
+pub fn parse_profile_links(raw: &str) -> std::collections::HashMap<String, String> {
+    let trimmed = raw.trim();
+    if !trimmed.starts_with('{') {
+        return std::collections::HashMap::new();
+    }
+    serde_json::from_str::<std::collections::HashMap<String, String>>(trimmed).unwrap_or_default()
 }
 
 pub fn valid_note(raw: &str) -> Result<String, DomainError> {
@@ -240,5 +274,62 @@ mod tests {
         .unwrap();
         assert_eq!(fav, "syriatel");
         assert_eq!(methods[1].number, "0991234567");
+    }
+
+    #[test]
+    fn accepts_telegram_and_rejects_removed_channels() {
+        assert_eq!(
+            valid_channels(&["Telegram".into()]).unwrap(),
+            vec!["telegram".to_string()]
+        );
+        assert!(valid_channels(&["snapchat".into()]).is_err());
+        assert!(valid_channels(&["website".into()]).is_err());
+    }
+
+    #[test]
+    fn stores_one_link_per_selected_channel() {
+        let stored = encode_profile_links(
+            &["facebook".into(), "telegram".into()],
+            &[
+                (
+                    "facebook".into(),
+                    " https://www.facebook.com/people ".into(),
+                ),
+                ("telegram".into(), "https://t.me/fikra".into()),
+                ("instagram".into(), "https://instagram.com/skip".into()),
+            ],
+            "",
+        )
+        .unwrap();
+        let parsed = parse_profile_links(&stored);
+        assert_eq!(
+            parsed.get("facebook").map(String::as_str),
+            Some("https://www.facebook.com/people")
+        );
+        assert_eq!(
+            parsed.get("telegram").map(String::as_str),
+            Some("https://t.me/fikra")
+        );
+        assert!(!parsed.contains_key("instagram"));
+    }
+
+    #[test]
+    fn keeps_a_legacy_single_link() {
+        let stored =
+            encode_profile_links(&["instagram".into()], &[], "instagram.com/test").unwrap();
+        assert_eq!(stored, "instagram.com/test");
+        assert!(parse_profile_links(&stored).is_empty());
+    }
+
+    #[test]
+    fn requires_a_link_for_each_selected_channel() {
+        assert!(
+            encode_profile_links(
+                &["facebook".into()],
+                &[("facebook".into(), "  ".into())],
+                "",
+            )
+            .is_err()
+        );
     }
 }

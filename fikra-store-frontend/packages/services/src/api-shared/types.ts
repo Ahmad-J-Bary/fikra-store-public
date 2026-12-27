@@ -204,13 +204,7 @@ export interface MarketerDefaults {
 }
 
 export type MarketerChannel =
-  | "instagram"
-  | "tiktok"
-  | "facebook"
-  | "whatsapp"
-  | "snapchat"
-  | "website"
-  | "other";
+  "instagram" | "tiktok" | "facebook" | "whatsapp" | "telegram" | "snapchat" | "website" | "other";
 
 export type MarketerPayoutKey = "cash" | "shamcash" | "syriatel";
 
@@ -222,6 +216,7 @@ export interface MarketerPayoutMethod {
 export interface MarketerApplyInput {
   channels: string[];
   link?: string | undefined;
+  links?: Record<string, string> | undefined;
   note?: string | undefined;
   methods: MarketerPayoutMethod[];
   fav: string;

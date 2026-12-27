@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { api, type MarketerAdminDetail, type MarketerDefaults } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
+import { ChannelLinks } from "@/modules/admin/marketers/channel-links";
 import { DayDateField } from "@/modules/admin/AdminPeriodFilter";
 import { isoLocalDay, parseIsoDay } from "@/modules/admin/orders/orders-date";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
@@ -48,6 +49,7 @@ function channelLabel(t: (key: string) => string, channel: string) {
     tiktok: "adminMarketers.channelTiktok",
     facebook: "adminMarketers.channelFacebook",
     whatsapp: "adminMarketers.channelWhatsapp",
+    telegram: "adminMarketers.channelTelegram",
     snapchat: "adminMarketers.channelSnapchat",
     website: "adminMarketers.channelWebsite",
     other: "adminMarketers.channelOther",
@@ -360,10 +362,6 @@ export function MarketerPanel({
   const canEditRates =
     detail?.status === "pending" || detail?.status === "active" || detail?.status === "suspended";
 
-  const channelsValue =
-    detail && detail.channels.length > 0
-      ? detail.channels.map((channel) => channelLabel(t, channel)).join(" · ")
-      : t("adminMarketers.noChannels");
   const payoutsValue =
     detail && detail.payoutMethods.length > 0
       ? detail.payoutMethods
@@ -374,16 +372,6 @@ export function MarketerPanel({
           })
           .join("\n")
       : t("adminMarketers.noPayouts");
-  const contactValue =
-    detail && (detail.instagram || detail.whatsapp)
-      ? [
-          detail.instagram ? `Instagram: ${detail.instagram}` : null,
-          detail.whatsapp ? `WhatsApp: ${detail.whatsapp}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n")
-      : t("adminMarketers.noContact");
-
   return (
     <>
       <RecordPanelShell
@@ -502,13 +490,21 @@ export function MarketerPanel({
                 {...sectionProps("details")}
               >
                 <dl className="grid gap-3.5">
-                  <DetailField label={t("adminMarketers.channels")} value={channelsValue} />
-                  <DetailField
-                    label={t("adminMarketers.profileLink")}
-                    value={detail.profileLink || "—"}
-                  />
+                  <div className="grid min-w-0 gap-1">
+                    <dt className="text-xs font-medium text-muted-foreground">
+                      {t("adminMarketers.channels")}
+                    </dt>
+                    <dd>
+                      <ChannelLinks
+                        channels={detail.channels}
+                        profileLink={detail.profileLink}
+                        label={(channel) => channelLabel(t, channel)}
+                        emptyLabel={t("adminMarketers.noChannels")}
+                        linkLabel={t("adminMarketers.profileLink")}
+                      />
+                    </dd>
+                  </div>
                   <DetailField label={t("adminMarketers.payouts")} value={payoutsValue} />
-                  <DetailField label={t("adminMarketers.contact")} value={contactValue} />
                   <DetailField label={t("adminMarketers.bio")} value={detail.note || "—"} />
                 </dl>
               </PanelSection>

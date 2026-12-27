@@ -5,7 +5,8 @@ use crate::application::records::{
 };
 use crate::domain::digits_only;
 use crate::domain::marketers::{
-    code_window_open, normalize_code, valid_channels, valid_note, valid_payouts, valid_profile_link,
+    code_window_open, encode_profile_links, normalize_code, parse_profile_links, valid_channels,
+    valid_note, valid_payouts,
 };
 use crate::errors::AppError;
 use crate::state::AppState;
@@ -45,6 +46,7 @@ pub async fn account_taken(state: &AppState, email: &str) -> Result<bool, AppErr
 pub struct ApplyInput<'a> {
     pub channels: &'a [String],
     pub link: &'a str,
+    pub links: &'a [(String, String)],
     pub note: &'a str,
     pub methods: &'a [(String, String)],
     pub fav: &'a str,
@@ -75,11 +77,14 @@ pub async fn apply_marketer(
     }
 
     let channels = valid_channels(input.channels)?;
-    let link = valid_profile_link(input.link)?;
+    let link = encode_profile_links(&channels, input.links, input.link)?;
     let note = valid_note(input.note)?;
     let (payouts, fav) = valid_payouts(input.methods, input.fav)?;
+    let channel_links = parse_profile_links(&link);
 
-    let instagram = if channels.iter().any(|item| item == "instagram") {
+    let instagram = if let Some(instagram) = channel_links.get("instagram") {
+        instagram.clone()
+    } else if channel_links.is_empty() && channels.iter().any(|item| item == "instagram") {
         link.clone()
     } else {
         String::new()

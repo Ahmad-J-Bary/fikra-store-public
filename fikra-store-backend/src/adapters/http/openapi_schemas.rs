@@ -708,6 +708,10 @@ pub fn component_schemas() -> Map<String, Value> {
                 &[
                     ("channels", array(string())),
                     ("link", string()),
+                    (
+                        "links",
+                        json!({ "type": "object", "additionalProperties": { "type": "string" } }),
+                    ),
                     ("note", string()),
                     ("methods", array(refer("PayoutMethod"))),
                     ("fav", string()),

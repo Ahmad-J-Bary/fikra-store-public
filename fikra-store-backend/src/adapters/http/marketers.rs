@@ -75,6 +75,8 @@ pub struct ApplyRequest {
     #[serde(default)]
     pub link: String,
     #[serde(default)]
+    pub links: std::collections::HashMap<String, String>,
+    #[serde(default)]
     pub note: String,
     #[serde(default)]
     pub methods: Vec<ApplyPayoutMethod>,
@@ -161,12 +163,14 @@ async fn apply(
         .iter()
         .map(|item| (item.k.clone(), item.details.number.clone()))
         .collect();
+    let links: Vec<(String, String)> = body.links.into_iter().collect();
     let me = marketer_use_cases::apply_marketer(
         &state,
         &user,
         marketer_use_cases::ApplyInput {
             channels: &body.channels,
             link: &body.link,
+            links: &links,
             note: &body.note,
             methods: &methods,
             fav: &body.fav,
