@@ -1,5 +1,37 @@
 const CONTACT_KEY = "fikra-cart-contact-v1";
 
+/** Governorates offered on the cart, stored as the city name the order already uses. */
+export const DELIVERY_CITIES = [
+  "حلب",
+  "حمص",
+  "درعا",
+  "الشام",
+  "حماة",
+  "ادلب",
+  "طرطوس",
+  "اللاذقية",
+  "دير الزور",
+  "منبج",
+  "ريف الشام",
+  "الرقة",
+  "القامشلي",
+  "البوكمال",
+  "الحسكة",
+  "القنيطرة",
+  "تركيا",
+  "لبنان",
+  "السويداء",
+] as const;
+
+/** Keep a saved city that is not on the list so an old address can still be sent. */
+export function deliveryCityChoices(current: string): readonly string[] {
+  const city = current.trim();
+  if (city && !(DELIVERY_CITIES as readonly string[]).includes(city)) {
+    return [city, ...DELIVERY_CITIES];
+  }
+  return DELIVERY_CITIES;
+}
+
 export interface CartContact {
   name: string;
   phone: string;

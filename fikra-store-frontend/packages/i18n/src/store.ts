@@ -164,6 +164,7 @@ export const store = {
   "cart.namePlaceholder": "اكتب",
   "cart.phonePlaceholder": "9639XXXXXXXX",
   "cart.addressPlaceholder": "اكتب",
+  "cart.chooseCity": "اختر المدينة",
   "cart.downloadInvoice": "عرض الفاتورة",
   "cart.hideInvoice": "إخفاء الفاتورة",
   "cart.whatsappOrder": "إتمام الطلب عبر واتس أب",

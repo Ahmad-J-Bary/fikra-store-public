@@ -72,7 +72,6 @@ export const checkout = {
   "checkout.stepReview": "مراجعة الطلب",
   "checkout.loginRequired": "سجّل الدخول لإكمال الطلب.",
   "checkout.city": "المدينة / المنطقة",
-  "checkout.cityPlaceholder": "مثال: دمشق — المزة",
   "checkout.address": "العنوان التفصيلي",
   "checkout.addressPlaceholder": "الشارع، البناء، الطابق",
   "checkout.savedAddresses": "العناوين المحفوظة",

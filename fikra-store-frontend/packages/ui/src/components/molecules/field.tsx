@@ -20,7 +20,10 @@ export function Field({
 }) {
   return (
     <div className={inline ? "flex flex-wrap items-center gap-3" : "grid gap-1.5"}>
-      <Label htmlFor={htmlFor} className="text-sm font-bold">
+      <Label
+        htmlFor={htmlFor}
+        className={inline ? "shrink-0 text-sm font-bold" : "text-sm font-bold"}
+      >
         {label}
         {required && <span className="text-danger"> *</span>}
       </Label>

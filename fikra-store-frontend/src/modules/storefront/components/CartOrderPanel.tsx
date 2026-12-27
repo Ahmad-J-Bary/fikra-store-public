@@ -15,12 +15,14 @@ import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase
 import { persistPlacedOrder } from "@/app/contexts/persistence";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import {
   loadCartContact,
   saveCartContact,
   clearCartContact,
+  deliveryCityChoices,
   type CartContact,
 } from "@/shared/lib/cart-contact";
 import { draftOrderFromCart } from "@/shared/lib/draft-order";
@@ -245,36 +247,43 @@ export function CartOrderPanel({
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="grid gap-3 border-t px-5 pb-4 pt-3 sm:px-6">
-          <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required>
+          <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required inline>
             <Input
               id="cart-name"
               value={contact.name}
               onChange={(event) => patch({ name: event.target.value })}
-              className="h-11"
+              className="h-11 min-w-0 flex-1 basis-0"
               autoComplete="name"
               placeholder={t("cart.namePlaceholder")}
             />
           </Field>
-          <Field label={t("cart.yourPhone")} htmlFor="cart-phone" error={errors.phone} required>
+          <Field label={t("cart.yourPhone")} htmlFor="cart-phone" error={errors.phone} required inline>
             <Input
               id="cart-phone"
               value={contact.phone}
               onChange={(event) => patch({ phone: event.target.value })}
               inputMode="tel"
-              className="ltr-iso h-11"
+              className="ltr-iso h-11 min-w-0 flex-1 basis-0"
               autoComplete="tel"
               placeholder={t("cart.phonePlaceholder")}
             />
           </Field>
-          <Field label={t("checkout.city")} htmlFor="cart-city" error={errors.city} required>
-            <Input
-              id="cart-city"
-              value={contact.city}
-              onChange={(event) => patch({ city: event.target.value })}
-              className="h-11"
-              autoComplete="address-level2"
-              placeholder={t("checkout.cityPlaceholder")}
-            />
+          <Field label={t("checkout.city")} htmlFor="cart-city" error={errors.city} required inline>
+            <Select
+              {...(contact.city ? { value: contact.city } : {})}
+              onValueChange={(city) => patch({ city })}
+            >
+              <SelectTrigger id="cart-city" className="h-11 min-w-0 flex-1 basis-0">
+                <SelectValue placeholder={t("cart.chooseCity")} />
+              </SelectTrigger>
+              <SelectContent>
+                {deliveryCityChoices(contact.city).map((city) => (
+                  <SelectItem key={city} value={city}>
+                    {city}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
           <Field
             label={t("cart.yourAddress")}
