@@ -303,26 +303,25 @@ export function CartOrderPanel({
         </CollapsibleContent>
       </Collapsible>
 
-      <section className="mt-4 grid gap-2">
-        <h3 className="text-sm font-black">{t("cart.chooseCurrency")}</h3>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("cart.chooseCurrency")}>
-          {(["USD", "SYP"] as const).map((currency) => (
-            <button
-              key={currency}
-              type="button"
-              onClick={() => chooseCurrency(currency)}
-              className={cn(
-                "min-h-11 rounded-2xl border px-2 text-sm font-bold",
-                checkoutCurrency === currency
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-surface text-muted-foreground hover:bg-muted",
-              )}
-            >
-              {t(`currency.${currency}`)} · {currencySymbol(currency)}
-            </button>
-          ))}
-        </div>
-      </section>
+      <div className="mt-4">
+        <Field label={t("cart.chooseCurrency")} htmlFor="cart-currency" inline>
+          <Select
+            value={checkoutCurrency}
+            onValueChange={(currency) => chooseCurrency(currency as Currency)}
+          >
+            <SelectTrigger id="cart-currency" className="h-11 min-w-0 flex-1 basis-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["USD", "SYP"] as const).map((currency) => (
+                <SelectItem key={currency} value={currency}>
+                  {currencySymbol(currency)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
 
       <div className="mt-4 grid gap-2.5 border-t pt-3">
         <div className="flex items-center justify-between gap-2 text-sm">
