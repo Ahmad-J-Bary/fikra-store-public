@@ -1,37 +1,6 @@
 {
   "components": {
     "schemas": {
-      "Activity": {
-        "properties": {
-          "action": {
-            "$ref": "#/components/schemas/Localized"
-          },
-          "actor": {
-            "type": "string"
-          },
-          "at": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "target": {
-            "$ref": "#/components/schemas/Localized"
-          }
-        },
-        "required": [
-          "id",
-          "at",
-          "actor",
-          "action",
-          "target",
-          "kind"
-        ],
-        "type": "object"
-      },
       "AdminUser": {
         "properties": {
           "createdAt": {
@@ -276,35 +245,6 @@
         "required": [
           "code",
           "customerDiscountPct"
-        ],
-        "type": "object"
-      },
-      "CreateActivityRequest": {
-        "properties": {
-          "action_ar": {
-            "type": "string"
-          },
-          "action_en": {
-            "type": "string"
-          },
-          "actor": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "target_ar": {
-            "type": "string"
-          },
-          "target_en": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "actor",
-          "kind",
-          "action_ar",
-          "action_en"
         ],
         "type": "object"
       },
@@ -592,6 +532,25 @@
           "code": {
             "type": "string"
           },
+          "codeActive": {
+            "type": "boolean"
+          },
+          "codeEndsAt": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "codeStartsAt": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
           "commissionPct": {
             "type": "number"
           },
@@ -637,6 +596,12 @@
           "pendingUsd": {
             "type": "number"
           },
+          "personalDiscountEnabled": {
+            "type": "boolean"
+          },
+          "personalDiscountPct": {
+            "type": "number"
+          },
           "phone": {
             "type": "string"
           },
@@ -658,6 +623,11 @@
           "status",
           "customerDiscountPct",
           "commissionPct",
+          "personalDiscountPct",
+          "personalDiscountEnabled",
+          "codeActive",
+          "codeStartsAt",
+          "codeEndsAt",
           "instagram",
           "whatsapp",
           "note",
@@ -760,6 +730,12 @@
           "link": {
             "type": "string"
           },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "methods": {
             "items": {
               "$ref": "#/components/schemas/PayoutMethod"
@@ -808,6 +784,25 @@
           "code": {
             "type": "string"
           },
+          "codeActive": {
+            "type": "boolean"
+          },
+          "codeEndsAt": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "codeStartsAt": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
           "commissionPct": {
             "type": "number"
           },
@@ -828,6 +823,12 @@
               "$ref": "#/components/schemas/MarketerOrder"
             },
             "type": "array"
+          },
+          "personalDiscountEnabled": {
+            "type": "boolean"
+          },
+          "personalDiscountPct": {
+            "type": "number"
           },
           "phone": {
             "type": "string"
@@ -850,6 +851,11 @@
           "status",
           "customerDiscountPct",
           "commissionPct",
+          "personalDiscountPct",
+          "personalDiscountEnabled",
+          "codeActive",
+          "codeStartsAt",
+          "codeEndsAt",
           "createdAt",
           "stats",
           "orders"
@@ -1318,6 +1324,12 @@
           "paymentStatus": {
             "type": "string"
           },
+          "personalDiscountPct": {
+            "type": "number"
+          },
+          "personalDiscountUsd": {
+            "type": "number"
+          },
           "status": {
             "type": "string"
           },
@@ -1343,6 +1355,8 @@
           "totalUsd",
           "couponCode",
           "couponDiscountUsd",
+          "personalDiscountPct",
+          "personalDiscountUsd",
           "marketerId",
           "marketerName",
           "commissionPct",
@@ -2078,125 +2092,6 @@
           }
         },
         "summary": "Process health"
-      }
-    },
-    "/api/v1/admin/activity": {
-      "get": {
-        "parameters": [
-          {
-            "in": "query",
-            "name": "kind",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Activity"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Validation error"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "List activity"
-      },
-      "post": {
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateActivityRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Activity"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Validation error"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Create activity"
       }
     },
     "/api/v1/admin/banners": {

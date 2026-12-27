@@ -29,7 +29,6 @@ import { Route as StoreShopRouteImport } from './routes/_store.shop'
 import { Route as StoreStoreUnavailableRouteImport } from './routes/_store.store-unavailable'
 import { Route as StoreTermsRouteImport } from './routes/_store.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminActivityRouteImport } from './routes/admin/activity'
 import { Route as AdminAppearanceRouteImport } from './routes/admin/appearance'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
@@ -150,11 +149,6 @@ const StoreTermsRoute = StoreTermsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminActivityRoute = AdminActivityRouteImport.update({
-  id: '/admin/activity',
-  path: '/admin/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
@@ -289,7 +283,6 @@ export interface FileRoutesByFullPath {
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
   '/terms': typeof StoreTermsRoute
-  '/admin/activity': typeof AdminActivityRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -332,7 +325,6 @@ export interface FileRoutesByTo {
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
   '/terms': typeof StoreTermsRoute
-  '/admin/activity': typeof AdminActivityRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -378,7 +370,6 @@ export interface FileRoutesById {
   '/_store/shop': typeof StoreShopRoute
   '/_store/store-unavailable': typeof StoreStoreUnavailableRoute
   '/_store/terms': typeof StoreTermsRoute
-  '/admin/activity': typeof AdminActivityRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -425,7 +416,6 @@ export interface FileRouteTypes {
     | '/shop'
     | '/store-unavailable'
     | '/terms'
-    | '/admin/activity'
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
@@ -468,7 +458,6 @@ export interface FileRouteTypes {
     | '/shop'
     | '/store-unavailable'
     | '/terms'
-    | '/admin/activity'
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
@@ -513,7 +502,6 @@ export interface FileRouteTypes {
     | '/_store/shop'
     | '/_store/store-unavailable'
     | '/_store/terms'
-    | '/admin/activity'
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
@@ -542,7 +530,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   StoreRoute: typeof StoreRouteWithChildren
-  AdminActivityRoute: typeof AdminActivityRoute
   AdminAppearanceRoute: typeof AdminAppearanceRoute
   AdminBannersRoute: typeof AdminBannersRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
@@ -703,13 +690,6 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/activity': {
-      id: '/admin/activity'
-      path: '/admin/activity'
-      fullPath: '/admin/activity'
-      preLoaderRoute: typeof AdminActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/appearance': {
@@ -925,7 +905,6 @@ const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRouteWithChildren,
-  AdminActivityRoute: AdminActivityRoute,
   AdminAppearanceRoute: AdminAppearanceRoute,
   AdminBannersRoute: AdminBannersRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,

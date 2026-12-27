@@ -1,4 +1,4 @@
-//! Notification and activity shapes.
+//! Notification shapes.
 
 use crate::domain::catalog::Localized;
 use chrono::{DateTime, Utc};
@@ -52,49 +52,6 @@ pub struct ReadRequest {
     /// Empty or missing marks every notification read.
     #[serde(default)]
     pub ids: Vec<String>,
-}
-
-#[derive(FromRow)]
-pub struct ActivityRow {
-    pub id: Uuid,
-    pub actor: String,
-    pub action_ar: String,
-    pub action_en: String,
-    pub target_ar: String,
-    pub target_en: String,
-    pub kind: String,
-    pub created_at: DateTime<Utc>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ActivityDto {
-    pub id: String,
-    pub at: String,
-    pub actor: String,
-    pub action: Localized,
-    pub target: Localized,
-    pub kind: String,
-}
-
-#[derive(Deserialize)]
-pub struct ActivityQuery {
-    #[serde(default)]
-    pub kind: Option<String>,
-    #[serde(default)]
-    pub limit: Option<i64>,
-}
-
-#[derive(Deserialize)]
-pub struct CreateActivityRequest {
-    pub actor: String,
-    pub kind: String,
-    pub action_ar: String,
-    pub action_en: String,
-    #[serde(default)]
-    pub target_ar: String,
-    #[serde(default)]
-    pub target_en: String,
 }
 
 pub fn to_dto(row: NotificationRow) -> NotificationDto {

@@ -4,7 +4,6 @@
  */
 
 export type {
-  ActivityEntry,
   Address,
   Availability,
   Category,

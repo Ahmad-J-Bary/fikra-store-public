@@ -1,14 +1,11 @@
-//! Admin notifications and activity log.
+//! Admin notifications.
 
 use crate::adapters::http::auth::current_admin;
 use crate::application::notifications as notification_use_cases;
-use crate::application::records::{
-    ActivityDto, ActivityQuery, CreateActivityRequest, NotificationListDto, NotificationSummaryDto,
-    ReadRequest,
-};
+use crate::application::records::{NotificationListDto, NotificationSummaryDto, ReadRequest};
 use crate::errors::AppError;
 use crate::state::AppState;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::routing::get;
 use axum::{Json, Router};
@@ -21,10 +18,6 @@ pub fn router() -> Router<AppState> {
         .route("/read", axum::routing::post(mark_read))
         .route("/read-all", axum::routing::post(mark_all_read))
         .route("/:id", axum::routing::delete(delete_notification))
-}
-
-pub fn activity_router() -> Router<AppState> {
-    Router::new().route("/", get(list_activity).post(create_activity))
 }
 
 async fn list_notifications(
@@ -77,28 +70,4 @@ async fn delete_notification(
         Uuid::parse_str(&id).map_err(|_| AppError::validation_error("Unknown notification"))?;
     notification_use_cases::delete_notification(&state, uuid).await?;
     Ok(Json(serde_json::json!({ "success": true })))
-}
-
-async fn list_activity(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(query): Query<ActivityQuery>,
-) -> Result<Json<Vec<ActivityDto>>, AppError> {
-    current_admin(&state, &headers).await?;
-    let limit = query.limit.unwrap_or(200).clamp(1, 500);
-    let kind = query.kind.unwrap_or_default();
-    Ok(Json(
-        notification_use_cases::list_activity(&state, &kind, limit).await?,
-    ))
-}
-
-async fn create_activity(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<CreateActivityRequest>,
-) -> Result<Json<ActivityDto>, AppError> {
-    current_admin(&state, &headers).await?;
-    Ok(Json(
-        notification_use_cases::create_activity(&state, &body).await?,
-    ))
 }

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
+import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -42,19 +42,12 @@ function SecurityPage() {
   const [setupCode, setSetupCode] = useState("");
   const [recovery, setRecovery] = useState<string[] | null>(null);
   const [regenerate, setRegenerate] = useState(false);
-  const [signOutOthers, setSignOutOthers] = useState(false);
-
-  const sessions = [
-    { id: "s1", device: "هذا الجهاز — Chrome", where: "دمشق", current: true },
-    { id: "s2", device: "iPhone — Safari", where: "حلب", current: false },
-    { id: "s3", device: "Windows — Edge", where: "حمص", current: false },
-  ];
 
   return (
     <AdminPage title={t("security.title")} fill={false}>
-      <PasswordForm {...{ app, confirm, current, errors, makeCodes, next, sessions, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setSignOutOthers, setupCode, setupOpen, t }} />
+      <PasswordForm {...{ app, confirm, current, errors, makeCodes, next, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setupCode, setupOpen, t }} />
 
-      <RecoveryCodes {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, setSignOutOthers, signOutOthers, t }} />
+      <RecoveryCodes {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, t }} />
     </AdminPage>
   );
 }

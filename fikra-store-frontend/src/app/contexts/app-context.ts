@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
 import type {
-  ActivityEntry,
   Address,
   Banner,
   Category,
@@ -131,7 +130,6 @@ export interface AppContextValue extends PersistedState {
   saveBanner: (banner: Banner) => void;
   deleteBanner: (id: string) => void;
   setSection: (key: SectionKey, value: boolean) => void;
-  logActivity: (entry: Omit<ActivityEntry, "id" | "at">) => void;
   /** Bell items. They live in the API, so a read item stays read after a reload. */
   notifications: NotificationItem[];
   notificationsUnread: number;

@@ -1,5 +1,4 @@
 import type {
-  ActivityEntry,
   Address,
   Banner,
   Category,
@@ -152,7 +151,6 @@ export interface PersistedState {
   media: MediaItem[];
   banners: Banner[];
   sections: Record<SectionKey, boolean>;
-  activity: ActivityEntry[];
   cart: CartLine[];
   cartNote: string;
   /** The discount code the customer entered for this cart. Not loaded from any link. */
@@ -191,7 +189,6 @@ export const initialState: PersistedState = {
   media: [],
   banners: HERO_BANNERS,
   sections: DEFAULT_SECTIONS,
-  activity: [],
   cart: [],
   cartNote: "",
   coupon: null,

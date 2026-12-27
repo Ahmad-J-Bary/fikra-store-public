@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
-import type { ActivityEntry, Product } from "@/shared/lib/mock";
+import type { Product } from "@/shared/lib/mock";
 import { api, type ApiUser, type MerchantApplication, type NotificationItem } from "@/shared/lib/api";
-import { customersFromOrders, uid } from "./persistence";
+import { customersFromOrders } from "./persistence";
 import { phoneDigits } from "@/shared/lib/phone";
 import type { PriceTier } from "@/shared/lib/mock";
 import type { MediaQuota, PersistedState } from "./model";
@@ -125,11 +125,6 @@ export function useAdminData({
     });
   }, []);
 
-  const reloadActivity = useCallback(async () => {
-    const entries = await api.activity();
-    setState((prev) => ({ ...prev, activity: entries }));
-  }, []);
-
   const refreshNotifications = useCallback(async () => {
     const data = await api.notifications();
     setNotifications(data.items);
@@ -158,9 +153,6 @@ export function useAdminData({
     void reloadAdminOrders().catch(() => {
       /* not signed in or API offline */
     });
-    void reloadActivity().catch(() => {
-      /* not signed in or API offline */
-    });
     void refreshNotifications().catch(() => {
       /* not signed in or API offline */
     });
@@ -175,18 +167,7 @@ export function useAdminData({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [state.role, reloadAdminOrders, reloadActivity, refreshNotifications]);
-
-  const logActivity = useCallback((entry: Omit<ActivityEntry, "id" | "at">) => {
-    setState((prev) => ({
-      ...prev,
-      activity: [{ ...entry, id: uid("act"), at: new Date().toISOString() }, ...prev.activity],
-    }));
-    // The log lives in the database, so it survives a reload and a browser change.
-    void api.logActivity(entry).catch(() => {
-      /* API offline: the entry stays in this session only */
-    });
-  }, []);
+  }, [state.role, reloadAdminOrders, refreshNotifications]);
 
   // The API owns the product record; the local list mirrors the answer.
   const persistProduct = useCallback(async (product: Product): Promise<Product> => {
@@ -201,19 +182,6 @@ export function useAdminData({
               p.id === product.id || p.id === saved.id ? { ...saved, updatedAt: now } : p,
             )
           : [{ ...saved, updatedAt: now }, ...prev.products],
-        activity: [
-          {
-            id: uid("act"),
-            at: now,
-            actor: "You",
-            action: {
-              ar: exists ? "عدّل منتجاً" : "أضاف منتجاً",
-            },
-            target: saved.name,
-            kind: "product",
-          },
-          ...prev.activity,
-        ],
       };
     });
     return saved;
@@ -246,11 +214,9 @@ export function useAdminData({
     uploadMedia,
     deleteMedia,
     reloadAdminOrders,
-    reloadActivity,
     refreshNotifications,
     rejectMerchantApplication,
     markNotificationsRead,
-    logActivity,
     persistProduct,
     patchProduct,
   };

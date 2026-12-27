@@ -82,17 +82,6 @@ export function useOrderCallbacks({
               },
               ...prev.customers,
             ],
-        activity: [
-          {
-            id: uid("act"),
-            at: now,
-            actor: input.name,
-            action: { ar: "أنشأ طلباً" },
-            target: { ar: order.no },
-            kind: "order",
-          },
-          ...prev.activity,
-        ],
       }));
       return order;
     },
@@ -103,21 +92,9 @@ export function useOrderCallbacks({
     void api.setOrderStatus(no, status).catch(() => {
       /* the local change stays visible; the server keeps the old status */
     });
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       orders: prev.orders.map((o) => (o.no === no ? { ...o, status } : o)),
-      activity: [
-        {
-          id: uid("act"),
-          at: now,
-          actor: "You",
-          action: { ar: "غيّر حالة الطلب" },
-          target: { ar: no },
-          kind: "order",
-        },
-        ...prev.activity,
-      ],
     }));
   }, []);
 

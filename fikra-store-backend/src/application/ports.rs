@@ -149,15 +149,6 @@ pub trait Store: Send + Sync {
     async fn set_order_status(&self, no: &str, from: &str, status: &str) -> Result<u64, AppError>;
     async fn set_invoice_pdf_token(&self, order_no: &str, token: &str) -> Result<(), AppError>;
     async fn mark_invoice_pdf_ready(&self, order_no: &str) -> Result<(), AppError>;
-    async fn log_activity(
-        &self,
-        actor: &str,
-        kind: &str,
-        action_ar: &str,
-        action_en: &str,
-        target_ar: &str,
-        target_en: &str,
-    ) -> Result<(), AppError>;
     async fn begin_order(&self) -> Result<Box<dyn OrderTx>, AppError>;
 
     async fn list_tiers(&self) -> Result<Vec<PhoneTier>, AppError>;
@@ -250,8 +241,6 @@ pub trait Store: Send + Sync {
         ids: &[Uuid],
     ) -> Result<NotificationSummaryDto, AppError>;
     async fn delete_notification(&self, id: Uuid) -> Result<(), AppError>;
-    async fn list_activity(&self, kind: &str, limit: i64) -> Result<Vec<ActivityDto>, AppError>;
-    async fn create_activity(&self, body: &CreateActivityRequest) -> Result<ActivityDto, AppError>;
 }
 
 #[async_trait]
@@ -278,15 +267,6 @@ pub trait OrderTx: Send {
         body_ar: &str,
         body_en: &str,
         link: &str,
-    ) -> Result<(), AppError>;
-    async fn log_activity(
-        &mut self,
-        actor: &str,
-        kind: &str,
-        action_ar: &str,
-        action_en: &str,
-        target_ar: &str,
-        target_en: &str,
     ) -> Result<(), AppError>;
     async fn commit(self: Box<Self>) -> Result<(), AppError>;
 }

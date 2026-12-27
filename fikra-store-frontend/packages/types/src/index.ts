@@ -17,7 +17,6 @@ export type {
   SectionKey,
 } from "./home.ts";
 export type {
-  ActivityEntry,
   Address,
   Availability,
   Category,

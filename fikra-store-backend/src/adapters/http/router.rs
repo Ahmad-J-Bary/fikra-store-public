@@ -99,7 +99,6 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/admin/home", home::admin_router())
         .nest("/v1/admin/banners", home::admin_banners_router())
         .nest("/v1/admin/notifications", notifications::router())
-        .nest("/v1/admin/activity", notifications::activity_router())
         .layer(middleware::from_fn_with_state(state.clone(), origin_check));
 
     // Uploaded files are served from disk. Names are random, so they can be cached for good.

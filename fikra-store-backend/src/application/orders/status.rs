@@ -8,7 +8,6 @@ use crate::state::AppState;
 /// Move an order to a new status through the domain state machine.
 pub async fn update_order_status(
     state: &AppState,
-    admin_email: &str,
     no: &str,
     raw_status: &str,
 ) -> Result<OrderDto, AppError> {
@@ -40,18 +39,6 @@ pub async fn update_order_status(
             "Order status changed, refresh and try again",
         ));
     }
-
-    state
-        .store
-        .log_activity(
-            admin_email,
-            "order",
-            "غيّر حالة الطلب",
-            "غيّر حالة الطلب",
-            no,
-            no,
-        )
-        .await?;
 
     state
         .store
@@ -91,10 +78,6 @@ pub async fn cancel_order(
             "Order status changed, refresh and try again",
         ));
     }
-    state
-        .store
-        .log_activity(&user.email, "order", "ألغى طلبه", "ألغى طلبه", no, no)
-        .await?;
     state
         .store
         .load_order(no)

@@ -1037,34 +1037,6 @@ pub fn component_schemas() -> Map<String, Value> {
             "ReadNotificationsRequest",
             object(&[], &[("ids", array(string()))]),
         ),
-        (
-            "Activity",
-            object(
-                &["id", "at", "actor", "action", "target", "kind"],
-                &[
-                    ("id", string()),
-                    ("at", string()),
-                    ("actor", string()),
-                    ("action", refer("Localized")),
-                    ("target", refer("Localized")),
-                    ("kind", string()),
-                ],
-            ),
-        ),
-        (
-            "CreateActivityRequest",
-            object(
-                &["actor", "kind", "action_ar", "action_en"],
-                &[
-                    ("actor", string()),
-                    ("kind", string()),
-                    ("action_ar", string()),
-                    ("action_en", string()),
-                    ("target_ar", string()),
-                    ("target_en", string()),
-                ],
-            ),
-        ),
     ];
 
     for (name, schema) in entries {

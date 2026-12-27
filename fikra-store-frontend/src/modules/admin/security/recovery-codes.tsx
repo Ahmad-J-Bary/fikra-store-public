@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
+import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui/dialog";
 
 export function RecoveryCodes(props: Record<string, any>) {
-  const { makeCodes, recovery, regenerate, setRecovery, setRegenerate, setSignOutOthers, signOutOthers, t } = props;
+  const { makeCodes, recovery, regenerate, setRecovery, setRegenerate, t } = props;
   return (
     <>
 <Dialog open={recovery !== null} onOpenChange={(open) => !open && setRecovery(null)}>
@@ -71,15 +71,6 @@ export function RecoveryCodes(props: Record<string, any>) {
         confirmLabel={t("security.regenerate")}
         destructive
         onConfirm={() => setRecovery(makeCodes())}
-      />
-
-      <ConfirmDialog
-        open={signOutOthers}
-        onOpenChange={setSignOutOthers}
-        title={t("security.signOutOthers")}
-        body={t("security.thisDevice")}
-        confirmLabel={t("security.signOutOthers")}
-        onConfirm={() => toast.success(t("security.signOutOthersDone"))}
       />
     </>
   );

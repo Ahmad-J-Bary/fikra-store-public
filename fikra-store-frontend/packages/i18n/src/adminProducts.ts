@@ -167,7 +167,6 @@ export const adminProducts = {
   "editor.checkCategory": "القسم",
   "editor.checkImage": "صورة واحدة على الأقل",
   "editor.checkPrice": "السعر",
-  "editor.activity": "النشاط",
   "editor.errorSummary": "راجع الحقول التالية",
   "editor.savedToast": "تم حفظ المنتج",
   "editor.viewOnStore": "عرض في المتجر",

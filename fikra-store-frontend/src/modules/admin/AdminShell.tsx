@@ -1,6 +1,5 @@
 import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
 import {
-  Activity,
   Handshake,
   Home,
   LockKeyhole,
@@ -56,7 +55,6 @@ const navGroups: { labelKey?: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin/settings", labelKey: "admin.navSettings", Icon: Settings },
       { to: "/admin/security", labelKey: "admin.navSecurity", Icon: LockKeyhole },
-      { to: "/admin/activity", labelKey: "admin.navActivity", Icon: Activity },
     ],
   },
 ];

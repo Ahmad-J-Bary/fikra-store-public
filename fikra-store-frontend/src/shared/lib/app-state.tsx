@@ -88,7 +88,6 @@ function AppProvider({ children }: { children: ReactNode }) {
     patch,
     persistProduct: data.persistProduct,
     patchProduct: data.patchProduct,
-    logActivity: data.logActivity,
     mediaQuota: data.mediaQuota,
     refreshMedia: data.refreshMedia,
     uploadMedia: data.uploadMedia,

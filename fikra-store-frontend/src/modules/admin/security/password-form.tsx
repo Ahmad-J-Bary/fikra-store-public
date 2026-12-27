@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck, Smartphone } from "lucide-react";
+import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui/dialog";
 
 export function PasswordForm(props: Record<string, any>) {
-  const { app, confirm, current, errors, makeCodes, next, sessions, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setSignOutOthers, setupCode, setupOpen, t } = props;
+  const { app, confirm, current, errors, makeCodes, next, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setupCode, setupOpen, t } = props;
   return (
     <>
 <div className="grid gap-3 lg:grid-cols-2">
@@ -98,34 +98,6 @@ export function PasswordForm(props: Record<string, any>) {
               التحقق بخطوتين عبر الخادم غير مفعّل بعد؛ الدخول يتم حالياً عبر البريد الإلكتروني وكلمة المرور.
             </span>
           </div>
-        </section>
-
-        <section className="rounded-2xl border bg-card p-4 lg:col-span-2">
-          <h2 className="font-black">{t("security.sessions")}</h2>
-          <ul className="mt-2 grid gap-2">
-            {sessions.map((session) => (
-              <li
-                key={session.id}
-                className="flex flex-wrap items-center gap-2 rounded-xl border p-2.5 text-sm"
-              >
-                <Smartphone className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="font-bold">{session.device}</span>
-                <span className="text-xs text-muted-foreground">{session.where}</span>
-                {session.current && (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
-                    {t("security.thisDevice")}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="outline"
-            onClick={() => setSignOutOthers(true)}
-            className="mt-3 h-10 rounded-xl"
-          >
-            {t("security.signOutOthers")}
-          </Button>
         </section>
       </div>
     </>

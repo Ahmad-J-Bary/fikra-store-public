@@ -309,16 +309,6 @@ pub async fn create_order(
     )
     .await?;
 
-    tx.log_activity(
-        body.name.trim(),
-        "order",
-        "أنشأ طلباً",
-        "أنشأ طلباً",
-        &order_no,
-        &order_no,
-    )
-    .await?;
-
     tx.commit().await?;
 
     state

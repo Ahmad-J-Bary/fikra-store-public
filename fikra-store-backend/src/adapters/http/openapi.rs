@@ -986,30 +986,6 @@ pub fn openapi_document() -> Value {
             )
         }],
     );
-    add_ops(
-        &mut paths,
-        "/api/v1/admin/activity",
-        &[
-            Op {
-                query: &[("kind", "string"), ("limit", "integer")],
-                ..json_op(
-                    "get",
-                    "List activity",
-                    "cookie_or_bearer",
-                    array_of("Activity"),
-                )
-            },
-            Op {
-                body: Some(schema_ref("CreateActivityRequest")),
-                ..json_op(
-                    "post",
-                    "Create activity",
-                    "cookie_or_bearer",
-                    schema_ref("Activity"),
-                )
-            },
-        ],
-    );
 
     for health_path in ["/health", "/api/health"] {
         if let Some(health_get) = paths

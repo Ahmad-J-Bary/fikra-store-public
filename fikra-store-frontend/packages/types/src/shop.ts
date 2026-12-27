@@ -132,12 +132,3 @@ export interface MediaItem {
   createdAt: string;
   usedIn: number;
 }
-
-export interface ActivityEntry {
-  id: string;
-  at: string;
-  actor: string;
-  action: Localized;
-  target: Localized;
-  kind: "price" | "order" | "invoice" | "settings" | "security" | "product";
-}

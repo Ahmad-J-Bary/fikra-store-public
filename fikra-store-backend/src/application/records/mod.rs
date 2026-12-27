@@ -28,8 +28,7 @@ pub use marketers::{
 };
 pub use media::{MediaListResponse, MediaRow, NewMedia, QuotaDto, UploadResponse};
 pub use notifications::{
-    ActivityDto, ActivityQuery, CreateActivityRequest, NotificationDto, NotificationListDto,
-    NotificationSummaryDto, ReadRequest,
+    NotificationDto, NotificationListDto, NotificationSummaryDto, ReadRequest,
 };
 pub use orders::{MarketerCode, MarketerShop, NewOrder, OrderDto, OrderLineDto, ProductPick};
 pub use rate::{RateDto, RateRow};

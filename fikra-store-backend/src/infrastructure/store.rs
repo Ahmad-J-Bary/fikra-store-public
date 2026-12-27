@@ -372,17 +372,6 @@ fn notification_summary(
     }
 }
 
-fn activity_dto(row: db::notifications::ActivityDto) -> rec::ActivityDto {
-    rec::ActivityDto {
-        id: row.id,
-        at: row.at,
-        actor: row.actor,
-        action: row.action,
-        target: row.target,
-        kind: row.kind,
-    }
-}
-
 struct PgOrderTx {
     tx: Transaction<'static, Postgres>,
 }
@@ -787,28 +776,6 @@ impl Store for PgStore {
         db::orders::mark_invoice_pdf_ready(self.pool()?, order_no)
             .await
             .map_err(db_err)
-    }
-
-    async fn log_activity(
-        &self,
-        actor: &str,
-        kind: &str,
-        action_ar: &str,
-        action_en: &str,
-        target_ar: &str,
-        target_en: &str,
-    ) -> Result<(), AppError> {
-        db::notifications::log_on_pool(
-            self.pool()?,
-            actor,
-            kind,
-            action_ar,
-            action_en,
-            target_ar,
-            target_en,
-        )
-        .await
-        .map_err(db_err)
     }
 
     async fn begin_order(&self) -> Result<Box<dyn OrderTx>, AppError> {
@@ -1292,37 +1259,6 @@ impl Store for PgStore {
             .await
             .map_err(db_err)
     }
-
-    async fn list_activity(
-        &self,
-        kind: &str,
-        limit: i64,
-    ) -> Result<Vec<rec::ActivityDto>, AppError> {
-        Ok(db::notifications::list_activity(self.pool()?, kind, limit)
-            .await
-            .map_err(db_err)?
-            .into_iter()
-            .map(activity_dto)
-            .collect())
-    }
-
-    async fn create_activity(
-        &self,
-        body: &rec::CreateActivityRequest,
-    ) -> Result<rec::ActivityDto, AppError> {
-        let db_body = db::notifications::CreateActivityRequest {
-            actor: body.actor.clone(),
-            kind: body.kind.clone(),
-            action_ar: body.action_ar.clone(),
-            action_en: body.action_en.clone(),
-            target_ar: body.target_ar.clone(),
-            target_en: body.target_en.clone(),
-        };
-        db::notifications::create_activity(self.pool()?, &db_body)
-            .await
-            .map(activity_dto)
-            .map_err(db_err)
-    }
 }
 
 #[async_trait]
@@ -1430,28 +1366,6 @@ impl OrderTx for PgOrderTx {
             body_ar,
             body_en,
             link,
-        )
-        .await
-        .map_err(db_err)
-    }
-
-    async fn log_activity(
-        &mut self,
-        actor: &str,
-        kind: &str,
-        action_ar: &str,
-        action_en: &str,
-        target_ar: &str,
-        target_en: &str,
-    ) -> Result<(), AppError> {
-        db::notifications::log(
-            &mut self.tx,
-            actor,
-            kind,
-            action_ar,
-            action_en,
-            target_ar,
-            target_en,
         )
         .await
         .map_err(db_err)

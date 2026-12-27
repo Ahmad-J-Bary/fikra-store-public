@@ -109,9 +109,8 @@ async fn update_status(
     Path(no): Path<String>,
     Json(body): Json<StatusRequest>,
 ) -> Result<Json<OrderDto>, AppError> {
-    let admin = current_admin(&state, &headers).await?;
-    let order =
-        order_use_cases::update_order_status(&state, &admin.email, &no, &body.status).await?;
+    current_admin(&state, &headers).await?;
+    let order = order_use_cases::update_order_status(&state, &no, &body.status).await?;
     Ok(Json(order))
 }
 

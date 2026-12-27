@@ -1,7 +1,6 @@
 import { api } from "@/shared/lib/api";
 import type { NotificationItem, MerchantApplication } from "@/shared/lib/api";
 import type {
-  ActivityEntry,
   Availability,
   Banner,
   Category,
@@ -78,7 +77,6 @@ export function useAdminActions({
   patch,
   persistProduct,
   patchProduct,
-  logActivity,
   mediaQuota,
   refreshMedia,
   uploadMedia,
@@ -98,7 +96,6 @@ export function useAdminActions({
   patch: (next: Partial<PersistedState>) => void;
   persistProduct: (product: Product) => Promise<Product>;
   patchProduct: (id: string, patch: Partial<Product>) => void;
-  logActivity: (entry: Omit<ActivityEntry, "id" | "at">) => void;
   mediaQuota: MediaQuota;
   refreshMedia: () => Promise<void>;
   uploadMedia: (files: File[]) => Promise<MediaItem[]>;
@@ -133,7 +130,6 @@ export function useAdminActions({
   | "setSection"
   | "resetDemo"
   | "saveProduct"
-  | "logActivity"
   | "notifications"
   | "notificationsUnread"
   | "refreshNotifications"
@@ -233,12 +229,6 @@ export function useAdminActions({
     },
     setProductPrice: (id, priceUsd) => {
       patchProduct(id, { priceUsd });
-      logActivity({
-        actor: "You",
-        action: { ar: "غيّر سعر منتج" },
-        target: { ar: id },
-        kind: "price",
-      });
     },
     saveCategory: async (category) => {
       // The API owns the category, so the switches reach every browser.
@@ -389,7 +379,6 @@ export function useAdminActions({
       setDevice(null);
     },
     saveProduct: persistProduct,
-    logActivity,
     notifications,
     notificationsUnread,
     refreshNotifications,

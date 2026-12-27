@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Bold,
   Check,
-  ChevronDown,
   CornerDownLeft,
   ImagePlus,
   Link2,
@@ -60,7 +59,7 @@ import { EditorPriceFields } from "./price-fields";
 import { EditorWholesaleFields } from "./wholesale-fields";
 
 export function EditorActions(props: Record<string, any>) {
-  const { app, categoryDialog, deleteDialog, dirty, errors, form, imagesInput, initial, isEdit, leaveDialog, navigate, newCategory, patch, save, setCategoryDialog, setDeleteDialog, setDirty, setErrors, setLeaveDialog, setNewCategory, settled, summaryRef, t, uploadFiles, uploading, videoInput, wrapSelection } = props;
+  const { app, categoryDialog, deleteDialog, dirty, errors, form, imagesInput, initial, leaveDialog, navigate, newCategory, patch, save, setCategoryDialog, setDeleteDialog, setDirty, setErrors, setLeaveDialog, setNewCategory, settled, summaryRef, t, uploadFiles, uploading, videoInput, wrapSelection } = props;
   return (
     <>
 <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -75,24 +74,6 @@ export function EditorActions(props: Record<string, any>) {
         </div>
 
         <aside className="grid content-start gap-3 lg:sticky lg:top-24 lg:self-start">
-          {isEdit && (
-            <section className="rounded-3xl border bg-card p-4">
-              <details className="group">
-                <summary className="flex cursor-pointer items-center justify-between text-sm font-black">
-                  {t("editor.activity")}
-                  <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
-                </summary>
-                <ul className="mt-2 grid gap-1.5 text-[11px] text-muted-foreground">
-                  {app.activity.slice(0, 3).map((entry) => (
-                    <li key={entry.id}>
-                      {entry.action.ar} — {app.date(entry.at)}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </section>
-          )}
-
           <p className="rounded-xl border border-dashed p-2.5 text-center text-[10px] text-muted-foreground">
             {t("editor.keyboardHint")}
           </p>
