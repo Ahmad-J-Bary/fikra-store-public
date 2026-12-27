@@ -59,10 +59,16 @@ const availTone: Record<Availability, string> = {
   soldout: "bg-muted text-muted-foreground",
 };
 
-export function AvailabilityBadge({ value }: { value: Availability }) {
+export function AvailabilityBadge({
+  value,
+  className,
+}: {
+  value: Availability;
+  className?: string;
+}) {
   const { t } = useApp();
   return (
-    <ToneBadge dot className={`w-fit ${availTone[value]}`}>
+    <ToneBadge dot className={cn("w-fit", availTone[value], className)}>
       {t(`status.${value}`)}
     </ToneBadge>
   );
@@ -140,12 +146,14 @@ export function PriceBlock({
   stacked,
   qty = 1,
   currency,
+  hideDiscountBadge,
 }: {
   product: Product;
   large?: boolean;
   stacked?: boolean;
   qty?: number;
   currency?: Currency;
+  hideDiscountBadge?: boolean;
 }) {
   const { t, customerTier } = useApp();
   const pct = discountPct(product);
@@ -170,8 +178,8 @@ export function PriceBlock({
       {...(hasDiscount(product)
         ? {
             compareAt: <Money usd={product.priceUsd} {...(currency ? { currency } : {})} />,
-            compareAtClassName: "text-sm",
-            badge: <span className="ltr-iso">{pct}%</span>,
+            compareAtClassName: hideDiscountBadge ? "text-xs" : "text-sm",
+            ...(hideDiscountBadge ? {} : { badge: <span className="ltr-iso">{pct}%</span> }),
           }
         : {})}
       {...(large ? { large } : {})}

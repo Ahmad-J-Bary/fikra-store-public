@@ -18,11 +18,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
     <ProductCardView
       {...(className ? { className } : {})}
       media={
-        <AppLink
-          href={`/product/${product.slug }`}
-          className="block"
-          aria-label={product.name.ar}
-        >
+        <AppLink href={`/product/${product.slug}`} className="block" aria-label={product.name.ar}>
           <ProductArt
             product={product}
             className="transition duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
@@ -34,16 +30,21 @@ export function ProductCard({ product, className }: { product: Product; classNam
       favorite={fav}
       favoriteLabel={fav ? t("product.favorited") : t("product.favorite")}
       onToggleFavorite={() => app.toggleFavorite(product.id)}
-      availability={<AvailabilityBadge value={product.availability} />}
+      availability={
+        <AvailabilityBadge
+          value={product.availability}
+          className="gap-1 px-2 py-0.5 text-[10px] shadow-sm ring-1 ring-current/10 backdrop-blur-sm"
+        />
+      }
       title={
         <AppLink
-          href={`/product/${product.slug }`}
-          className="line-clamp-2 text-sm font-bold leading-snug hover:underline sm:text-[15px]"
+          href={`/product/${product.slug}`}
+          className="line-clamp-2 text-[13px] font-bold leading-[1.5] transition-colors hover:text-[color:var(--primary-text)] sm:text-sm"
         >
           {product.name.ar}
         </AppLink>
       }
-      price={<PriceBlock product={product} />}
+      price={<PriceBlock product={product} hideDiscountBadge />}
       addDisabled={disabled}
       addTitle={
         soldOut
