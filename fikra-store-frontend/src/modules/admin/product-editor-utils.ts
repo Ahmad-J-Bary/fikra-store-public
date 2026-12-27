@@ -21,7 +21,12 @@ import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { convert, formatAmount } from "@/shared/lib/format";
-import { type Availability, type Discount, type Product, type ProductStatus } from "@/shared/lib/mock";
+import {
+  type Availability,
+  type Discount,
+  type Product,
+  type ProductStatus,
+} from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { AdminShell } from "./AdminShell";
 import { ConfirmDialog, DiscountPreview, Field } from "@/shared/kit";
@@ -31,13 +36,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Progress } from "@/shared/ui/progress";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,13 +44,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 export interface ProductColor {
   id: string;
   name: string;
@@ -96,6 +89,11 @@ export const autoSlug = (category: string, name: string) =>
 
 export const num = (value: string) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
+/** Amounts must stay below the tier price. Percents are independent of price and must stay below 100. */
+export function discountTooLarge(type: "amount" | "percent", value: string, basePrice: string) {
+  const discount = num(value);
+  return type === "percent" ? discount >= 100 : discount >= num(basePrice);
+}
 
 export const emptyForm = (): FormState => ({
   images: [],
@@ -125,15 +123,15 @@ export function buildDraftProduct(
   form: FormState,
   initial: Product | undefined,
   t: (key: string) => string,
-  categories: { slug: string; name: { ar: string;} }[],
+  categories: { slug: string; name: { ar: string } }[],
 ): Product {
-const discount: Discount | null = form.discountOn
+  const discount: Discount | null = form.discountOn
     ? { type: form.discountType, value: num(form.discountValue) }
     : null;
   const categoryName =
     categories.find((category) => category.slug === form.category)?.name.ar || form.category;
   const slug = autoSlug(categoryName, form.name) || initial?.slug || "preview";
-      return {
+  return {
     id: initial?.id ?? "preview",
     images: form.images,
     videoUrl: form.videoUrl || undefined,
@@ -142,13 +140,12 @@ const discount: Discount | null = form.discountOn
     name: {
       ar: form.name || t("editor.namePlaceholder"),
     },
-    description: { ar: form.description},
-    details: { ar: form.description},
+    description: { ar: form.description },
+    details: { ar: form.description },
     category: form.category,
     priceUsd: num(form.price),
     wholesalePrice: num(form.wholesalePrice) > 0 ? num(form.wholesalePrice) : undefined,
-    halfWholesalePrice:
-      num(form.halfWholesalePrice) > 0 ? num(form.halfWholesalePrice) : undefined,
+    halfWholesalePrice: num(form.halfWholesalePrice) > 0 ? num(form.halfWholesalePrice) : undefined,
     visibleToHalf: form.visibleToHalf && num(form.halfWholesalePrice) > 0,
     visibleToWholesale: form.visibleToWholesale && num(form.wholesalePrice) > 0,
     discount,
@@ -168,7 +165,7 @@ export function validateProductForm(form: FormState, t: (key: string) => string)
   if (!form.name.trim()) next.name = t("checkout.requiredField");
   if (!form.category) next.category = t("checkout.requiredField");
   if (num(form.price) <= 0) next.price = t("checkout.requiredField");
-  if (form.discountOn && num(form.discountValue) >= num(form.price))
+  if (form.discountOn && discountTooLarge(form.discountType, form.discountValue, form.price))
     next.discountValue = t("editor.discountError");
   return next;
 }

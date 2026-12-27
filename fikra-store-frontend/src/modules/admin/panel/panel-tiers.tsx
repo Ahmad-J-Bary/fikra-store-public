@@ -69,7 +69,11 @@ export function PanelTiers(props: Record<string, any>) {
                 error={errors.halfDiscountValue}
                 finalText={money(prices.halfFinal)}
                 onToggle={(on) => patch({ halfDiscountOn: on })}
-                onType={(type) => patch({ halfDiscountType: type })}
+                onType={(type) => {
+                  patch({ halfDiscountType: type });
+                  if (errors.halfDiscountValue)
+                    setErrors((prev) => ({ ...prev, halfDiscountValue: undefined }));
+                }}
                 onValue={(value) => {
                   patch({ halfDiscountValue: value });
                   if (errors.halfDiscountValue)
@@ -110,7 +114,11 @@ export function PanelTiers(props: Record<string, any>) {
                 error={errors.wholesaleDiscountValue}
                 finalText={money(prices.wholesaleFinal)}
                 onToggle={(on) => patch({ wholesaleDiscountOn: on })}
-                onType={(type) => patch({ wholesaleDiscountType: type })}
+                onType={(type) => {
+                  patch({ wholesaleDiscountType: type });
+                  if (errors.wholesaleDiscountValue)
+                    setErrors((prev) => ({ ...prev, wholesaleDiscountValue: undefined }));
+                }}
                 onValue={(value) => {
                   patch({ wholesaleDiscountValue: value });
                   if (errors.wholesaleDiscountValue)

@@ -52,7 +52,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { autoSlug, num, type FormState } from "@/modules/admin/product-editor-utils";
+import { autoSlug, discountTooLarge, num, type FormState } from "@/modules/admin/product-editor-utils";
 
 export function EditorPriceFields(props: Record<string, any>) {
   const { app, errors, form, patch, setErrors, t } = props;
@@ -112,7 +112,10 @@ export function EditorPriceFields(props: Record<string, any>) {
                       <button
                         key={type}
                         type="button"
-                        onClick={() => patch({ discountType: type })}
+                        onClick={() => {
+                          patch({ discountType: type });
+                          setErrors((prev) => ({ ...prev, discountValue: undefined }));
+                        }}
                         aria-pressed={form.discountType === type}
                         className={cn(
                           "min-h-9 flex-1 rounded-lg text-xs font-bold",
@@ -130,24 +133,37 @@ export function EditorPriceFields(props: Record<string, any>) {
                     htmlFor="product-discount"
                     error={errors.discountValue}
                   >
-                    <Input
-                      id="product-discount"
-                      value={form.discountValue}
-                      onChange={(event) => {
-                        patch({ discountValue: event.target.value.replace(/[^\d.]/g, "") });
-                        setErrors((prev) => ({ ...prev, discountValue: undefined }));
-                      }}
-                      onBlur={() => {
-                        if (form.discountOn && num(form.discountValue) >= num(form.price)) {
-                          setErrors((prev) => ({
-                            ...prev,
-                            discountValue: t("editor.discountError"),
-                          }));
-                        }
-                      }}
-                      inputMode="decimal"
-                      className="ltr-iso h-11"
-                    />
+                    <div className="relative" dir="ltr">
+                      <Input
+                        id="product-discount"
+                        value={form.discountValue}
+                        onChange={(event) => {
+                          patch({ discountValue: event.target.value.replace(/[^\d.]/g, "") });
+                          setErrors((prev) => ({ ...prev, discountValue: undefined }));
+                        }}
+                        onBlur={() => {
+                          if (
+                            form.discountOn &&
+                            discountTooLarge(form.discountType, form.discountValue, form.price)
+                          ) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              discountValue: t("editor.discountError"),
+                            }));
+                          }
+                        }}
+                        inputMode="decimal"
+                        className={cn("ltr-iso h-11", form.discountType === "percent" && "pe-11")}
+                      />
+                      {form.discountType === "percent" && (
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute inset-y-1.5 end-1.5 grid min-w-8 place-items-center rounded-lg bg-primary/10 px-1.5 text-sm font-black text-primary"
+                        >
+                          %
+                        </span>
+                      )}
+                    </div>
                   </Field>
                   <DiscountPreview
                     priceUsd={num(form.price)}

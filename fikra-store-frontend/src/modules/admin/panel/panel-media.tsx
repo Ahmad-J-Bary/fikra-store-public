@@ -227,7 +227,11 @@ export function PanelMedia(props: Record<string, any>) {
                 error={errors.discountValue}
                 finalText={money(prices.final)}
                 onToggle={(on) => patch({ discountOn: on })}
-                onType={(type) => patch({ discountType: type })}
+                onType={(type) => {
+                  patch({ discountType: type });
+                  if (errors.discountValue)
+                    setErrors((prev) => ({ ...prev, discountValue: undefined }));
+                }}
                 onValue={(value) => {
                   patch({ discountValue: value });
                   if (errors.discountValue)

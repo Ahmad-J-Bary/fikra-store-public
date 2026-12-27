@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import type { Availability, Discount, Product, ProductStatus } from "@/shared/lib/mock";
 
-import type { ProductColor } from "@/modules/admin/product-editor-utils";
+import { discountTooLarge, type ProductColor } from "@/modules/admin/product-editor-utils";
 
 interface PanelForm {
   images: string[];
@@ -76,18 +76,22 @@ export function validatePanelForm(form: PanelForm, t: (key: string) => string) {
   if (!form.name.trim()) next.name = t("checkout.requiredField");
   if (!form.category) next.category = t("checkout.requiredField");
   if (num(form.price) <= 0) next.price = t("checkout.requiredField");
-  if (form.discountOn && num(form.discountValue) >= num(form.price))
+  if (form.discountOn && discountTooLarge(form.discountType, form.discountValue, form.price))
     next.discountValue = t("editor.discountError");
   if (
     form.halfDiscountOn &&
     num(form.halfWholesalePrice) > 0 &&
-    num(form.halfDiscountValue) >= num(form.halfWholesalePrice)
+    discountTooLarge(form.halfDiscountType, form.halfDiscountValue, form.halfWholesalePrice)
   )
     next.halfDiscountValue = t("editor.discountError");
   if (
     form.wholesaleDiscountOn &&
     num(form.wholesalePrice) > 0 &&
-    num(form.wholesaleDiscountValue) >= num(form.wholesalePrice)
+    discountTooLarge(
+      form.wholesaleDiscountType,
+      form.wholesaleDiscountValue,
+      form.wholesalePrice,
+    )
   )
     next.wholesaleDiscountValue = t("editor.discountError");
   return next;

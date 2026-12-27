@@ -28,13 +28,7 @@ import { AdminSheet, PanelSection, SwitchRow } from "@/modules/admin/panels";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 interface FormState {
   images: string[];
   videoUrl: string;
@@ -245,17 +239,28 @@ export function DiscountBlock({
                 </button>
               ))}
             </div>
-            <Input
-              value={value}
-              inputMode="decimal"
-              aria-label={t("editor.discountValue")}
-              placeholder={t("editor.discountValue")}
-              onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
-              className={cn(
-                "ltr-iso h-11 flex-1 text-base md:h-8 md:text-xs",
-                error && "border-danger",
+            <div className="relative min-w-0 flex-1" dir="ltr">
+              <Input
+                value={value}
+                inputMode="decimal"
+                aria-label={t("editor.discountValue")}
+                placeholder={t("editor.discountValue")}
+                onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
+                className={cn(
+                  "ltr-iso h-11 w-full text-base md:h-8 md:text-xs",
+                  type === "percent" && "pe-8 md:pe-7",
+                  error && "border-danger",
+                )}
+              />
+              {type === "percent" && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-1 end-1 grid min-w-6 place-items-center rounded-md bg-primary/10 px-1 text-[11px] font-black text-primary md:inset-y-0.5 md:text-[10px]"
+                >
+                  %
+                </span>
               )}
-            />
+            </div>
           </div>
           {error ? (
             <p role="alert" className="text-[10px] font-bold text-danger">
@@ -274,4 +279,3 @@ export function DiscountBlock({
 }
 
 /* ---------------- panel ---------------- */
-
