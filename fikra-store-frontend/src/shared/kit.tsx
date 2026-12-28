@@ -76,12 +76,7 @@ export function AvailabilityBadge({
 
 export function PaymentBadge({ status }: { status: PaymentStatus }) {
   const { t } = useApp();
-  const tone =
-    status === "paid"
-      ? "bg-success-soft text-success"
-      : status === "refundedOutside"
-        ? "bg-warning-soft text-warning"
-        : "bg-danger-soft text-danger";
+  const tone = status === "paid" ? "bg-success-soft text-success" : "bg-danger-soft text-danger";
   return <ToneBadge className={tone}>{t(`status.${status}`)}</ToneBadge>;
 }
 

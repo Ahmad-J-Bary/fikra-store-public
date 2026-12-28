@@ -5,6 +5,7 @@ use common::{
     cleanup_phone, customer_cookie, send, send_with_set_cookie, setup, test_phone, unique,
 };
 use serde_json::json;
+use uuid::Uuid;
 
 #[tokio::test]
 async fn register_requires_phone_and_opens_a_session() {
@@ -387,6 +388,283 @@ async fn signed_in_customer_can_apply_as_marketer() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     cleanup_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn change_password_rejects_a_guest() {
+    let app = setup().await;
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "customer12",
+            "new_password": "changed12",
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");
+}
+
+#[tokio::test]
+async fn change_password_rejects_a_wrong_current_password() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("changewrong"));
+    let (status, body, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "سارة",
+            "phone": phone,
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let cookie = cookie.expect("session cookie");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "wrong-pass",
+            "new_password": "changed12",
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "customer12" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    cleanup_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn change_password_rejects_a_short_or_unchanged_password() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("changeshort"));
+    let (status, body, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "سارة",
+            "phone": phone,
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let cookie = cookie.expect("session cookie");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "customer12",
+            "new_password": "short",
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "customer12",
+            "new_password": "customer12",
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+
+    cleanup_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn change_password_updates_login_and_rotates_sessions() {
+    let app = setup().await;
+    let phone = test_phone();
+    let email = format!("{}@example.test", unique("changeok"));
+    let (status, body, first) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "email": email,
+            "password": "customer12",
+            "full_name": "سارة",
+            "phone": phone,
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let first = first.expect("first session");
+
+    let (status, _, second) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "customer12" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let second = second.expect("second session");
+
+    let (status, forgot, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/forgot",
+        Some(json!({ "email": email })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{forgot}");
+    let reset_token = forgot["resetUrl"]
+        .as_str()
+        .and_then(|url| url.split("token=").nth(1))
+        .expect("reset token")
+        .to_string();
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "customer12",
+            "new_password": "changed12",
+        })),
+        Some(&first),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, me, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&first)).await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["user"]["email"], email);
+    let (status, _, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&second)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "customer12" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "changed12" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/reset",
+        Some(json!({ "token": reset_token, "password": "another12" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+
+    cleanup_phone(&app, &phone).await;
+}
+
+#[tokio::test]
+async fn admin_can_change_password() {
+    let app = setup().await;
+    let email = format!("{}@example.test", unique("adminchange"));
+    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    sqlx::query(
+        "INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,'Admin','','admin')",
+    )
+    .bind(Uuid::new_v4())
+    .bind(&email)
+    .bind(hash)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+
+    let (status, body, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "admin12345" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let cookie = cookie.expect("admin session");
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/password/change",
+        Some(json!({
+            "current_password": "admin12345",
+            "new_password": "admin54321",
+        })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, me, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&cookie)).await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["user"]["role"], "admin");
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "admin12345" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, body, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "admin54321" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
 }
 
 #[tokio::test]

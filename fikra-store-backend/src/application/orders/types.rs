@@ -38,6 +38,12 @@ pub struct StatusRequest {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentRequest {
+    pub payment_status: String,
+}
+
+#[derive(Deserialize)]
 pub struct WhatsAppPdfRequest {
     /// The order PDF as base64, with or without the data URL prefix.
     pub pdf_base64: String,

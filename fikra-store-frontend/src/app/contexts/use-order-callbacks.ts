@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { Currency, OrderStatus, PaymentStatus } from "@/shared/lib/mock";
+import type { Currency, OrderStatus } from "@/shared/lib/mock";
 import { api, ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { phoneDigits } from "@/shared/lib/phone";
 import { persistPlacedOrder, uid } from "./persistence";
@@ -88,15 +88,16 @@ export function useOrderCallbacks({
     [state.cart, state.checkoutCurrency, state.currency, reloadCatalog],
   );
 
-  const updateOrderStatus = useCallback((no: string, status: OrderStatus, note?: string) => {
-    void api.setOrderStatus(no, status).catch(() => {
-      /* the local change stays visible; the server keeps the old status */
-    });
-    setState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) => (o.no === no ? { ...o, status } : o)),
-    }));
-  }, []);
+  const updateOrderStatus = useCallback(
+    async (no: string, status: OrderStatus, _note?: string) => {
+      const order = await api.setOrderStatus(no, status);
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) => (o.no === no ? order : o)),
+      }));
+    },
+    [setState],
+  );
 
   return { applyCoupon, removeCoupon, placeOrder, updateOrderStatus };
 }

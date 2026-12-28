@@ -111,7 +111,7 @@ export function PurchaseInvoice({
         </div>
         {model.discount ? (
           <div className="purchase-invoice-row">
-            <span>خصم الكوبون:</span>
+            <span>{model.discountLabel ?? "خصم الكوبون:"}</span>
             <span className="ltr-iso">−{model.discount}</span>
           </div>
         ) : null}

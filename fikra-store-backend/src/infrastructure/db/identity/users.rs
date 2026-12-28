@@ -14,6 +14,16 @@ pub async fn find_credentials(
         .await
 }
 
+pub async fn find_password_hash(
+    pool: &DbPool,
+    user_id: Uuid,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1 AND is_active = TRUE")
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+}
+
 pub async fn email_taken(pool: &DbPool, email: &str) -> Result<bool, sqlx::Error> {
     let found: Option<Uuid> = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
         .bind(email)

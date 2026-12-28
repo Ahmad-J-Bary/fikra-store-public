@@ -11,6 +11,7 @@ export function RecordPanelShell({
   children,
   footer,
   bodyClassName,
+  headerAction,
 }: {
   label: string;
   icon: ReactNode;
@@ -20,6 +21,7 @@ export function RecordPanelShell({
   children: ReactNode;
   footer?: ReactNode;
   bodyClassName?: string;
+  headerAction?: ReactNode;
 }) {
   return (
     <AdminSheet onClose={onClose} label={label}>
@@ -29,7 +31,9 @@ export function RecordPanelShell({
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
               {icon}
             </span>
-            <p className="min-w-0 flex-1 truncate text-sm font-black">{title}</p>
+            <p className="min-w-0 truncate text-sm font-black">{title}</p>
+            {headerAction}
+            <span className="min-w-0 flex-1" />
             <button
               type="button"
               onClick={onClose}

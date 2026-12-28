@@ -83,3 +83,15 @@ pub async fn delete_user_sessions(pool: &DbPool, user_id: Uuid) -> Result<(), sq
         .await?;
     Ok(())
 }
+
+pub async fn invalidate_reset_tokens(pool: &DbPool, user_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE password_reset_tokens
+         SET consumed_at = now()
+         WHERE user_id = $1 AND consumed_at IS NULL",
+    )
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}

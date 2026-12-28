@@ -23,6 +23,11 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ token, password }),
     }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ success: boolean }>("/auth/password/change", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
   logout: () => {
     resetAdminSession();
     return request<{ success: boolean }>("/auth/logout", { method: "POST" });

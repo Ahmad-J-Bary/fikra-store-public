@@ -1,5 +1,6 @@
 import type { PriceTier } from "@/shared/lib/mock";
 import { authApi } from "@/modules/auth/api";
+import { api } from "@/shared/lib/api";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { uid } from "./persistence";
 import type { AppContextValue } from "./app-context";
@@ -169,17 +170,17 @@ export function useStorefrontActions({
           ...prev.addresses.filter((a) => a.id !== id),
         ],
       })),
-    setPayment: (no, status, currency) => {
+    setPayment: async (no, status, currency) => {
+      const order = await api.setOrderPayment(no, status);
       const now = new Date().toISOString();
       setState((prev) => ({
         ...prev,
         orders: prev.orders.map((o) =>
           o.no === no
             ? {
-                ...o,
-                paymentStatus: status,
-                paymentCurrency: currency ?? o.paymentCurrency,
-                paidAt: status === "paid" ? now : o.paidAt,
+                ...order,
+                paymentCurrency: currency ?? order.paymentCurrency,
+                paidAt: status === "paid" ? now : undefined,
               }
             : o,
         ),

@@ -29,6 +29,9 @@ pub async fn update_order_status(
         ))
     })?;
     let new_status = order_rules::next(from, action, order_rules::Role::Admin)?;
+    if new_status == OrderStatus::Completed && current.payment_status != "paid" {
+        return Err(AppError::conflict("لا يمكن إكمال الطلب قبل تسجيل الدفع."));
+    }
     if state
         .store
         .set_order_status(no, from.as_str(), new_status.as_str())
@@ -40,6 +43,29 @@ pub async fn update_order_status(
         ));
     }
 
+    state
+        .store
+        .load_order(no)
+        .await?
+        .ok_or_else(|| AppError::not_found("Order not found"))
+}
+
+/// Save whether the order is paid. Only unpaid and paid are accepted.
+pub async fn update_order_payment(
+    state: &AppState,
+    no: &str,
+    raw_status: &str,
+) -> Result<OrderDto, AppError> {
+    let payment_status = match raw_status.trim() {
+        "paid" => "paid",
+        "unpaid" => "unpaid",
+        _ => {
+            return Err(AppError::validation_error("Unknown payment status"));
+        }
+    };
+    if state.store.set_order_payment(no, payment_status).await? == 0 {
+        return Err(AppError::not_found("Order not found"));
+    }
     state
         .store
         .load_order(no)

@@ -103,7 +103,6 @@ export const common = {
   "status.unpublished": "غير منشورة",
   "status.unpaid": "غير مدفوع",
   "status.paid": "مدفوع",
-  "status.refundedOutside": "مُسترجع خارج النظام",
   "status.invoiceIssued": "فاتورة صادرة",
   "status.invoiceNotIssued": "بلا فاتورة",
   "status.storeActive": "المتجر نشط",

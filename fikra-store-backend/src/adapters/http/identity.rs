@@ -51,6 +51,12 @@ pub struct ResetPasswordRequest {
     pub password: String,
 }
 
+#[derive(Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    pub new_password: String,
+}
+
 #[derive(Serialize)]
 pub struct AuthResponse {
     pub success: bool,
@@ -68,6 +74,7 @@ pub fn router() -> Router<AppState> {
         .route("/me", get(me))
         .route("/password/forgot", post(forgot_password))
         .route("/password/reset", post(reset_password))
+        .route("/password/change", post(change_password))
 }
 
 /// Admin screens that list accounts.
@@ -215,6 +222,27 @@ async fn reset_password(
 ) -> Result<Json<serde_json::Value>, AppError> {
     limit_auth(&state, &client_ip(addr, &headers), "password-reset")?;
     identity_use_cases::reset_password(&state, &body.token, &body.password).await?;
+    Ok(Json(serde_json::json!({ "success": true })))
+}
+
+async fn change_password(
+    State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
+    Json(body): Json<ChangePasswordRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    limit_auth(&state, &client_ip(addr, &headers), "password-change")?;
+    let user = current_user(&state, &headers).await?;
+    let token =
+        session_token(&headers).ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
+    identity_use_cases::change_password(
+        &state,
+        user.id,
+        &body.current_password,
+        &body.new_password,
+        &state.tokens.hash_token(&token),
+    )
+    .await?;
     Ok(Json(serde_json::json!({ "success": true })))
 }
 

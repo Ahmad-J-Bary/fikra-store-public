@@ -3,6 +3,7 @@ import type { Currency } from "@/shared/lib/format";
 import {
   orderDiscountUsd,
   orderGrandUsd,
+  orderPersonalDiscount,
   orderTotalUsd,
   type Order,
   type Product,
@@ -40,6 +41,7 @@ export type PurchaseInvoiceModel = {
   lines: PurchaseInvoiceLine[];
   subtotal: string;
   discount?: string | undefined;
+  discountLabel?: string | undefined;
   grandTotal: string;
   paymentMethod: string;
   issuedAt: string;
@@ -89,7 +91,12 @@ export function purchaseInvoiceModel(
       };
     }),
     subtotal: money(orderTotalUsd(order)),
-    ...(discount ? { discount } : {}),
+    ...(discount
+      ? {
+          discount,
+          discountLabel: orderPersonalDiscount(order) ? "خصم شخصي للمسوق:" : "خصم الكوبون:",
+        }
+      : {}),
     grandTotal: money(orderGrandUsd(order)),
     paymentMethod:
       invoiceCurrency === "SYP" ? "عند الاستلام — ليرة سورية" : "عند الاستلام — دولار أمريكي",

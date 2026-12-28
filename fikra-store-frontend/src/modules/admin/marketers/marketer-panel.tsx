@@ -16,6 +16,7 @@ import { ChannelLinks } from "@/modules/admin/marketers/channel-links";
 import { DayDateField } from "@/modules/admin/AdminPeriodFilter";
 import { isoLocalDay, parseIsoDay } from "@/modules/admin/orders/orders-date";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
+import { WhatsAppHeaderLink } from "@/modules/admin/whatsapp-header-link";
 import { ConfirmDialog, Field, PanelSection, SwitchRow } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -386,6 +387,11 @@ export function MarketerPanel({
         }
         closeLabel={t("dock.close")}
         onClose={close}
+        headerAction={
+          detail ? (
+            <WhatsAppHeaderLink phone={detail.phone} label={t("customers.contactWhatsapp")} />
+          ) : null
+        }
         footer={
           detail && editing ? (
             <>

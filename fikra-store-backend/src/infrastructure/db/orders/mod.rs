@@ -13,5 +13,5 @@ pub use lookup::{
 pub use rows::{MarketerCode, NewOrder, OrderDto, OrderLineDto, ProductPick};
 pub use write::{
     insert_order, insert_order_item, mark_invoice_pdf_ready, order_summary, set_invoice_pdf_token,
-    set_order_status,
+    set_order_payment, set_order_status,
 };

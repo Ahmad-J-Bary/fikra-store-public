@@ -146,6 +146,54 @@ pub async fn reset_password(state: &AppState, token: &str, password: &str) -> Re
     Ok(())
 }
 
+/// Change the signed-in user's password. The current session stays; other sessions end.
+pub async fn change_password(
+    state: &AppState,
+    user_id: Uuid,
+    current_password: &str,
+    new_password: &str,
+    current_token_hash: &str,
+) -> Result<(), AppError> {
+    if current_password.is_empty() {
+        return Err(AppError::validation_error("Current password is required"));
+    }
+    if current_password.len() > state.passwords.max_len() {
+        return Err(AppError::Unauthorized("Wrong current password".into()));
+    }
+    if !state.passwords.length_ok(new_password) {
+        return Err(AppError::validation_error(
+            "Password must be between 8 and 128 characters",
+        ));
+    }
+    if new_password == current_password {
+        return Err(AppError::validation_error("New password must be different"));
+    }
+    let hash = state
+        .store
+        .find_password_hash(user_id)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Wrong current password".into()))?;
+    if !state
+        .passwords
+        .verify(current_password.to_string(), hash)
+        .await
+    {
+        return Err(AppError::Unauthorized("Wrong current password".into()));
+    }
+    let next_hash = state
+        .passwords
+        .hash(new_password.to_string())
+        .await
+        .map_err(AppError::Internal)?;
+    state.store.update_password(user_id, &next_hash).await?;
+    state.store.invalidate_reset_tokens(user_id).await?;
+    state
+        .store
+        .delete_other_sessions(user_id, current_token_hash)
+        .await?;
+    Ok(())
+}
+
 pub async fn list_users(state: &AppState) -> Result<Vec<AdminUserResponse>, AppError> {
     state.store.list_users().await
 }

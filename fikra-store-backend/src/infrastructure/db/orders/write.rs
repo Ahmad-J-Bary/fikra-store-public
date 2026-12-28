@@ -118,6 +118,20 @@ pub async fn order_summary(
     .await
 }
 
+pub async fn set_order_payment(
+    pool: &DbPool,
+    no: &str,
+    payment_status: &str,
+) -> Result<u64, sqlx::Error> {
+    let affected = sqlx::query("UPDATE orders SET payment_status = $1 WHERE order_no = $2")
+        .bind(payment_status)
+        .bind(no)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    Ok(affected)
+}
+
 pub async fn set_invoice_pdf_token(
     pool: &DbPool,
     order_no: &str,

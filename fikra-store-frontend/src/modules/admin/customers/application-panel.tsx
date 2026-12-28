@@ -1,9 +1,9 @@
 import { useAppNavigate } from "@/shared/navigation";
-import { MessageCircle, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import { toast } from "sonner";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
 import { useApp } from "@/shared/lib/app-state";
-import { waLink } from "@/shared/lib/format";
+import { WhatsAppHeaderLink } from "@/modules/admin/whatsapp-header-link";
 import { phoneDigits } from "@/shared/lib/phone";
 import type { MerchantApplication } from "@/shared/lib/api";
 import { cn } from "@/shared/lib/utils";
@@ -64,6 +64,7 @@ export function ApplicationPanel({
       title={name}
       closeLabel={t("dock.close")}
       onClose={onClose}
+      headerAction={<WhatsAppHeaderLink phone={whatsapp} label={t("customers.contactWhatsapp")} />}
       footer={
         application.status === "pending" ? (
           <>
@@ -130,28 +131,15 @@ export function ApplicationPanel({
           </p>
         ) : null}
 
-        <div className="grid gap-2">
-          <a
-            href={waLink(`${t("customers.applicationTitle")} — ${name}`, whatsapp)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-success px-3 text-sm font-bold text-on-success"
+        {match ? (
+          <button
+            type="button"
+            onClick={() => void navigate(`/admin/customers?customer=${match.id}`)}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted"
           >
-            <MessageCircle className="size-4" aria-hidden />
-            {t("customers.contactWhatsapp")}
-          </a>
-          {match ? (
-            <button
-              type="button"
-              onClick={() =>
-                void navigate(`/admin/customers?customer=${match.id }`)
-              }
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-surface px-3 text-sm font-bold hover:bg-muted"
-            >
-              {t("customers.openCustomer")}
-            </button>
-          ) : null}
-        </div>
+            {t("customers.openCustomer")}
+          </button>
+        ) : null}
       </div>
     </RecordPanelShell>
   );

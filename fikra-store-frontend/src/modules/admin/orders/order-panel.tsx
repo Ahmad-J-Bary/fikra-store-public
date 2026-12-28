@@ -1,68 +1,30 @@
-import { ChevronDown, ChevronLeft, FileText, MessageCircle, ShoppingBag, XCircle } from "lucide-react";
+import { ShoppingBag, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FittedPurchaseInvoice } from "@/modules/invoice/FittedPurchaseInvoice";
 import { downloadInvoicePdf } from "@/modules/invoice/invoice-pdf";
 import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase-invoice-model";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
+import { WhatsAppHeaderLink } from "@/modules/admin/whatsapp-header-link";
 import { useApp } from "@/shared/lib/app-state";
-import { formatAmount, formatOrderMoney, waLink } from "@/shared/lib/format";
+import { formatAmount, formatOrderMoney } from "@/shared/lib/format";
 import { nextStatus, type Order, type OrderStatus, type PaymentStatus } from "@/shared/lib/mock";
-import { cn } from "@/shared/lib/utils";
-import { InvoiceBadge, StatusBadge } from "@/shared/kit";
+import { InvoiceBadge, PaymentBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Textarea } from "@/shared/ui/textarea";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 
 const statusButton: Partial<Record<OrderStatus, string>> = {
   new: "adminOrders.confirmOrder",
   confirmed: "adminOrders.markCompleted",
 };
 
-const paymentStatuses: PaymentStatus[] = ["unpaid", "paid", "refundedOutside"];
+const paymentChoices: PaymentStatus[] = ["unpaid", "paid"];
 
-function commissionLabel(status: string | undefined) {
-  switch (status) {
-    case "pending":
-      return "status.commissionPending";
-    case "earned":
-      return "status.commissionEarned";
-    case "paid":
-      return "status.commissionPaid";
-    case "void":
-      return "status.commissionVoid";
-    default:
-      return "status.commissionNone";
-  }
-}
-
-export function OrderPanel({
-  order,
-  invoiceOpen,
-  onInvoiceOpenChange,
-  onClose,
-}: {
-  order: Order;
-  invoiceOpen: boolean;
-  onInvoiceOpenChange: (open: boolean) => void;
-  onClose: () => void;
-}) {
+export function OrderPanel({ order, onClose }: { order: Order; onClose: () => void }) {
   const app = useApp();
   const { t } = app;
   const next = nextStatus[order.status];
-  const [statusDialog, setStatusDialog] = useState(false);
-  const [statusNote, setStatusNote] = useState("");
-  const [cancelDialog, setCancelDialog] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
+  const [payOpen, setPayOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const currency = order.invoice?.currency ?? order.paymentCurrency;
@@ -93,6 +55,35 @@ export function OrderPanel({
       .finally(() => setPdfBusy(false));
   };
 
+  const advance = () => {
+    if (!next) return;
+    if (next === "completed" && order.paymentStatus !== "paid") {
+      toast.error(t("adminOrders.completeNeedsPaid"));
+      return;
+    }
+    void app
+      .updateOrderStatus(order.no, next)
+      .then(() => toast.success(t("common.done")))
+      .catch(() => toast.error(t("common.error")));
+  };
+
+  const cancel = () => {
+    void app
+      .updateOrderStatus(order.no, "cancelled")
+      .then(() => toast.success(t("common.done")))
+      .catch(() => toast.error(t("common.error")));
+  };
+
+  const choosePayment = (status: PaymentStatus) => {
+    void app
+      .setPayment(order.no, status)
+      .then(() => {
+        setPayOpen(false);
+        toast.success(t("common.done"));
+      })
+      .catch(() => toast.error(t("common.error")));
+  };
+
   return (
     <RecordPanelShell
       label={t("adminOrders.panelTitle")}
@@ -100,6 +91,20 @@ export function OrderPanel({
       title={`${order.no}`}
       closeLabel={t("dock.close")}
       onClose={onClose}
+      headerAction={
+        <>
+          <button
+            type="button"
+            onClick={() => setPayOpen(true)}
+            aria-label={t("adminOrders.paymentStatus")}
+            title={t("adminOrders.paymentStatus")}
+            className="grid min-h-10 shrink-0 place-items-center rounded-full px-0.5 md:min-h-7"
+          >
+            <PaymentBadge status={order.paymentStatus} />
+          </button>
+          <WhatsAppHeaderLink phone={order.customerPhone} label={t("adminOrders.chatWhatsapp")} />
+        </>
+      }
       bodyClassName="min-h-0 flex-1 overflow-y-auto py-3.5 pb-5 [scrollbar-width:none] md:py-3 [&::-webkit-scrollbar]:hidden"
       footer={
         <>
@@ -107,7 +112,7 @@ export function OrderPanel({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setCancelDialog(true)}
+              onClick={cancel}
               className="h-11 min-h-11 rounded-xl px-3 text-xs font-bold text-danger md:h-10"
             >
               <XCircle className="size-4" aria-hidden />
@@ -117,7 +122,7 @@ export function OrderPanel({
           {next ? (
             <Button
               type="button"
-              onClick={() => setStatusDialog(true)}
+              onClick={advance}
               className="ms-auto h-11 min-h-11 rounded-xl px-4 text-xs font-extrabold md:h-10"
             >
               {t(statusButton[order.status] ?? "adminOrders.confirmOrder")}
@@ -126,211 +131,48 @@ export function OrderPanel({
         </>
       }
     >
-      <div className="flex min-h-full flex-col gap-3">
-        {(order.personalDiscountUsd ?? 0) > 0 ? (
-          <section className="mx-3.5 rounded-2xl border bg-card p-3 md:mx-3">
-            <h2 className="text-sm font-black">{t("coupon.personalRow")}</h2>
-            <p className="mt-2 text-xs font-bold">
-              {t("coupon.personalLine", { pct: order.personalDiscountPct ?? 0 })} — −
-              {formatOrderMoney(
-                order.personalDiscountUsd ?? 0,
-                order.paymentCurrency,
-                order.paymentRate,
-              )}
-            </p>
-          </section>
+      <div className="grid gap-3">
+        {order.invoice ? (
+          <div className="px-3.5 md:px-3">
+            <InvoiceBadge order={order} />
+          </div>
         ) : null}
-
-        {order.couponCode || order.marketerId ? (
-          <section className="mx-3.5 rounded-2xl border bg-card p-3 md:mx-3">
-            <h2 className="text-sm font-black">{t("adminOrders.marketerCard")}</h2>
-            <dl className="mt-2 grid gap-1.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t("marketer.myCode")}</dt>
-                <dd className="ltr-iso font-bold">{order.couponCode ?? "—"}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t("adminOrders.colCoupon")}</dt>
-                <dd className="ltr-iso font-bold">
-                  −
-                  {formatOrderMoney(
-                    order.couponDiscountUsd ?? 0,
-                    order.paymentCurrency,
-                    order.paymentRate,
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t("adminOrders.colMarketer")}</dt>
-                <dd className="font-bold">{order.marketerName ?? t("adminOrders.noMarketer")}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t("marketer.myCommission")}</dt>
-                <dd className="ltr-iso font-bold">
-                  {order.commissionPct ?? 0}% — {app.money(order.commissionUsd ?? 0)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t("adminOrders.commissionStatus")}</dt>
-                <dd className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold">
-                  {t(commissionLabel(order.commissionStatus))}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        ) : null}
-
-        <Collapsible
-          open={invoiceOpen}
-          onOpenChange={onInvoiceOpenChange}
-          className="overflow-hidden border-y bg-card"
-        >
-          <CollapsibleTrigger
-            className="flex min-h-12 w-full items-center justify-between gap-2 px-3.5 py-3 text-start md:px-3"
-            aria-label={invoiceOpen ? t("cart.hideInvoice") : t("cart.invoiceTitle")}
+        <FittedPurchaseInvoice model={invoiceModel} dense />
+        <div className="px-3.5 md:px-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full rounded-xl text-sm font-bold"
+            disabled={pdfBusy}
+            onClick={downloadPdf}
           >
-            <span className="inline-flex items-center gap-2 text-sm font-black">
-              <FileText className="size-4" aria-hidden />
-              {t("cart.invoiceTitle")}
-            </span>
-            <ChevronDown
-              className={cn("size-4 shrink-0 transition-transform", invoiceOpen && "rotate-180")}
-              aria-hidden
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="grid gap-3 border-t pb-3 pt-3">
-            {order.invoice ? (
-              <div className="px-3.5 md:px-3">
-                <InvoiceBadge order={order} />
-              </div>
-            ) : null}
-            <FittedPurchaseInvoice model={invoiceModel} dense />
-            <div className="grid gap-3 px-3.5 md:px-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full rounded-xl text-sm font-bold"
-                disabled={pdfBusy}
-                onClick={downloadPdf}
-              >
-                {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
-              </Button>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
+            {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
+          </Button>
+        </div>
+      </div>
 
-        <section className="mx-3.5 mt-auto grid gap-2 rounded-2xl border bg-card p-3 md:mx-3">
-          <h2 className="text-sm font-black">{t("adminOrders.payment")}</h2>
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("adminOrders.paymentStatus")}</DialogTitle>
+          </DialogHeader>
           <div className="grid gap-2">
-            {paymentStatuses.map((status) => (
+            {paymentChoices.map((status) => (
               <button
                 key={status}
                 type="button"
-                onClick={() => {
-                  app.setPayment(order.no, status);
-                  toast.success(t("common.done"));
-                }}
+                onClick={() => choosePayment(status)}
                 aria-pressed={order.paymentStatus === status}
-                className={cn(
-                  "min-h-11 rounded-xl border px-3 text-sm font-bold",
+                className={
                   order.paymentStatus === status
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "bg-surface hover:bg-muted",
-                )}
+                    ? "min-h-14 w-full rounded-xl border border-primary bg-primary px-3 text-base font-extrabold text-primary-foreground"
+                    : "min-h-14 w-full rounded-xl border bg-surface px-3 text-base font-extrabold hover:bg-muted"
+                }
               >
                 {t(`status.${status}`)}
               </button>
             ))}
           </div>
-          {order.paidAt ? (
-            <p className="text-xs text-muted-foreground">
-              {t("adminOrders.paidAt")}: {app.date(order.paidAt, true)}
-            </p>
-          ) : null}
-        </section>
-
-        <a
-          href={waLink(`${t("confirm.whatsappMessage")} ${order.no}`, order.customerPhone)}
-          target="_blank"
-          rel="noreferrer"
-          className="mx-3.5 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-success px-3 text-xs font-bold text-on-success md:mx-3"
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          {t("adminOrders.chatWhatsapp")}
-        </a>
-      </div>
-
-      <Dialog open={statusDialog} onOpenChange={setStatusDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminOrders.changeStatus")}</DialogTitle>
-            <DialogDescription>{t("adminOrders.changeStatusBody")}</DialogDescription>
-          </DialogHeader>
-          {next ? (
-            <div className="flex items-center gap-2 rounded-xl bg-surface-muted p-3 text-sm">
-              <StatusBadge status={order.status} />
-              <ChevronLeft className="size-4" aria-hidden />
-              <StatusBadge status={next} />
-            </div>
-          ) : null}
-          <label className="grid gap-1 text-xs font-bold">
-            {t("adminOrders.statusNote")}
-            <Textarea
-              value={statusNote}
-              onChange={(event) => setStatusNote(event.target.value)}
-              rows={2}
-            />
-          </label>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setStatusDialog(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              onClick={() => {
-                if (!next) return;
-                app.updateOrderStatus(order.no, next, statusNote.trim() || undefined);
-                setStatusNote("");
-                setStatusDialog(false);
-                toast.success(t("common.done"));
-              }}
-            >
-              {t("common.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={cancelDialog} onOpenChange={setCancelDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminOrders.cancelOrder")}</DialogTitle>
-            <DialogDescription>{t("adminOrders.changeStatusBody")}</DialogDescription>
-          </DialogHeader>
-          <label className="grid gap-1 text-xs font-bold">
-            {t("adminOrders.cancelReason")}
-            <Input
-              value={cancelReason}
-              onChange={(event) => setCancelReason(event.target.value)}
-              className="h-11"
-            />
-          </label>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCancelDialog(false)}>
-              {t("common.back")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!cancelReason.trim()}
-              onClick={() => {
-                app.updateOrderStatus(order.no, "cancelled", cancelReason.trim());
-                setCancelDialog(false);
-                setCancelReason("");
-                toast.success(t("common.done"));
-              }}
-            >
-              {t("adminOrders.cancelOrder")}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </RecordPanelShell>

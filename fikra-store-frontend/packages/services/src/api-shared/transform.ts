@@ -4,7 +4,6 @@ import type {
   MediaItem,
   Order,
   OrderStatus,
-  PaymentStatus,
   Product,
 } from "@fikra/types";
 import type { ApiCategory, ApiMedia, ApiOrder, ApiProduct } from "./types.ts";
@@ -140,7 +139,7 @@ export function toOrder(o: ApiOrder): Order {
     status: (o.status === "preparing" || o.status === "ready"
       ? "confirmed"
       : o.status) as OrderStatus,
-    paymentStatus: o.paymentStatus as PaymentStatus,
+    paymentStatus: o.paymentStatus === "paid" ? "paid" : "unpaid",
     paymentCurrency: o.paymentCurrency === "SYP" ? "SYP" : "USD",
     ...(typeof o.paymentRate === "number" && o.paymentRate > 0
       ? { paymentRate: o.paymentRate }

@@ -330,6 +330,17 @@ async fn admin_moves_order_through_the_state_machine() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(confirmed["status"], "confirmed");
 
+    let pay_uri = format!("/api/v1/admin/orders/{no}/payment");
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        &pay_uri,
+        Some(json!({"paymentStatus":"paid"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
     let (status, completed, _) = send(
         &app,
         Method::POST,
@@ -398,6 +409,129 @@ async fn order_keeps_the_checkout_currency() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(order["paymentCurrency"], "SYP");
     assert!(order["paymentRate"].as_f64().unwrap() > 0.0);
+
+    cleanup_phone(&app, &phone).await;
+    let _ = sqlx::query("DELETE FROM products WHERE id = $1")
+        .bind(product)
+        .execute(&app.pool)
+        .await;
+}
+
+#[tokio::test]
+async fn admin_cannot_complete_an_unpaid_order() {
+    let app = setup().await;
+    let admin = admin_cookie(&app).await;
+    let phone = test_phone();
+    let customer = customer_cookie(&app, &phone).await;
+    let product = insert_product(&app, "available", 18.0).await;
+
+    let mut body = order_body(&product.to_string(), 1, None);
+    body["phone"] = json!(phone);
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&customer),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let no = order["no"].as_str().unwrap().to_string();
+
+    let status_uri = format!("/api/v1/admin/orders/{no}/status");
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        &status_uri,
+        Some(json!({"status":"confirmed"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, error, _) = send(
+        &app,
+        Method::POST,
+        &status_uri,
+        Some(json!({"status":"completed"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(error["code"], "invalid_transition");
+
+    cleanup_phone(&app, &phone).await;
+    let _ = sqlx::query("DELETE FROM products WHERE id = $1")
+        .bind(product)
+        .execute(&app.pool)
+        .await;
+}
+
+#[tokio::test]
+async fn admin_can_mark_an_order_paid_then_complete_it() {
+    let app = setup().await;
+    let admin = admin_cookie(&app).await;
+    let phone = test_phone();
+    let customer = customer_cookie(&app, &phone).await;
+    let product = insert_product(&app, "available", 18.0).await;
+
+    let mut body = order_body(&product.to_string(), 1, None);
+    body["phone"] = json!(phone);
+    let (status, order, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/orders",
+        Some(body),
+        Some(&customer),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let no = order["no"].as_str().unwrap().to_string();
+    assert_eq!(order["paymentStatus"], "unpaid");
+
+    let payment_uri = format!("/api/v1/admin/orders/{no}/payment");
+    let (status, paid, _) = send(
+        &app,
+        Method::POST,
+        &payment_uri,
+        Some(json!({"paymentStatus":"paid"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(paid["paymentStatus"], "paid");
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        &payment_uri,
+        Some(json!({"paymentStatus":"paid"})),
+        Some(&customer),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let status_uri = format!("/api/v1/admin/orders/{no}/status");
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        &status_uri,
+        Some(json!({"status":"confirmed"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, completed, _) = send(
+        &app,
+        Method::POST,
+        &status_uri,
+        Some(json!({"status":"completed"})),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(completed["status"], "completed");
+    assert_eq!(completed["paymentStatus"], "paid");
 
     cleanup_phone(&app, &phone).await;
     let _ = sqlx::query("DELETE FROM products WHERE id = $1")

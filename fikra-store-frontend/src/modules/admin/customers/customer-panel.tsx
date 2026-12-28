@@ -1,10 +1,11 @@
 import { useAppNavigate } from "@/shared/navigation";
-import { ChevronDown, MessageCircle, UserRound } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { RecordPanelShell } from "@/modules/admin/record-panel-shell";
 import { useApp } from "@/shared/lib/app-state";
-import { formatOrderMoney, waLink } from "@/shared/lib/format";
+import { formatOrderMoney } from "@/shared/lib/format";
+import { WhatsAppHeaderLink } from "@/modules/admin/whatsapp-header-link";
 import { phoneDigits } from "@/shared/lib/phone";
 import { orderGrandUsd, type Customer, type PriceTier } from "@/shared/lib/mock";
 import { ConfirmDialog, StatusBadge } from "@/shared/kit";
@@ -54,6 +55,9 @@ export function CustomerPanel({
       title={customer.name}
       closeLabel={t("dock.close")}
       onClose={onClose}
+      headerAction={
+        <WhatsAppHeaderLink phone={customer.phone} label={t("customers.contactWhatsapp")} />
+      }
     >
       <div className="grid gap-3">
         <div className="flex items-center gap-3">
@@ -143,16 +147,6 @@ export function CustomerPanel({
             ) : null}
           </section>
         ) : null}
-
-        <a
-          href={waLink(`${t("customers.detail")} — ${customer.name}`, customer.phone)}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-success px-3 text-sm font-bold text-on-success"
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          {t("customers.contactWhatsapp")}
-        </a>
 
         {customer.addresses.length > 0 ? (
           <ul className="grid gap-1.5 text-xs text-muted-foreground">

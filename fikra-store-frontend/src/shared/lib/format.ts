@@ -45,5 +45,6 @@ export function formatCurrencyLabel(currency: Currency, _lang: Lang): string {
 
 export function waLink(message: string, phone?: string): string {
   const digits = (phone ?? STORE.whatsapp).replace(/\D/g, "");
-  return `https://wa.me/${digits || STORE.whatsapp}?text=${encodeURIComponent(message)}`;
+  const base = `https://wa.me/${digits || STORE.whatsapp}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }

@@ -417,6 +417,12 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
+    async fn find_password_hash(&self, user_id: Uuid) -> Result<Option<String>, AppError> {
+        db::identity::find_password_hash(self.pool()?, user_id)
+            .await
+            .map_err(db_err)
+    }
+
     async fn find_credentials(&self, email: &str) -> Result<Option<(Uuid, String)>, AppError> {
         db::identity::find_credentials(self.pool()?, email)
             .await
@@ -465,6 +471,16 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
+    async fn delete_other_sessions(
+        &self,
+        user_id: Uuid,
+        keep_token_hash: &str,
+    ) -> Result<(), AppError> {
+        db::identity::delete_other_sessions(self.pool()?, user_id, keep_token_hash)
+            .await
+            .map_err(db_err)
+    }
+
     async fn session_user(&self, token_hash: &str) -> Result<Option<rec::UserRow>, AppError> {
         Ok(db::identity::session_user(self.pool()?, token_hash)
             .await
@@ -507,6 +523,12 @@ impl Store for PgStore {
 
     async fn delete_user_sessions(&self, user_id: Uuid) -> Result<(), AppError> {
         db::identity::delete_user_sessions(self.pool()?, user_id)
+            .await
+            .map_err(db_err)
+    }
+
+    async fn invalidate_reset_tokens(&self, user_id: Uuid) -> Result<(), AppError> {
+        db::identity::invalidate_reset_tokens(self.pool()?, user_id)
             .await
             .map_err(db_err)
     }
@@ -762,6 +784,12 @@ impl Store for PgStore {
 
     async fn set_order_status(&self, no: &str, from: &str, status: &str) -> Result<u64, AppError> {
         db::orders::set_order_status(self.pool()?, no, from, status)
+            .await
+            .map_err(db_err)
+    }
+
+    async fn set_order_payment(&self, no: &str, payment_status: &str) -> Result<u64, AppError> {
+        db::orders::set_order_payment(self.pool()?, no, payment_status)
             .await
             .map_err(db_err)
     }

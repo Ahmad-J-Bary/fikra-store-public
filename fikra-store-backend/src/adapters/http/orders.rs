@@ -4,7 +4,7 @@ use crate::adapters::http::auth::{ShopperSession, current_admin, current_user};
 use crate::adapters::http::{PageQuery, normalize_page};
 use crate::application::orders as order_use_cases;
 use crate::application::orders::{
-    CreateOrderRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
+    CreateOrderRequest, PaymentRequest, StatusRequest, WhatsAppPdfRequest, WhatsAppPdfResult,
 };
 use crate::application::records::OrderDto;
 use crate::errors::AppError;
@@ -42,6 +42,7 @@ pub fn admin_router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_all_orders))
         .route("/:no/status", post(update_status))
+        .route("/:no/payment", post(update_payment))
 }
 
 async fn list_my_orders(
@@ -111,6 +112,17 @@ async fn update_status(
 ) -> Result<Json<OrderDto>, AppError> {
     current_admin(&state, &headers).await?;
     let order = order_use_cases::update_order_status(&state, &no, &body.status).await?;
+    Ok(Json(order))
+}
+
+async fn update_payment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(no): Path<String>,
+    Json(body): Json<PaymentRequest>,
+) -> Result<Json<OrderDto>, AppError> {
+    current_admin(&state, &headers).await?;
+    let order = order_use_cases::update_order_payment(&state, &no, &body.payment_status).await?;
     Ok(Json(order))
 }
 

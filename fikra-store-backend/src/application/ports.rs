@@ -72,6 +72,7 @@ pub trait Store: Send + Sync {
     ) -> Result<(), AppError>;
     async fn load_user(&self, id: Uuid) -> Result<UserRow, AppError>;
     async fn find_credentials(&self, email: &str) -> Result<Option<(Uuid, String)>, AppError>;
+    async fn find_password_hash(&self, user_id: Uuid) -> Result<Option<String>, AppError>;
     async fn list_users(&self) -> Result<Vec<AdminUserResponse>, AppError>;
     async fn apply_phone_tier(&self, user_id: Uuid) -> Result<(), AppError>;
     async fn insert_session(
@@ -81,6 +82,11 @@ pub trait Store: Send + Sync {
         expires_at: DateTime<Utc>,
     ) -> Result<(), AppError>;
     async fn remove_session(&self, token_hash: &str) -> Result<(), AppError>;
+    async fn delete_other_sessions(
+        &self,
+        user_id: Uuid,
+        keep_token_hash: &str,
+    ) -> Result<(), AppError>;
     async fn session_user(&self, token_hash: &str) -> Result<Option<UserRow>, AppError>;
     async fn find_reset_user(
         &self,
@@ -96,6 +102,7 @@ pub trait Store: Send + Sync {
     async fn consume_reset_token(&self, token_hash: &str) -> Result<Option<Uuid>, AppError>;
     async fn update_password(&self, user_id: Uuid, hash: &str) -> Result<(), AppError>;
     async fn delete_user_sessions(&self, user_id: Uuid) -> Result<(), AppError>;
+    async fn invalidate_reset_tokens(&self, user_id: Uuid) -> Result<(), AppError>;
 
     async fn list_products(
         &self,
@@ -147,6 +154,7 @@ pub trait Store: Send + Sync {
         key: &str,
     ) -> Result<Option<OrderDto>, AppError>;
     async fn set_order_status(&self, no: &str, from: &str, status: &str) -> Result<u64, AppError>;
+    async fn set_order_payment(&self, no: &str, payment_status: &str) -> Result<u64, AppError>;
     async fn set_invoice_pdf_token(&self, order_no: &str, token: &str) -> Result<(), AppError>;
     async fn mark_invoice_pdf_ready(&self, order_no: &str) -> Result<(), AppError>;
     async fn begin_order(&self) -> Result<Box<dyn OrderTx>, AppError>;

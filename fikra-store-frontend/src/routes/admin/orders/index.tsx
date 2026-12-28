@@ -68,7 +68,6 @@ function AdminOrders() {
   const { t } = app;
   const { status, order: selectedOrder, invoice } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [invoiceOpen, setInvoiceOpen] = useState(Boolean(invoice));
   const [q, setQ] = useState("");
   migrateOrdersDatePref();
   const [dateFilter, setDateFilter] = useAdminPref<OrdersDateFilter>(
@@ -101,15 +100,9 @@ function AdminOrders() {
     setStatusFilter(status);
     void navigate({
       to: "/admin/orders",
-      search: selectedOrder
-        ? { order: selectedOrder, ...(invoice ? { invoice: true } : {}) }
-        : {},
+      search: selectedOrder ? { order: selectedOrder, ...(invoice ? { invoice: true } : {}) } : {},
     });
   }, [status, navigate, setStatusFilter, selectedOrder, invoice]);
-
-  useEffect(() => {
-    setInvoiceOpen(Boolean(invoice));
-  }, [invoice, selectedOrder]);
 
   const openOrder = (orderNo: string, openInvoice = false) => {
     void navigate({
@@ -226,15 +219,7 @@ function AdminOrders() {
         open={Boolean(selected)}
         isRtl={app.isRtl}
         panel={
-          selected ? (
-            <OrderPanel
-              key={selected.no}
-              order={selected}
-              invoiceOpen={invoiceOpen}
-              onInvoiceOpenChange={setInvoiceOpen}
-              onClose={closeOrder}
-            />
-          ) : null
+          selected ? <OrderPanel key={selected.no} order={selected} onClose={closeOrder} /> : null
         }
       >
         <OrderTable

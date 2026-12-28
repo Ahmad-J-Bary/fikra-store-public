@@ -19,6 +19,7 @@ export const adminOrders = {
   "adminOrders.nextStep": "الخطوة التالية",
   "adminOrders.confirmOrder": "تأكيد الطلب",
   "adminOrders.markCompleted": "إكمال الطلب",
+  "adminOrders.completeNeedsPaid": "لا يمكن إكمال الطلب قبل تسجيل الدفع.",
   "adminOrders.markComplete": "إكمال",
   "adminOrders.cancelOrder": "إلغاء الطلب",
   "adminOrders.cancelReason": "سبب الإلغاء",

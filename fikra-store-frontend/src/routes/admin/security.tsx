@@ -1,20 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Copy, Download, LockKeyhole, QrCode, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { AdminPage } from "@/modules/admin/AdminPage";
-import { ConfirmDialog, Field } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
 import { PasswordForm } from "@/modules/admin/security/password-form";
 import { RecoveryCodes } from "@/modules/admin/security/recovery-codes";
 
@@ -30,23 +17,13 @@ const makeCodes = () =>
   );
 
 function SecurityPage() {
-  const app = useApp();
-  const { t } = app;
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [errors, setErrors] = useState<{ next?: string | undefined; confirm?: string | undefined }>(
-    {},
-  );
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [setupCode, setSetupCode] = useState("");
+  const { t } = useApp();
   const [recovery, setRecovery] = useState<string[] | null>(null);
   const [regenerate, setRegenerate] = useState(false);
 
   return (
     <AdminPage title={t("security.title")} fill={false}>
-      <PasswordForm {...{ app, confirm, current, errors, makeCodes, next, setConfirm, setCurrent, setErrors, setNext, setRecovery, setRegenerate, setSetupCode, setSetupOpen, setupCode, setupOpen, t }} />
-
+      <PasswordForm />
       <RecoveryCodes {...{ makeCodes, recovery, regenerate, setRecovery, setRegenerate, t }} />
     </AdminPage>
   );

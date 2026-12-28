@@ -1,4 +1,4 @@
-import type { Order, OrderStatus } from "@fikra/types";
+import type { Order, OrderStatus, PaymentStatus } from "@fikra/types";
 import type { ApiOrder } from "./api-shared/types.ts";
 import { toOrder } from "./api-shared/transform.ts";
 import { request } from "@fikra/api-client";
@@ -42,6 +42,13 @@ export const ordersApi = {
       await request<ApiOrder>(`/admin/orders/${encodeURIComponent(no)}/status`, {
         method: "POST",
         body: JSON.stringify({ status }),
+      }),
+    ),
+  setOrderPayment: async (no: string, paymentStatus: PaymentStatus): Promise<Order> =>
+    toOrder(
+      await request<ApiOrder>(`/admin/orders/${encodeURIComponent(no)}/payment`, {
+        method: "POST",
+        body: JSON.stringify({ paymentStatus }),
       }),
     ),
 };

@@ -1,22 +1,10 @@
-import { ChevronLeft } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import { toast } from "sonner";
 import { formatOrderMoney } from "@/shared/lib/format";
 import { nextStatus, orderGrandUsd, type Order } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Textarea } from "@/shared/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
 import { OrderRowActions } from "@/modules/admin/orders/order-row-actions";
 
 function openFromRow(event: MouseEvent, open: () => void) {
@@ -39,22 +27,25 @@ export function OrderTable(props: Record<string, any>) {
     t,
     tierFilter,
   } = props;
-  const [actionOrder, setActionOrder] = useState<Order | null>(null);
-  const [statusDialog, setStatusDialog] = useState(false);
-  const [statusNote, setStatusNote] = useState("");
-  const [cancelDialog, setCancelDialog] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
-  const next = actionOrder ? nextStatus[actionOrder.status] : null;
 
-  const openAdvance = (order: Order) => {
-    setActionOrder(order);
-    setStatusNote("");
-    setStatusDialog(true);
+  const advance = (order: Order) => {
+    const next = nextStatus[order.status];
+    if (!next) return;
+    if (next === "completed" && order.paymentStatus !== "paid") {
+      toast.error(t("adminOrders.completeNeedsPaid"));
+      return;
+    }
+    void app
+      .updateOrderStatus(order.no, next)
+      .then(() => toast.success(t("common.done")))
+      .catch(() => toast.error(t("common.error")));
   };
-  const openCancel = (order: Order) => {
-    setActionOrder(order);
-    setCancelReason("");
-    setCancelDialog(true);
+
+  const cancel = (order: Order) => {
+    void app
+      .updateOrderStatus(order.no, "cancelled")
+      .then(() => toast.success(t("common.done")))
+      .catch(() => toast.error(t("common.error")));
   };
 
   return (
@@ -122,7 +113,10 @@ export function OrderTable(props: Record<string, any>) {
                         )}
                       </td>
                       <td className="ltr-iso px-3 py-2.5">
-                        {order.lines.reduce((sum: number, line: { qty: number }) => sum + line.qty, 0)}
+                        {order.lines.reduce(
+                          (sum: number, line: { qty: number }) => sum + line.qty,
+                          0,
+                        )}
                       </td>
                       <td className="ltr-iso px-3 py-2.5 font-bold">
                         {formatOrderMoney(
@@ -146,8 +140,8 @@ export function OrderTable(props: Record<string, any>) {
                         <OrderRowActions
                           order={order}
                           t={t}
-                          onAdvance={openAdvance}
-                          onCancel={openCancel}
+                          onAdvance={advance}
+                          onCancel={cancel}
                         />
                       </td>
                     </tr>
@@ -179,12 +173,7 @@ export function OrderTable(props: Record<string, any>) {
                           order.paymentRate,
                         )}
                       </span>
-                      <OrderRowActions
-                        order={order}
-                        t={t}
-                        onAdvance={openAdvance}
-                        onCancel={openCancel}
-                      />
+                      <OrderRowActions order={order} t={t} onAdvance={advance} onCancel={cancel} />
                     </div>
                     <p className="text-xs">
                       {order.customerName} —{" "}
@@ -192,7 +181,10 @@ export function OrderTable(props: Record<string, any>) {
                     </p>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <span>
-                        {order.lines.reduce((sum: number, line: { qty: number }) => sum + line.qty, 0)}{" "}
+                        {order.lines.reduce(
+                          (sum: number, line: { qty: number }) => sum + line.qty,
+                          0,
+                        )}{" "}
                         {t("adminOrders.items")}
                       </span>
                       <span aria-hidden>•</span>
@@ -206,101 +198,6 @@ export function OrderTable(props: Record<string, any>) {
           </ul>
         </>
       )}
-
-      <Dialog
-        open={statusDialog}
-        onOpenChange={(open) => {
-          setStatusDialog(open);
-          if (!open) {
-            setStatusNote("");
-            setActionOrder(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminOrders.changeStatus")}</DialogTitle>
-            <DialogDescription>{t("adminOrders.changeStatusBody")}</DialogDescription>
-          </DialogHeader>
-          {actionOrder && next ? (
-            <div className="flex items-center gap-2 rounded-xl bg-surface-muted p-3 text-sm">
-              <StatusBadge status={actionOrder.status} />
-              <ChevronLeft className="size-4" aria-hidden />
-              <StatusBadge status={next} />
-            </div>
-          ) : null}
-          <label className="grid gap-1 text-xs font-bold">
-            {t("adminOrders.statusNote")}
-            <Textarea
-              value={statusNote}
-              onChange={(event) => setStatusNote(event.target.value)}
-              rows={2}
-            />
-          </label>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setStatusDialog(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              onClick={() => {
-                if (!actionOrder || !next) return;
-                app.updateOrderStatus(actionOrder.no, next, statusNote.trim() || undefined);
-                setStatusNote("");
-                setStatusDialog(false);
-                setActionOrder(null);
-                toast.success(t("common.done"));
-              }}
-            >
-              {t("common.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={cancelDialog}
-        onOpenChange={(open) => {
-          setCancelDialog(open);
-          if (!open) {
-            setCancelReason("");
-            setActionOrder(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminOrders.cancelOrder")}</DialogTitle>
-            <DialogDescription>{t("adminOrders.changeStatusBody")}</DialogDescription>
-          </DialogHeader>
-          <label className="grid gap-1 text-xs font-bold">
-            {t("adminOrders.cancelReason")}
-            <Input
-              value={cancelReason}
-              onChange={(event) => setCancelReason(event.target.value)}
-              className="h-11"
-            />
-          </label>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCancelDialog(false)}>
-              {t("common.back")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!cancelReason.trim()}
-              onClick={() => {
-                if (!actionOrder) return;
-                app.updateOrderStatus(actionOrder.no, "cancelled", cancelReason.trim());
-                setCancelDialog(false);
-                setCancelReason("");
-                setActionOrder(null);
-                toast.success(t("common.done"));
-              }}
-            >
-              {t("adminOrders.cancelOrder")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

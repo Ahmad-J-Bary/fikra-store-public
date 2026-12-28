@@ -29,6 +29,19 @@ pub async fn remove_session(pool: &DbPool, token_hash: &str) -> Result<(), sqlx:
     Ok(())
 }
 
+pub async fn delete_other_sessions(
+    pool: &DbPool,
+    user_id: Uuid,
+    keep_token_hash: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token <> $2")
+        .bind(user_id)
+        .bind(keep_token_hash)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn session_user(pool: &DbPool, token_hash: &str) -> Result<Option<UserRow>, sqlx::Error> {
     sqlx::query_as::<_, UserRow>(&format!(
         "SELECT {USER_COLUMNS} FROM sessions s JOIN users u ON u.id = s.user_id

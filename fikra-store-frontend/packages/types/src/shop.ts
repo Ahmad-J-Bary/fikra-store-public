@@ -4,7 +4,7 @@ export type { Localized };
 export type Availability = "available" | "limited" | "soldout";
 export type ProductStatus = "draft" | "active" | "unpublished";
 export type OrderStatus = "new" | "confirmed" | "completed" | "cancelled";
-export type PaymentStatus = "unpaid" | "paid" | "refundedOutside";
+export type PaymentStatus = "unpaid" | "paid";
 export type Currency = "SYP" | "USD";
 export type CommissionStatus = "none" | "pending" | "earned" | "paid" | "void";
 
