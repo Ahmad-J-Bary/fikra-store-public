@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { formatOrderMoney } from "@/shared/lib/format";
 import { nextStatus, orderGrandUsd, type Order } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
+import { orderMobileSurface } from "@/modules/admin/list/mobile-surfaces";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { OrderRowActions } from "@/modules/admin/orders/order-row-actions";
@@ -159,37 +160,34 @@ export function OrderTable(props: Record<string, any>) {
                   <div
                     onClick={(event) => openFromRow(event, () => onOpen(order.no))}
                     className={cn(
-                      "grid w-full cursor-pointer gap-2 rounded-2xl border bg-card p-3 text-start",
+                      "flex w-full min-h-11 cursor-pointer items-center gap-3 rounded-2xl p-3 text-start",
+                      orderMobileSurface(order.status),
                       selected && selectedRecordClass,
                     )}
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="ltr-iso text-sm font-black">{order.no}</span>
-                      {showStatus && <StatusBadge status={order.status} />}
-                      <span className="ltr-iso ms-auto text-sm font-extrabold">
-                        {formatOrderMoney(
-                          orderGrandUsd(order),
-                          order.paymentCurrency,
-                          order.paymentRate,
-                        )}
-                      </span>
-                      <OrderRowActions order={order} t={t} onAdvance={advance} onCancel={cancel} />
+                    <div className="w-fit max-w-[58%] min-w-0 text-end">
+                      <p className="ltr-iso truncate text-sm font-black">{order.no}</p>
+                      <p className="truncate text-xs text-muted-foreground">{order.customerName}</p>
                     </div>
-                    <p className="text-xs">
-                      {order.customerName} —{" "}
-                      <span className="ltr-iso text-muted-foreground">{order.customerPhone}</span>
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span>
-                        {order.lines.reduce(
-                          (sum: number, line: { qty: number }) => sum + line.qty,
-                          0,
-                        )}{" "}
-                        {t("adminOrders.items")}
+                    <div className="ms-auto flex shrink-0 items-center gap-1">
+                      <span className="grid justify-items-end gap-1 text-xs">
+                        <StatusBadge status={order.status} />
+                        <span className="ltr-iso tabular-nums text-sm font-extrabold text-foreground">
+                          {formatOrderMoney(
+                            orderGrandUsd(order),
+                            order.paymentCurrency,
+                            order.paymentRate,
+                          )}
+                        </span>
                       </span>
-                      <span aria-hidden>•</span>
-                      <span>{app.date(order.createdAt)}</span>
-                      <PaymentBadge status={order.paymentStatus} />
+                      <div className="grid size-8 shrink-0 place-items-center">
+                        <OrderRowActions
+                          order={order}
+                          t={t}
+                          onAdvance={advance}
+                          onCancel={cancel}
+                        />
+                      </div>
                     </div>
                   </div>
                 </li>

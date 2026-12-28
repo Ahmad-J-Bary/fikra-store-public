@@ -3,6 +3,8 @@ import { Users } from "lucide-react";
 import { phoneDigits } from "@/shared/lib/phone";
 import type { Customer, PriceTier } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
+import { AdminIdentityMobileCard } from "@/modules/admin/list/admin-identity-mobile-card";
+import { customerTierMobileSurface } from "@/modules/admin/list/mobile-surfaces";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState } from "@/shared/kit";
 
@@ -104,35 +106,19 @@ export function MerchantApplications({
 
       <ul className="mt-3 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:hidden">
         {customers.map((customer) => {
-          const orders = app.orders.filter(
-            (order) => phoneDigits(order.customerPhone) === phoneDigits(customer.phone),
-          );
           const customerTier = app.priceTiers[phoneDigits(customer.phone)] ?? "retail";
           const selected = customer.id === selectedCustomer;
           return (
             <li key={customer.id}>
-              <button
-                type="button"
-                onClick={() => onOpenCustomer(customer.id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-start",
-                  selected && selectedRecordClass,
-                )}
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-xs font-black">
-                  {customer.name.slice(0, 1)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{customer.name}</p>
-                  <p className="ltr-iso text-xs text-muted-foreground">{customer.phone}</p>
-                </div>
-                <span className="grid justify-items-end gap-1 text-xs font-bold text-muted-foreground">
-                  {tier === "all" && <TierBadge tier={customerTier} />}
-                  <span>
-                    <span className="ltr-iso">{orders.length}</span> {t("customers.ordersCount")}
-                  </span>
-                </span>
-              </button>
+              <AdminIdentityMobileCard
+                selected={selected}
+                surfaceClassName={customerTierMobileSurface(customerTier)}
+                initial={customer.name.slice(0, 1)}
+                title={customer.name}
+                subtitle={customer.phone}
+                badge={tier === "all" ? <TierBadge tier={customerTier} /> : undefined}
+                onOpen={() => onOpenCustomer(customer.id)}
+              />
             </li>
           );
         })}

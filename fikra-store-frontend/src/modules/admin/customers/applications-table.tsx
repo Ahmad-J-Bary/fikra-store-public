@@ -1,7 +1,9 @@
 import type { MouseEvent } from "react";
 import { Store } from "lucide-react";
 import type { MerchantApplication } from "@/shared/lib/api";
+import { formatIsoYmd } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { applicationMobileSurface } from "@/modules/admin/list/mobile-surfaces";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState } from "@/shared/kit";
 
@@ -39,14 +41,12 @@ function ApplicationStatusBadge({
 
 export function ApplicationsTable({
   applications,
-  date,
   filtered,
   onOpen,
   selectedId,
   t,
 }: {
   applications: MerchantApplication[];
-  date: (value: string) => string;
   filtered: MerchantApplication[];
   onOpen: (id: string) => void;
   selectedId?: string | undefined;
@@ -120,7 +120,7 @@ export function ApplicationsTable({
                     <ApplicationStatusBadge status={application.status} t={t} />
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                    {date(application.createdAt || application.updatedAt)}
+                    {formatIsoYmd(application.createdAt || application.updatedAt)}
                   </td>
                 </tr>
               );
@@ -140,7 +140,8 @@ export function ApplicationsTable({
                 type="button"
                 onClick={() => onOpen(application.id)}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-start",
+                  "flex w-full min-h-11 items-start gap-3 rounded-2xl p-3 text-start",
+                  applicationMobileSurface(application.status),
                   selected && selectedRecordClass,
                 )}
               >
@@ -148,14 +149,18 @@ export function ApplicationsTable({
                   {name.slice(0, 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {application.storeName || whatsapp}
+                  <p className="text-xs font-bold leading-snug wrap-break-word">{name}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground wrap-break-word">
+                    {application.storeName || (
+                      <span className="ltr-iso tabular-nums">{whatsapp}</span>
+                    )}
                   </p>
                 </div>
-                <span className="grid justify-items-end gap-1 text-xs font-bold text-muted-foreground">
+                <span className="max-w-[5.5rem] grid shrink-0 justify-items-end gap-1 text-xs font-bold text-muted-foreground">
                   <ApplicationStatusBadge status={application.status} t={t} />
-                  <span>{date(application.createdAt || application.updatedAt)}</span>
+                  <span className="ltr-iso tabular-nums text-[11px] font-medium">
+                    {formatIsoYmd(application.createdAt || application.updatedAt)}
+                  </span>
                 </span>
               </button>
             </li>

@@ -5,11 +5,19 @@ import {
   formatAmount,
   formatCount,
   formatDate,
+  formatIsoYmd,
   formatRelative,
 } from "@fikra/utils";
 
 export type Currency = "SYP" | "USD";
-export { currencySymbol, formatAmount, formatCount, formatDate, formatRelative };
+export {
+  currencySymbol,
+  formatAmount,
+  formatCount,
+  formatDate,
+  formatIsoYmd,
+  formatRelative,
+};
 
 const SYP_LABEL: Record<Lang, string> = {
   ar: "ل.س",

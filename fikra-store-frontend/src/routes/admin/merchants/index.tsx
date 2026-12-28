@@ -104,7 +104,6 @@ function MerchantsPage() {
       >
         <ApplicationsTable
           applications={applications}
-          date={app.date}
           filtered={filtered}
           onOpen={openApplication}
           selectedId={selectedApplication}

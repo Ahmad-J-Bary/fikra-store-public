@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { Handshake, Loader2 } from "lucide-react";
+import { formatIsoYmd } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { selectedRecordClass } from "@/modules/admin/record-workspace";
 import { EmptyState } from "@/shared/kit";
@@ -125,7 +126,7 @@ export function MarketerTable(props: MarketerTableProps) {
                       <td className="ltr-iso px-3 py-2.5">{row.ordersCount}</td>
                       <td className="ltr-iso px-3 py-2.5">{app.money(row.ordersTotalUsd)}</td>
                       <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                        {app.date(row.createdAt)}
+                        {formatIsoYmd(row.createdAt)}
                       </td>
                       <td className="px-2 py-2">
                         <MarketerRowActions

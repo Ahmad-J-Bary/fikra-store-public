@@ -14,6 +14,16 @@ export function formatAmount(value: number, currency: Currency): string {
   }).format(value);
 }
 
+/** Admin list rows: fixed `yyyy/mm/dd` (Latin digits) for narrow columns. */
+export function formatIsoYmd(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}/${m}/${day}`;
+}
+
 export function formatDate(iso: string, lang: Lang, withTime = false): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
