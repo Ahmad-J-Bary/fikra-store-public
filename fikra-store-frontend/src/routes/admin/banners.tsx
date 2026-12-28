@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
@@ -12,6 +12,9 @@ import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/banners")({
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/settings/$section", params: { section: "banners" } });
+  },
   head: () => ({ meta: [{ title: "البانرات والأقسام | إدارة المتجر" }] }),
   component: BannersPage,
 });

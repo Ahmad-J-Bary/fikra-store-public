@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties } from "react";
@@ -14,6 +14,9 @@ import { BrandMark } from "@/modules/storefront/components/Chrome";
 
 import { Group, DraftPreview, colorKeys, paletteKeys } from "@/modules/admin/appearance-preview";
 export const Route = createFileRoute("/admin/appearance")({
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/settings/$section", params: { section: "appearance" } });
+  },
   head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
   component: AppearancePage,
 });

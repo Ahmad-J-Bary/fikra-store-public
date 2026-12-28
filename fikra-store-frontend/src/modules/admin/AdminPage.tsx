@@ -34,6 +34,7 @@ export function AdminPage({
   wide = true,
   fill = true,
   navCollapsed,
+  backHref,
 }: {
   title: string;
   /** Buttons that belong to the page: add, import, export. */
@@ -48,6 +49,7 @@ export function AdminPage({
   wide?: boolean;
   fill?: boolean;
   navCollapsed?: boolean | undefined;
+  backHref?: string;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchExpanded = Boolean(search && (searchOpen || search.value.length > 0));
@@ -119,6 +121,7 @@ export function AdminPage({
       fill={fill}
       navCollapsed={navCollapsed ?? false}
       nowrapTitle={Boolean(headerExtra)}
+      {...(backHref ? { backHref } : {})}
     >
       {toolbarRow ? (
         <AdminToolbar className={cn("mb-3", !toolbar && !searchExpanded && "max-lg:hidden")}>

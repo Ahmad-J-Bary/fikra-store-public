@@ -34,7 +34,6 @@ import { Route as AdminBannersRouteImport } from './routes/admin/banners'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminSecurityRouteImport } from './routes/admin/security'
-import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as WebhooksAgentmailRouteImport } from './routes/webhooks.agentmail'
 import { Route as StoreAccountIndexRouteImport } from './routes/_store.account.index'
 import { Route as StoreInvoiceOrderNoRouteImport } from './routes/_store.invoice.$orderNo'
@@ -50,6 +49,8 @@ import { Route as AdminOrdersOrderNoRouteImport } from './routes/admin/orders/$o
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
 import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
 import { Route as AdminProductsNewRouteImport } from './routes/admin/products/new'
+import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
+import { Route as AdminSettingsSectionRouteImport } from './routes/admin/settings/$section'
 import { Route as StoreAccountOrdersOrderNoRouteImport } from './routes/_store.account.orders.$orderNo'
 
 const StoreRoute = StoreRouteImport.update({
@@ -176,11 +177,6 @@ const AdminSecurityRoute = AdminSecurityRouteImport.update({
   path: '/admin/security',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSettingsRoute = AdminSettingsRouteImport.update({
-  id: '/admin/settings',
-  path: '/admin/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WebhooksAgentmailRoute = WebhooksAgentmailRouteImport.update({
   id: '/webhooks/agentmail',
   path: '/webhooks/agentmail',
@@ -257,6 +253,16 @@ const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
   path: '/admin/products/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
+  id: '/admin/settings/',
+  path: '/admin/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSettingsSectionRoute = AdminSettingsSectionRouteImport.update({
+  id: '/admin/settings/$section',
+  path: '/admin/settings/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreAccountOrdersOrderNoRoute =
   StoreAccountOrdersOrderNoRouteImport.update({
     id: '/account/orders/$orderNo',
@@ -288,7 +294,6 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
-  '/admin/settings': typeof AdminSettingsRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/admin/': typeof AdminIndexRoute
   '/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
@@ -299,12 +304,14 @@ export interface FileRoutesByFullPath {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/merchants/': typeof AdminMerchantsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRoutesByTo {
@@ -330,7 +337,6 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
-  '/admin/settings': typeof AdminSettingsRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/': typeof StoreIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -342,12 +348,14 @@ export interface FileRoutesByTo {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/account': typeof StoreAccountIndexRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
   '/admin/marketers': typeof AdminMarketersIndexRoute
   '/admin/merchants': typeof AdminMerchantsIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
+  '/admin/settings': typeof AdminSettingsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRoutesById {
@@ -375,7 +383,6 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
-  '/admin/settings': typeof AdminSettingsRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/_store/': typeof StoreIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -387,12 +394,14 @@ export interface FileRoutesById {
   '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/_store/account/': typeof StoreAccountIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/marketers/': typeof AdminMarketersIndexRoute
   '/admin/merchants/': typeof AdminMerchantsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/_store/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRouteTypes {
@@ -421,7 +430,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/login'
     | '/admin/security'
-    | '/admin/settings'
     | '/webhooks/agentmail'
     | '/admin/'
     | '/invoice/$orderNo'
@@ -432,12 +440,14 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/admin/settings/$section'
     | '/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
     | '/admin/merchants/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/admin/settings/'
     | '/account/orders/$orderNo'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -463,7 +473,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/login'
     | '/admin/security'
-    | '/admin/settings'
     | '/webhooks/agentmail'
     | '/'
     | '/admin'
@@ -475,12 +484,14 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/admin/settings/$section'
     | '/account'
     | '/admin/customers'
     | '/admin/marketers'
     | '/admin/merchants'
     | '/admin/orders'
     | '/admin/products'
+    | '/admin/settings'
     | '/account/orders/$orderNo'
   id:
     | '__root__'
@@ -507,7 +518,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/login'
     | '/admin/security'
-    | '/admin/settings'
     | '/webhooks/agentmail'
     | '/_store/'
     | '/admin/'
@@ -519,12 +529,14 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderNo'
     | '/admin/products/$id'
     | '/admin/products/new'
+    | '/admin/settings/$section'
     | '/_store/account/'
     | '/admin/customers/'
     | '/admin/marketers/'
     | '/admin/merchants/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/admin/settings/'
     | '/_store/account/orders/$orderNo'
   fileRoutesById: FileRoutesById
 }
@@ -535,7 +547,6 @@ export interface RootRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
-  AdminSettingsRoute: typeof AdminSettingsRoute
   WebhooksAgentmailRoute: typeof WebhooksAgentmailRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
@@ -543,11 +554,13 @@ export interface RootRouteChildren {
   AdminOrdersOrderNoRoute: typeof AdminOrdersOrderNoRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
+  AdminSettingsSectionRoute: typeof AdminSettingsSectionRoute
   AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
   AdminMarketersIndexRoute: typeof AdminMarketersIndexRoute
   AdminMerchantsIndexRoute: typeof AdminMerchantsIndexRoute
   AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
+  AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -727,13 +740,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/settings': {
-      id: '/admin/settings'
-      path: '/admin/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AdminSettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/webhooks/agentmail': {
       id: '/webhooks/agentmail'
       path: '/webhooks/agentmail'
@@ -839,6 +845,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/settings/': {
+      id: '/admin/settings/'
+      path: '/admin/settings'
+      fullPath: '/admin/settings/'
+      preLoaderRoute: typeof AdminSettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/settings/$section': {
+      id: '/admin/settings/$section'
+      path: '/admin/settings/$section'
+      fullPath: '/admin/settings/$section'
+      preLoaderRoute: typeof AdminSettingsSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_store/account/orders/$orderNo': {
       id: '/_store/account/orders/$orderNo'
       path: '/account/orders/$orderNo'
@@ -910,7 +930,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminSecurityRoute: AdminSecurityRoute,
-  AdminSettingsRoute: AdminSettingsRoute,
   WebhooksAgentmailRoute: WebhooksAgentmailRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,
@@ -918,11 +937,13 @@ const rootRouteChildren: RootRouteChildren = {
   AdminOrdersOrderNoRoute: AdminOrdersOrderNoRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
+  AdminSettingsSectionRoute: AdminSettingsSectionRoute,
   AdminCustomersIndexRoute: AdminCustomersIndexRoute,
   AdminMarketersIndexRoute: AdminMarketersIndexRoute,
   AdminMerchantsIndexRoute: AdminMerchantsIndexRoute,
   AdminOrdersIndexRoute: AdminOrdersIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
+  AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

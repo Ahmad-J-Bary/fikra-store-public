@@ -24,6 +24,8 @@ type NavItem = {
   Icon: typeof Home;
   exact?: boolean;
   badge?: boolean;
+  /** Highlight when pathname matches or starts with this prefix (e.g. settings sub-routes). */
+  activePrefix?: string;
 };
 
 /**
@@ -53,8 +55,12 @@ const navGroups: { labelKey?: string; items: NavItem[] }[] = [
   {
     labelKey: "admin.groupStore",
     items: [
-      { to: "/admin/settings", labelKey: "admin.navSettings", Icon: Settings },
-      { to: "/admin/security", labelKey: "admin.navSecurity", Icon: LockKeyhole },
+      {
+        to: "/admin/settings",
+        activePrefix: "/admin/settings",
+        labelKey: "admin.navSettings",
+        Icon: Settings,
+      },
     ],
   },
 ];
@@ -140,8 +146,14 @@ function Sidebar({
   const { pathname } = useAppLocation();
   const newOrders = app.orders.filter((order) => order.status === "new").length;
 
-  const isActive = (item: NavItem) =>
-    item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+  const isActive = (item: NavItem) => {
+    if (item.activePrefix) {
+      return pathname === item.activePrefix || pathname.startsWith(`${item.activePrefix}/`);
+    }
+    return item.exact
+      ? pathname === item.to
+      : pathname === item.to || pathname.startsWith(`${item.to}/`);
+  };
 
   return (
     <nav
@@ -184,6 +196,7 @@ export function AdminShell({
   navCollapsed,
   fill,
   nowrapTitle,
+  backHref,
 }: {
   title: string;
   description?: string;
@@ -195,6 +208,8 @@ export function AdminShell({
   navCollapsed?: boolean;
   /** Keep the title and the opposite controls on one row, even on a phone. */
   nowrapTitle?: boolean;
+  /** When set, shows a back control before the page title (e.g. settings sub-pages). */
+  backHref?: string;
   /**
    * Keep the title, actions and filters in place and let the page body scroll
    * in its own box. The page must fill the viewport to do this.
@@ -247,6 +262,7 @@ export function AdminShell({
             title,
             wide,
             nowrapTitle,
+            backHref,
           }}
         />
       </div>

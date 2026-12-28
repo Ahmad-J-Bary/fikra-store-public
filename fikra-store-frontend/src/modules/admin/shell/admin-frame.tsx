@@ -51,6 +51,7 @@ export function AdminFrame(props: Record<string, any>) {
     t,
     title,
     wide,
+    backHref,
   } = props;
   return (
     <>
@@ -105,7 +106,18 @@ export function AdminFrame(props: Record<string, any>) {
               >
                 <div className={cn("grid min-w-0 gap-1", nowrapTitle && "shrink-0")}>
                   {breadcrumb}
-                  <h1 className="truncate text-2xl font-black tracking-tight">{title}</h1>
+                  <div className="flex min-w-0 items-center gap-1">
+                    {backHref ? (
+                      <AppLink
+                        href={backHref}
+                        aria-label={t("common.back")}
+                        className="grid size-10 shrink-0 place-items-center rounded-xl text-2xl font-black leading-none text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                      >
+                        <ChevronLeft className="size-6 rtl:rotate-180" aria-hidden />
+                      </AppLink>
+                    ) : null}
+                    <h1 className="min-w-0 truncate text-2xl font-black tracking-tight">{title}</h1>
+                  </div>
                   {description && (
                     <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
                   )}

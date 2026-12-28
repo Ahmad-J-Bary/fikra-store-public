@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { AdminPage } from "@/modules/admin/AdminPage";
@@ -6,6 +6,9 @@ import { PasswordForm } from "@/modules/admin/security/password-form";
 import { RecoveryCodes } from "@/modules/admin/security/recovery-codes";
 
 export const Route = createFileRoute("/admin/security")({
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/settings/$section", params: { section: "security" } });
+  },
   head: () => ({ meta: [{ title: "الأمان | إدارة المتجر" }] }),
   component: SecurityPage,
 });

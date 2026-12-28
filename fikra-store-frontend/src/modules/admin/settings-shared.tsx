@@ -48,7 +48,8 @@ export type Tab =
   | "appearance"
   | "banners"
   | "sections"
-  | "marketers";
+  | "marketers"
+  | "security";
 
 export const fixedOrder: SectionKey[] = [
   "hero",
@@ -67,6 +68,31 @@ export const sectionKeyMap: Record<SectionKey, string> = {
   about: "banners.secAbout",
 };
 
+export const settingsSectionKeys = [
+  "profile",
+  "currencies",
+  "cities",
+  "contact",
+  "hours",
+  "invoice",
+  "policies",
+  "sharing",
+  "ordering",
+  "appearance",
+  "banners",
+  "sections",
+  "marketers",
+  "security",
+] as const satisfies readonly Tab[];
+
+export function isSettingsSection(value: string): value is Tab {
+  return (settingsSectionKeys as readonly string[]).includes(value);
+}
+
+export function settingsSectionPath(key: Tab) {
+  return `/admin/settings/${key}`;
+}
+
 export const tabs: { key: Tab; label: string }[] = [
   { key: "profile", label: "settings.tabProfile" },
   { key: "currencies", label: "settings.tabCurrencies" },
@@ -81,6 +107,7 @@ export const tabs: { key: Tab; label: string }[] = [
   { key: "banners", label: "admin.navBanners" },
   { key: "sections", label: "banners.sections" },
   { key: "marketers", label: "settings.tabMarketers" },
+  { key: "security", label: "admin.navSecurity" },
 ];
 
 export function A4Preview({ settings }: { settings: StoreSettings }) {
