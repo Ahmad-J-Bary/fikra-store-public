@@ -173,9 +173,13 @@ export function useBaseStore() {
     const adminMode =
       readStoredMode(ADMIN_MODE_KEY) ??
       (stored.adminMode === "dark" || stored.adminMode === "light" ? stored.adminMode : legacyMode);
+    const deliveryAddresses =
+      Array.isArray(stored.addresses) && stored.addresses[0] ? [stored.addresses[0]] : [];
+
     setState((prev) => ({
       ...prev,
       ...stored,
+      addresses: deliveryAddresses,
       customerMode,
       adminMode,
       // Keep the last chosen display currency for the storefront and profile.

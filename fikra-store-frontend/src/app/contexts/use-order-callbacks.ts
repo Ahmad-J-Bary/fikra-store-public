@@ -68,6 +68,14 @@ export function useOrderCallbacks({
       setState((prev) => ({
         ...prev,
         orders: [order, ...prev.orders.filter((o) => o.no !== order.no)],
+        addresses: [
+          {
+            id: prev.addresses[0]?.id ?? uid("addr"),
+            label: "التوصيل",
+            city: input.city.trim(),
+            address: input.address.trim(),
+          },
+        ],
         cart: [],
         cartNote: "",
         coupon: null,

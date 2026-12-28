@@ -95,6 +95,7 @@ export interface AppContextValue extends PersistedState {
   setCartNote: (note: string) => void;
   setCustomerTier: (phone: string, tier: PriceTier) => Promise<void>;
   toggleFavorite: (productId: string) => void;
+  setDeliveryAddress: (input: { city: string; address: string }) => void;
   addAddress: (address: Omit<Address, "id">) => void;
   updateAddress: (address: Address) => void;
   removeAddress: (id: string) => void;

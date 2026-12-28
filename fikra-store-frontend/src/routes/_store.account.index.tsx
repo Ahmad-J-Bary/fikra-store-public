@@ -1,17 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, LogOut, MapPin, Package, Plus, Search, User } from "lucide-react";
+import { ChevronLeft, LogOut, MapPin, Package, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { AddressDialog } from "@/modules/storefront/account/address-dialog";
+import { AccountDeliveryAddress } from "@/modules/storefront/account/account-delivery-address";
 import { phoneDigits } from "@/shared/lib/phone";
 import { orderGrandUsd } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
-import { ConfirmDialog, EmptyState, Field, Money, Skeleton, StatusBadge } from "@/shared/kit";
+import { EmptyState, Field, Money, Skeleton, StatusBadge } from "@/shared/kit";
 import { api } from "@/shared/lib/api";
 import { currencySymbol, type Currency } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 type Tab = "profile" | "addresses" | "orders";
 
@@ -35,13 +36,6 @@ function AccountPage() {
   const app = useApp();
   const { t } = app;
   const navigate = useNavigate();
-  const [editing, setEditing] = useState<{
-    id?: string;
-    label: string;
-    city: string;
-    address: string;
-  } | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
   const signedIn = app.role === "customer" && app.customer !== null;
 
@@ -131,130 +125,58 @@ function AccountPage() {
 
         <div className="min-w-0">
           {tab === "profile" && (
-            <section className="grid gap-4 rounded-3xl border bg-card p-4 sm:p-5">
-              <h2 className="text-base font-black">{t("account.profile")}</h2>
-              <Field label={t("common.name")} htmlFor="profile-name">
-                <Input id="profile-name" value={app.customer.name} readOnly className="h-11" />
-              </Field>
-              <Field label={t("account.verifiedPhone")} htmlFor="profile-phone">
-                <Input
-                  id="profile-phone"
-                  value={app.customer.phone}
-                  readOnly
-                  disabled
-                  className="ltr-iso h-11"
-                />
-              </Field>
-              <Field label={t("account.displayCurrency")} htmlFor="profile-currency">
-                <div id="profile-currency" className="flex gap-1.5">
-                  {(["USD", "SYP"] as const).map((currency) => (
-                    <button
-                      key={currency}
-                      type="button"
-                      onClick={() => {
-                        if (app.currency === currency) return;
-                        void api
-                          .saveCustomerProfile({ displayCurrency: currency })
-                          .then(() => {
-                            app.setCurrency(currency as Currency);
-                            toast.success(t("common.done"));
-                          })
-                          .catch(() => {
-                            toast.error(t("editor.uploadFailed"));
-                          });
-                      }}
-                      className={cn(
-                        "min-h-11 flex-1 rounded-xl border text-sm font-bold",
-                        app.currency === currency
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-surface text-muted-foreground hover:bg-muted",
-                      )}
-                    >
-                      {currencySymbol(currency)}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            </section>
-          )}
-
-          {tab === "addresses" && (
-            <section className="grid gap-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-base font-black">{t("account.addresses")}</h2>
-                <Button
-                  onClick={() => setEditing({ label: "", city: "", address: "" })}
-                  className="h-11 w-full rounded-xl sm:w-auto"
-                >
-                  <Plus className="size-4" aria-hidden />
-                  {t("account.addAddress")}
-                </Button>
+            <section className="rounded-3xl border bg-card p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold">{t("account.profile")}</h2>
+              <div className="mt-4 grid gap-3">
+                <Field label={t("cart.yourName")} htmlFor="profile-name" inline>
+                  <Input
+                    id="profile-name"
+                    value={app.customer.name}
+                    readOnly
+                    className="h-11 min-w-0 flex-1 basis-0"
+                  />
+                </Field>
+                <Field label={t("cart.yourPhone")} htmlFor="profile-phone" inline>
+                  <Input
+                    id="profile-phone"
+                    value={app.customer.phone}
+                    readOnly
+                    disabled
+                    className="ltr-iso h-11 min-w-0 flex-1 basis-0"
+                  />
+                </Field>
+                <Field label={t("cart.chooseCurrency")} htmlFor="profile-currency" inline>
+                  <Select
+                    value={app.currency}
+                    onValueChange={(currency) => {
+                      const next = currency as Currency;
+                      if (app.currency === next) return;
+                      void api
+                        .saveCustomerProfile({ displayCurrency: next })
+                        .then(() => {
+                          app.setCurrency(next);
+                          toast.success(t("common.done"));
+                        })
+                        .catch(() => toast.error(t("editor.uploadFailed")));
+                    }}
+                  >
+                    <SelectTrigger id="profile-currency" className="h-11 min-w-0 flex-1 basis-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(["USD", "SYP"] as const).map((currency) => (
+                        <SelectItem key={currency} value={currency}>
+                          {currencySymbol(currency)} {currency}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
               </div>
-
-              {app.addresses.length === 0 ? (
-                <EmptyState
-                  icon={<MapPin className="size-6" />}
-                  title={t("account.noAddresses")}
-                  body={t("account.noAddressesBody")}
-                />
-              ) : (
-                <ul className="grid gap-2">
-                  {app.addresses.map((item, index) => (
-                    <li key={item.id} className="rounded-2xl border bg-card p-4">
-                      <div className="grid gap-3">
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
-                            {item.label}
-                            {index === 0 && (
-                              <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
-                                {t("account.defaultAddress")}
-                              </span>
-                            )}
-                          </p>
-                          <p className="mt-1 text-sm text-muted-foreground">{item.city}</p>
-                          <p className="text-sm leading-relaxed text-muted-foreground">
-                            {item.address}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {index !== 0 && (
-                            <button
-                              type="button"
-                              onClick={() => app.setDefaultAddress(item.id)}
-                              className="min-h-11 flex-1 rounded-xl border px-3 text-xs font-bold hover:bg-muted sm:flex-none"
-                            >
-                              {t("account.setDefault")}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditing({
-                                id: item.id,
-                                label: item.label,
-                                city: item.city,
-                                address: item.address,
-                              })
-                            }
-                            className="min-h-11 flex-1 rounded-xl border px-3 text-xs font-bold hover:bg-muted sm:flex-none"
-                          >
-                            {t("common.edit")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(item.id)}
-                            className="min-h-11 flex-1 rounded-xl border border-danger/30 px-3 text-xs font-bold text-danger hover:bg-danger-soft sm:flex-none"
-                          >
-                            {t("common.delete")}
-                          </button>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </section>
           )}
+
+          {tab === "addresses" && <AccountDeliveryAddress />}
 
           {tab === "orders" && (
             <section className="grid gap-3">
@@ -331,27 +253,6 @@ function AccountPage() {
         </div>
       </div>
 
-      {editing && (
-        <AddressDialog
-          key={editing.id ?? "new"}
-          open={Boolean(editing)}
-          onOpenChange={(open) => !open && setEditing(null)}
-          initial={editing}
-        />
-      )}
-
-      <ConfirmDialog
-        open={Boolean(deleting)}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title={t("account.deleteAddress")}
-        body={t("account.deleteAddressBody")}
-        confirmLabel={t("common.delete")}
-        destructive
-        onConfirm={() => {
-          if (deleting) app.removeAddress(deleting);
-          toast.success(t("common.done"));
-        }}
-      />
     </div>
   );
 }

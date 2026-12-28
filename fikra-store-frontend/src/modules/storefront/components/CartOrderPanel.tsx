@@ -1,10 +1,12 @@
 import { useAppNavigate } from "@/shared/navigation";
+import { DeliveryAddressFields } from "@/modules/storefront/components/delivery-address-fields";
+import { useDeliveryCities } from "@/modules/storefront/components/use-delivery-cities";
 import { api } from "@/shared/lib/api";
 import { ArrowLeft, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { ApiError, ITEM_UNAVAILABLE, type ApiDeliveryCity } from "@/shared/lib/api";
+import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { currencySymbol, formatOrderMoney, waLink, type Currency } from "@/shared/lib/format";
 import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
@@ -17,10 +19,8 @@ import { persistPlacedOrder } from "@/app/contexts/persistence";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Textarea } from "@/shared/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import {
-  DELIVERY_CITIES,
   loadCartContact,
   saveCartContact,
   clearCartContact,
@@ -44,7 +44,6 @@ export function CartOrderPanel({
   const signedIn = (app.role === "customer" && app.customer !== null) || marketerShopping;
   const blocked = app.cartHasSoldOut || !app.canOrder;
   const [contact, setContact] = useState<CartContact>(() => loadCartContact());
-  const [cities, setCities] = useState<ApiDeliveryCity[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [personalOpen, setPersonalOpen] = useState(true);
@@ -66,10 +65,8 @@ export function CartOrderPanel({
       if (signedIn) {
         if (!next.name.trim() && customerName) next.name = customerName;
         if (!next.phone.trim() && customerPhone) next.phone = customerPhone;
-        if (savedCity || savedAddress) {
-          if (!next.city.trim() && savedCity) next.city = savedCity;
-          if (!next.address.trim() && savedAddress) next.address = savedAddress;
-        }
+        if (savedCity) next.city = savedCity;
+        if (savedAddress) next.address = savedAddress;
       }
       return next;
     });
@@ -79,35 +76,7 @@ export function CartOrderPanel({
     saveCartContact(contact);
   }, [contact]);
 
-  // Delivery cities and their fees come from the admin list.
-  useEffect(() => {
-    let alive = true;
-    api
-      .cities()
-      .then((rows) => {
-        if (alive) setCities(rows);
-      })
-      .catch(() => {
-        /* keep the built-in list when the API is offline */
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const cityOptions = useMemo(() => {
-    const base =
-      cities.length > 0
-        ? cities.map((city) => ({ name: city.name, shippingUsd: city.shippingUsd }))
-        : DELIVERY_CITIES.map((name) => ({ name, shippingUsd: 0 }));
-    const current = contact.city.trim();
-    if (current && !base.some((city) => city.name === current)) {
-      return [{ name: current, shippingUsd: 0 }, ...base];
-    }
-    return base;
-  }, [cities, contact.city]);
-  const shippingUsd =
-    cityOptions.find((city) => city.name === contact.city.trim())?.shippingUsd ?? 0;
+  const { shippingUsd } = useDeliveryCities(contact.city);
 
   // Only the currencies the store enables are offered, plus the current choice.
   const currencyChoices = useMemo<Currency[]>(() => {
@@ -151,7 +120,13 @@ export function CartOrderPanel({
   );
 
   const patch = (partial: Partial<CartContact>) => {
-    setContact((current) => ({ ...current, ...partial }));
+    setContact((current) => {
+      const next = { ...current, ...partial };
+      if (signedIn && (partial.city !== undefined || partial.address !== undefined)) {
+        app.setDeliveryAddress({ city: next.city, address: next.address });
+      }
+      return next;
+    });
   };
 
   const validate = () => {
@@ -320,40 +295,21 @@ export function CartOrderPanel({
               placeholder={t("cart.phonePlaceholder")}
             />
           </Field>
-          <Field label={t("checkout.city")} htmlFor="cart-city" error={errors.city} required inline>
-            <Select
-              {...(contact.city ? { value: contact.city } : {})}
-              onValueChange={(city) => patch({ city })}
-            >
-              <SelectTrigger id="cart-city" className="h-11 min-w-0 flex-1 basis-0">
-                <SelectValue placeholder={t("cart.chooseCity")} />
-              </SelectTrigger>
-              <SelectContent>
-                {cityOptions.map((city) => (
-                  <SelectItem key={city.name} value={city.name}>
-                    {city.shippingUsd > 0
-                      ? `${city.name} — التوصيل ${checkoutMoney(city.shippingUsd)}`
-                      : `${city.name} — التوصيل مجاني`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field
-            label={t("cart.yourAddress")}
-            htmlFor="cart-address"
-            error={errors.address}
-            required
-          >
-            <Textarea
-              id="cart-address"
-              value={contact.address}
-              onChange={(event) => patch({ address: event.target.value })}
-              rows={2}
-              placeholder={t("cart.addressPlaceholder")}
-              autoComplete="street-address"
-            />
-          </Field>
+          <DeliveryAddressFields
+            idPrefix="cart"
+            city={contact.city}
+            address={contact.address}
+            onCityChange={(city) => patch({ city })}
+            onAddressChange={(address) => patch({ address })}
+            errors={{ city: errors.city, address: errors.address }}
+            formatShipping={(usd, option) =>
+              `${option.name} — ${
+                usd > 0
+                  ? `${t("cart.shippingRow")} ${checkoutMoney(usd)}`
+                  : t("cart.shippingFree")
+              }`
+            }
+          />
         </CollapsibleContent>
       </Collapsible>
 

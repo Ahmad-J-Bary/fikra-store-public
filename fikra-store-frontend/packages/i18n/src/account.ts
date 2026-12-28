@@ -42,7 +42,8 @@ export const account = {
   // ---------- account ----------
   "account.title": "حسابي",
   "account.profile": "الملف الشخصي",
-  "account.addresses": "العناوين",
+  "account.addresses": "عنوان التوصيل",
+  "account.deliveryAddress": "عنوان التوصيل",
   "account.orders": "طلباتي",
   "account.verifiedPhone": "رقم الهاتف",
   "account.displayCurrency": "عرض العملة",

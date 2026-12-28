@@ -40,6 +40,7 @@ export function useStorefrontActions({
   | "clearCart"
   | "setCartNote"
   | "toggleFavorite"
+  | "setDeliveryAddress"
   | "addAddress"
   | "updateAddress"
   | "removeAddress"
@@ -163,26 +164,46 @@ export function useStorefrontActions({
           ? prev.favorites.filter((id) => id !== productId)
           : [...prev.favorites, productId],
       })),
+    setDeliveryAddress: ({ city, address }) =>
+      setState((prev) => ({
+        ...prev,
+        addresses: [
+          {
+            id: prev.addresses[0]?.id ?? uid("addr"),
+            label: "التوصيل",
+            city: city.trim(),
+            address: address.trim(),
+          },
+        ],
+      })),
     addAddress: (address) =>
       setState((prev) => ({
         ...prev,
-        addresses: [...prev.addresses, { ...address, id: uid("addr") }],
+        addresses: [
+          {
+            id: prev.addresses[0]?.id ?? uid("addr"),
+            label: address.label.trim() || "التوصيل",
+            city: address.city.trim(),
+            address: address.address.trim(),
+          },
+        ],
       })),
     updateAddress: (address) =>
       setState((prev) => ({
         ...prev,
-        addresses: prev.addresses.map((a) => (a.id === address.id ? address : a)),
-      })),
-    removeAddress: (id) =>
-      setState((prev) => ({ ...prev, addresses: prev.addresses.filter((a) => a.id !== id) })),
-    setDefaultAddress: (id) =>
-      setState((prev) => ({
-        ...prev,
         addresses: [
-          ...prev.addresses.filter((a) => a.id === id),
-          ...prev.addresses.filter((a) => a.id !== id),
+          {
+            id: address.id || prev.addresses[0]?.id || uid("addr"),
+            label: address.label.trim() || "التوصيل",
+            city: address.city.trim(),
+            address: address.address.trim(),
+          },
         ],
       })),
+    removeAddress: () => setState((prev) => ({ ...prev, addresses: [] })),
+    setDefaultAddress: (_id) => {
+      /* one delivery address only */
+    },
     setPayment: async (no, status, currency) => {
       const order = await api.setOrderPayment(no, status);
       const now = new Date().toISOString();
