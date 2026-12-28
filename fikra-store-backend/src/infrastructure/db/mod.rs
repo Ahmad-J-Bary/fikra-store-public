@@ -1,6 +1,7 @@
 //! PostgreSQL access. Every SQL query in the backend lives in this module tree.
 
 pub mod catalog;
+pub mod cities;
 pub mod customers;
 pub mod home;
 pub mod identity;

@@ -88,7 +88,17 @@ export function PurchaseInvoice({
                 ) : null}
               </td>
               <td className="purchase-invoice-name">
-                {line.name}
+                <span className="purchase-invoice-name-row">
+                  {line.colorHex ? (
+                    <span
+                      className="purchase-invoice-color"
+                      style={{ background: line.colorHex }}
+                      title={line.colorName}
+                      aria-label={line.colorName}
+                    />
+                  ) : null}
+                  <span>{line.name}</span>
+                </span>
                 {line.discountPct && line.discountPct > 0 ? (
                   <span className="purchase-invoice-discount"> −{line.discountPct}%</span>
                 ) : null}
@@ -113,6 +123,12 @@ export function PurchaseInvoice({
           <div className="purchase-invoice-row">
             <span>{model.discountLabel ?? "خصم الكوبون:"}</span>
             <span className="ltr-iso">−{model.discount}</span>
+          </div>
+        ) : null}
+        {model.shipping ? (
+          <div className="purchase-invoice-row">
+            <span>رسوم التوصيل:</span>
+            <span className="ltr-iso">{model.shipping}</span>
           </div>
         ) : null}
         <div className="purchase-invoice-row purchase-invoice-total">

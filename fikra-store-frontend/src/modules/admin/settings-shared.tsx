@@ -38,6 +38,7 @@ import {
 export type Tab =
   | "profile"
   | "currencies"
+  | "cities"
   | "contact"
   | "hours"
   | "invoice"
@@ -49,8 +50,14 @@ export type Tab =
   | "sections"
   | "marketers";
 
-
-export const fixedOrder: SectionKey[] = ["hero", "categories", "featured", "offers", "new", "about"];
+export const fixedOrder: SectionKey[] = [
+  "hero",
+  "categories",
+  "featured",
+  "offers",
+  "new",
+  "about",
+];
 export const sectionKeyMap: Record<SectionKey, string> = {
   hero: "banners.secHero",
   categories: "banners.secCategories",
@@ -63,6 +70,7 @@ export const sectionKeyMap: Record<SectionKey, string> = {
 export const tabs: { key: Tab; label: string }[] = [
   { key: "profile", label: "settings.tabProfile" },
   { key: "currencies", label: "settings.tabCurrencies" },
+  { key: "cities", label: "settings.tabCities" },
   { key: "contact", label: "settings.tabContact" },
   { key: "hours", label: "settings.tabHours" },
   { key: "invoice", label: "settings.tabInvoice" },
@@ -116,4 +124,3 @@ export function A4Preview({ settings }: { settings: StoreSettings }) {
     </div>
   );
 }
-

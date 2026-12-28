@@ -1,6 +1,7 @@
 use crate::adapters::http::auth::{bearer_token, cookie_token};
 use crate::adapters::http::{
-    catalog, customers, home, identity, marketers, media, notifications, orders, rate, settings,
+    catalog, cities, customers, home, identity, marketers, media, notifications, orders, rate,
+    settings,
 };
 use crate::errors::AppError;
 use crate::state::AppState;
@@ -84,7 +85,9 @@ pub fn router(state: AppState) -> Router {
         .nest("/v1/settings", settings::router())
         .nest("/v1/home", home::router())
         .nest("/v1/rate", rate::router())
+        .nest("/v1/cities", cities::router())
         .nest("/v1/admin/rate", rate::admin_router())
+        .nest("/v1/admin/cities", cities::admin_router())
         .nest("/v1/orders", orders::router())
         .nest("/v1/invoices", orders::invoice_router())
         .nest("/v1/customers", customers::router())

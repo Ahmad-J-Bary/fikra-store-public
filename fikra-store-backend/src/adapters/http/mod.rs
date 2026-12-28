@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod catalog;
+pub mod cities;
 pub mod customers;
 pub mod error;
 pub mod home;

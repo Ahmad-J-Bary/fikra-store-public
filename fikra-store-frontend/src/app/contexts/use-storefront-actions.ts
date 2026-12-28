@@ -50,8 +50,15 @@ export function useStorefrontActions({
   void _state;
   return {
     setRole: (role) => setState((prev) => ({ ...prev, role })),
-    setCurrency: (currency) => patch({ currency }),
-    setCheckoutCurrency: (currency) => patch({ checkoutCurrency: currency }),
+    // Display and cart currency stay in step: picking one changes both everywhere.
+    setCurrency: (currency) =>
+      setState((prev) => ({
+        ...prev,
+        currency,
+        checkoutCurrency: prev.checkoutCurrency === null ? null : currency,
+      })),
+    setCheckoutCurrency: (currency) =>
+      setState((prev) => ({ ...prev, currency, checkoutCurrency: currency })),
     setStoreStatus: (storeStatus) => patch({ storeStatus }),
     setTwoStep: (twoStep) => patch({ twoStep }),
     setTheme: (themePatch) =>
@@ -96,7 +103,13 @@ export function useStorefrontActions({
         addresses: prev.addresses,
       })),
     signOut: () => {
-      setState((prev) => ({ ...prev, role: "guest", customer: null, currency: "USD" }));
+      setState((prev) => ({
+        ...prev,
+        role: "guest",
+        customer: null,
+        currency: "USD",
+        checkoutCurrency: null,
+      }));
       void authApi
         .logout()
         .catch(() => {

@@ -3,8 +3,35 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { mediaUrl } from "../api";
-import { orderDiscountUsd, orderGrandUsd, orderTotalUsd, type Order, type Product } from "../mock";
-import { BORDER, DOC_W, FONT, HEAD_BG, IMG, INK, MARGIN_BOTTOM, MARGIN_TOP, MM_W, MUTED, PAGE_H, PX_MM, SCALE, TONES, ZEBRA, esc, footerCanvas, settleImages, wait } from "./shared";
+import {
+  orderDiscountUsd,
+  orderGrandUsd,
+  orderShippingUsd,
+  orderTotalUsd,
+  type Order,
+  type Product,
+} from "../mock";
+import {
+  BORDER,
+  DOC_W,
+  FONT,
+  HEAD_BG,
+  IMG,
+  INK,
+  MARGIN_BOTTOM,
+  MARGIN_TOP,
+  MM_W,
+  MUTED,
+  PAGE_H,
+  PX_MM,
+  SCALE,
+  TONES,
+  ZEBRA,
+  esc,
+  footerCanvas,
+  settleImages,
+  wait,
+} from "./shared";
 
 /* ---------- order / invoice PDF ---------- */
 
@@ -48,7 +75,10 @@ function orderRowHtml(input: OrderPdfInput, line: Order["lines"][number], index:
   const img = image
     ? `<img src="${esc(image)}" crossorigin="anonymous" alt="" style="width:${IMG}px;height:${IMG}px;display:block;object-fit:cover" />`
     : "";
-  const name = esc(line.name.ar || line.name.ar);
+  const colorDot = line.colorHex
+    ? `<span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:${esc(line.colorHex)};border:1px solid rgba(0,0,0,0.15);margin-inline-end:6px;vertical-align:middle"></span>`
+    : "";
+  const name = `${colorDot}${esc(line.name.ar || line.name.ar)}`;
   const discount =
     line.discountPct > 0
       ? `<div style="margin-top:4px"><span style="display:inline-block;border-radius:999px;padding:2px 9px;font-size:9px;font-weight:700;background:${TONES.muted.bg};color:${TONES.muted.fg}">${esc(input.labels.discount)} -${line.discountPct}%</span></div>`
@@ -121,9 +151,16 @@ ${order.note ? `<div style="font-size:10px;color:${MUTED};margin-top:4px">${esc(
 <span style="font-size:11px;color:${INK};direction:ltr">${esc(input.money(orderTotalUsd(order)))}</span>
 </div>`
       : "";
+  const shippingRow =
+    orderShippingUsd(order) > 0
+      ? `<div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:6px">
+<span style="font-size:10px;color:${MUTED}">رسوم التوصيل:</span>
+<span style="font-size:11px;color:${INK};direction:ltr">${esc(input.money(orderShippingUsd(order)))}</span>
+</div>`
+      : "";
   const total = `<div style="display:flex;justify-content:flex-end;margin-top:12px">
 <div style="min-width:220px;border:1px solid ${BORDER};border-radius:14px;padding:12px 14px;background:#fff;display:block">
-${couponRow}
+${couponRow}${shippingRow}
 <div style="display:flex;justify-content:space-between;gap:16px">
 <span style="font-size:11px;color:${MUTED}">${esc(labels.grandTotal)}</span>
 <span style="font-size:15px;font-weight:700;color:${INK};direction:ltr">${esc(input.money(orderGrandUsd(order)))}</span>
@@ -251,5 +288,3 @@ export async function orderPdfBase64(
   const comma = url.indexOf(",");
   return { fileName: input.fileName, base64: comma >= 0 ? url.slice(comma + 1) : url };
 }
-
-

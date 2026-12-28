@@ -118,6 +118,8 @@ function AppProvider({ children }: { children: ReactNode }) {
       cartCount: catalog.cartCount,
       cartTotalUsd: catalog.cartTotalUsd,
       cartHasSoldOut: catalog.cartHasSoldOut,
+      catalogReady: catalog.catalogReady,
+      reloadCatalog: catalog.reloadCatalog,
       coupon: state.coupon,
       couponDiscountUsd: catalog.couponDiscountUsd,
       cartGrandTotalUsd: catalog.cartGrandTotalUsd,

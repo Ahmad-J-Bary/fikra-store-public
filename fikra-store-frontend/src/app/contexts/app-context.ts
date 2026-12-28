@@ -38,6 +38,10 @@ export interface AppContextValue extends PersistedState {
   cartCount: number;
   cartTotalUsd: number;
   cartHasSoldOut: boolean;
+  /** True after the catalog request has finished, even when it failed. */
+  catalogReady: boolean;
+  /** Reload products and categories from the API. */
+  reloadCatalog: () => Promise<void>;
   /** The discount code applied to this cart, with the percent the API gave. */
   coupon: { code: string; pct: number } | null;
   /** The coupon discount in USD on the current cart. */
@@ -145,7 +149,6 @@ export interface AppContextValue extends PersistedState {
 
 export const AppContext = createContext<AppContextValue | null>(null);
 
-// eslint-disable-next-line react-refresh/only-export-components -- useApp is the context hook for AppProvider
 export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used inside AppProvider");

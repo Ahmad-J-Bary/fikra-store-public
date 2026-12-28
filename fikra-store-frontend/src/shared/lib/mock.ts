@@ -136,9 +136,14 @@ export function orderPersonalDiscount(o: Order): boolean {
   return (o.personalDiscountUsd ?? 0) > 0;
 }
 
-/** What the buyer pays after the coupon or personal discount. */
+/** Delivery fee on this order. */
+export function orderShippingUsd(o: Order): number {
+  return o.shippingUsd ?? 0;
+}
+
+/** What the buyer pays after the coupon or personal discount, with delivery. */
 export function orderGrandUsd(o: Order): number {
-  return Math.max(0, orderTotalUsd(o) - orderDiscountUsd(o));
+  return Math.max(0, orderTotalUsd(o) - orderDiscountUsd(o)) + orderShippingUsd(o);
 }
 
 export function lineUsd(l: OrderLine): number {

@@ -228,6 +228,17 @@ pub trait Store: Send + Sync {
     async fn read_sections(&self) -> Result<HomeSectionsDto, AppError>;
     async fn save_sections(&self, sections: &HomeSectionsDto) -> Result<(), AppError>;
 
+    async fn list_delivery_cities(&self, active_only: bool) -> Result<Vec<DeliveryCityDto>, AppError>;
+    async fn save_delivery_city(
+        &self,
+        id: Option<Uuid>,
+        name: &str,
+        shipping_usd: f64,
+        active: bool,
+    ) -> Result<DeliveryCityDto, AppError>;
+    async fn delete_delivery_city(&self, id: Uuid) -> Result<bool, AppError>;
+    async fn delivery_city_shipping(&self, name: &str) -> Result<Option<f64>, AppError>;
+
     async fn read_branding(&self) -> Result<BrandingDto, AppError>;
     async fn saved_whatsapp(&self) -> Result<Option<String>, AppError>;
     async fn save_branding(

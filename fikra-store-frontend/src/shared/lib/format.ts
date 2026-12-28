@@ -10,14 +10,7 @@ import {
 } from "@fikra/utils";
 
 export type Currency = "SYP" | "USD";
-export {
-  currencySymbol,
-  formatAmount,
-  formatCount,
-  formatDate,
-  formatIsoYmd,
-  formatRelative,
-};
+export { currencySymbol, formatAmount, formatCount, formatDate, formatIsoYmd, formatRelative };
 
 const SYP_LABEL: Record<Lang, string> = {
   ar: "ل.س",
@@ -30,15 +23,18 @@ export function convert(usd: number, currency: Currency): number {
 
 /** Full price label: "45,000.00 ل.س" / "45.00 $". Callers that paint this must keep the mark after the amount. */
 export function formatMoney(usd: number, currency: Currency, lang: Lang): string {
-  const amount = formatAmount(convert(usd, currency), currency);
-  return `${amount} ${currency === "USD" ? "$" : SYP_LABEL[lang]}`;
+  // Without an exchange rate, show USD so the amount is never a false zero.
+  const shown: Currency = currency === "SYP" && !(USD_TO_SYP > 0) ? "USD" : currency;
+  const amount = formatAmount(convert(usd, shown), shown);
+  return `${amount} ${shown === "USD" ? "$" : SYP_LABEL[lang]}`;
 }
 
 /** Price label for a placed order, using the rate frozen at checkout when one exists. */
 export function formatOrderMoney(usd: number, currency: Currency, rate?: number): string {
   const fx = currency === "SYP" ? (rate && rate > 0 ? rate : USD_TO_SYP) : 1;
-  const amount = formatAmount(currency === "SYP" ? usd * fx : usd, currency);
-  return `${amount} ${currency === "USD" ? "$" : SYP_LABEL.ar}`;
+  const shown: Currency = currency === "SYP" && !(fx > 0) ? "USD" : currency;
+  const amount = formatAmount(shown === "SYP" ? usd * fx : usd, shown);
+  return `${amount} ${shown === "USD" ? "$" : SYP_LABEL.ar}`;
 }
 
 /** Amount with its short symbol, without a currency code: "45.00 $" or "45,000.00 ل.س". */

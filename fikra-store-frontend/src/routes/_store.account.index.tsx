@@ -77,22 +77,8 @@ function AccountPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5">
-      <nav
-        aria-label={t("content.home")}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-foreground">
-          {t("content.home")}
-        </Link>
-        <ChevronLeft className="size-3.5" aria-hidden />
-        <span className="font-bold text-foreground">{t("account.title")}</span>
-      </nav>
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("account.title")}</h1>
-          <p className="text-sm text-muted-foreground">{app.customer.name}</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("account.title")}</h1>
         <button
           type="button"
           onClick={() => {
@@ -312,6 +298,7 @@ function AccountPage() {
                       <Link
                         to="/account/orders/$orderNo"
                         params={{ orderNo: order.no }}
+                        search={{}}
                         className="grid gap-2 rounded-2xl border bg-card p-4 transition hover:shadow-card sm:flex sm:flex-wrap sm:items-center sm:gap-3"
                       >
                         <span className="flex items-center justify-between gap-3 sm:contents">

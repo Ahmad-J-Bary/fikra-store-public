@@ -1,10 +1,33 @@
-import type { StoreBranding } from "./api-shared/types.ts";
+import type { ApiDeliveryCity, StoreBranding } from "./api-shared/types.ts";
 import { request } from "@fikra/api-client";
 
 export const settingsApi = {
+  cities: (): Promise<ApiDeliveryCity[]> => request<ApiDeliveryCity[]>("/cities"),
+  adminCities: (): Promise<ApiDeliveryCity[]> => request<ApiDeliveryCity[]>("/admin/cities"),
+  saveCity: (
+    id: string | null,
+    input: { name: string; shippingUsd: number; active: boolean },
+  ): Promise<ApiDeliveryCity> =>
+    request<ApiDeliveryCity>(id ? `/admin/cities/${encodeURIComponent(id)}` : "/admin/cities", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify({
+        name: input.name,
+        shipping_usd: input.shippingUsd,
+        active: input.active,
+      }),
+    }),
+  deleteCity: (id: string): Promise<ApiDeliveryCity> =>
+    request<ApiDeliveryCity>(`/admin/cities/${encodeURIComponent(id)}`, { method: "DELETE" }),
   branding: (): Promise<StoreBranding> => request<StoreBranding>("/settings"),
-  rate: (): Promise<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }> =>
-    request<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }>("/rate"),
+  rate: (): Promise<{
+    usdToSyp: number;
+    source: string;
+    updatedAt: string;
+    mode: "live" | "manual";
+  }> =>
+    request<{ usdToSyp: number; source: string; updatedAt: string; mode: "live" | "manual" }>(
+      "/rate",
+    ),
   saveRate: (input: {
     mode: "live" | "manual";
     usdToSyp?: number;

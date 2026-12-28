@@ -16,11 +16,15 @@ import { paletteColors } from "@/shared/lib/palettes";
 import { formatDate, formatMoney } from "@/shared/lib/format";
 import {
   ADMIN_MODE_KEY,
+  CART_KEY,
   CUSTOMER_MODE_KEY,
   STORAGE_KEY,
   loadPersisted,
   loadPlacedOrders,
+  loadSavedCart,
   readStoredMode,
+  sanitizeCartLines,
+  saveCart,
   writeStoredMode,
 } from "./persistence";
 import type { DeviceWidth, MediaQuota, Mode, PersistedState, StoreSettings, Theme } from "./model";
@@ -122,6 +126,7 @@ export function useBaseStore() {
 
   useEffect(() => {
     const stored = loadPersisted();
+    const savedCart = loadSavedCart();
     const pending: { banners?: Banner[]; sections?: HomeSections } = {};
     if (stored.banners) pending.banners = stored.banners;
     if (stored.sections) pending.sections = stored.sections;
@@ -175,11 +180,17 @@ export function useBaseStore() {
       adminMode,
       // Keep the last chosen display currency for the storefront and profile.
       currency: stored.currency === "SYP" ? "SYP" : "USD",
-      // Payment currency stays separate. Old snapshots without this field follow display.
+      // Payment currency follows the display currency until the customer picks one.
       checkoutCurrency:
-        stored.checkoutCurrency === "SYP" || stored.checkoutCurrency === "USD"
-          ? stored.checkoutCurrency
-          : null,
+        savedCart?.checkoutCurrency !== undefined
+          ? savedCart.checkoutCurrency
+          : stored.checkoutCurrency === "SYP" || stored.checkoutCurrency === "USD"
+            ? stored.checkoutCurrency
+            : null,
+      // The cart lives on its own key, so a full snapshot that failed to save cannot drop it.
+      cart: savedCart?.cart ?? sanitizeCartLines(stored.cart) ?? [],
+      cartNote: savedCart?.cartNote ?? (typeof stored.cartNote === "string" ? stored.cartNote : ""),
+      coupon: savedCart?.coupon !== undefined ? savedCart.coupon : (stored.coupon ?? null),
       // The store speaks Arabic only.
       lang: "ar" as const,
       theme,
@@ -264,7 +275,15 @@ export function useBaseStore() {
       setMarketerMe(null);
       setBlocksMarketerJoin(false);
       setState((prev) =>
-        prev.role === "guest" ? prev : { ...prev, role: "guest", customer: null, currency: "USD" },
+        prev.role === "guest"
+          ? prev
+          : {
+              ...prev,
+              role: "guest",
+              customer: null,
+              currency: "USD",
+              checkoutCurrency: null,
+            },
       );
     } finally {
       setSessionChecked(true);
@@ -290,6 +309,17 @@ export function useBaseStore() {
       /* storage may be full or blocked — the prototype keeps working in memory */
     }
   }, [state, hydrated]);
+
+  // Save the cart right away on its own key. It must survive a reload for every customer type.
+  useEffect(() => {
+    if (!hydrated) return;
+    saveCart({
+      cart: state.cart,
+      cartNote: state.cartNote,
+      coupon: state.coupon,
+      checkoutCurrency: state.checkoutCurrency,
+    });
+  }, [hydrated, state.cart, state.cartNote, state.coupon, state.checkoutCurrency]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -319,6 +349,23 @@ export function useBaseStore() {
               ? prev
               : { ...prev, adminMode: mode },
         );
+        return;
+      }
+      if (event.key === CART_KEY) {
+        const saved = loadSavedCart();
+        if (!saved) return;
+        setState((prev) => ({
+          ...prev,
+          ...(saved.cart ? { cart: saved.cart } : {}),
+          ...(saved.cartNote !== undefined ? { cartNote: saved.cartNote } : {}),
+          ...(saved.coupon !== undefined ? { coupon: saved.coupon } : {}),
+          ...(saved.checkoutCurrency !== undefined
+            ? {
+                checkoutCurrency: saved.checkoutCurrency,
+                currency: saved.checkoutCurrency ?? prev.currency,
+              }
+            : {}),
+        }));
         return;
       }
       if (event.key !== STORAGE_KEY || !event.newValue) return;
@@ -486,7 +533,16 @@ export function useBaseStore() {
         if (cancelled) return;
         if (displayCurrencyRef.current !== currencyAtFetch) return;
         const next = profile.displayCurrency === "SYP" ? "SYP" : "USD";
-        setState((prev) => (prev.currency === next ? prev : { ...prev, currency: next }));
+        setState((prev) =>
+          prev.currency === next &&
+          (prev.checkoutCurrency === null || prev.checkoutCurrency === next)
+            ? prev
+            : {
+                ...prev,
+                currency: next,
+                checkoutCurrency: prev.checkoutCurrency === null ? null : next,
+              },
+        );
       })
       .catch(() => {
         /* Keep the last local choice if the profile cannot be read. */

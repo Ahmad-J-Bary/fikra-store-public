@@ -1,6 +1,7 @@
 //! Use cases. Handlers call these functions. SQL stays behind ports.
 
 pub mod catalog;
+pub mod cities;
 pub mod customers;
 pub mod home;
 pub mod identity;

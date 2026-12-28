@@ -57,7 +57,7 @@ export function AdminSheet({
         aria-label={label}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
         className={
-          "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-4xl border-x border-t border-border bg-card shadow-pop md:static md:z-auto md:max-h-none md:w-100 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:shadow-none " +
+          "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-4xl border-x border-t border-border bg-card shadow-pop md:static md:z-auto md:flex md:h-full md:max-h-full md:min-h-0 md:w-100 md:shrink-0 md:flex-col md:overflow-hidden md:rounded-none md:border-0 md:bg-transparent md:shadow-none " +
           (dragY === 0 ? "motion-safe:transition-transform motion-safe:duration-200" : "")
         }
       >

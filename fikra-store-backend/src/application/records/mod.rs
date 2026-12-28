@@ -32,4 +32,4 @@ pub use notifications::{
 };
 pub use orders::{MarketerCode, MarketerShop, NewOrder, OrderDto, OrderLineDto, ProductPick};
 pub use rate::{RateDto, RateRow};
-pub use settings::{BrandingDto, BrandingInput};
+pub use settings::{BrandingDto, BrandingInput, DeliveryCityDto};

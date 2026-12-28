@@ -58,6 +58,9 @@ export const account = {
   "account.noOrdersBody": "عند إتمام أول طلب، سيظهر هنا مع حالته.",
   "account.searchOrders": "ابحث برقم الطلب",
   "account.contactStore": "تواصل مع المتجر",
+  "account.orderTrackLink": "رابط متابعة الطلب",
+  "account.orderTimeline": "مسار الطلب",
+  "account.paymentStatus": "حالة الدفع",
   "account.signOutBody": "سيتم الخروج من حسابك على هذا الجهاز.",
   "account.guest": "زائر",
 
@@ -80,6 +83,7 @@ export const account = {
   "invoice.buildingPdf": "جارٍ إنشاء الملف…",
   "invoice.locked": "الفاتورة صادرة ومقفلة",
   "invoice.notIssued": "لم تُصدر",
+  "invoice.pdfPreparing": "جارٍ تجهيز ملف PDF",
   "invoice.issued": "صادرة",
   "invoice.customerView": "عرض الفاتورة",
   "invoice.invoiceCurrency": "عملة الفاتورة",

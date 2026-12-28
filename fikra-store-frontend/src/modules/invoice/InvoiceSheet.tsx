@@ -8,6 +8,7 @@ import {
   orderDiscountUsd,
   orderGrandUsd,
   orderPersonalDiscount,
+  orderShippingUsd,
   orderTotalUsd,
   type Order,
 } from "@/shared/lib/mock";
@@ -97,6 +98,8 @@ export function InvoiceSheet({
       lines={order.lines.map((line) => ({
         id: line.productId,
         name: line.name.ar,
+        ...(line.colorName ? { colorName: line.colorName } : {}),
+        ...(line.colorHex ? { colorHex: line.colorHex } : {}),
         discountPct: line.discountPct,
         ...(showBarcode ? { barcode: app.productById(line.productId)?.barcode ?? "—" } : {}),
         qty: line.qty,
@@ -119,6 +122,11 @@ export function InvoiceSheet({
                 : t("coupon.discountLine", { code: order.couponCode ?? "" }),
               discount: money(orderDiscountUsd(order)),
             },
+          }
+        : {})}
+      {...(orderShippingUsd(order) > 0
+        ? {
+            shipping: { label: t("cart.shippingRow"), amount: money(orderShippingUsd(order)) },
           }
         : {})}
       grandTotalLabel={t("invoice.grandTotal")}

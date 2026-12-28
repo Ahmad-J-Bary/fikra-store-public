@@ -154,6 +154,8 @@ export const store = {
   "cart.openCart": "فتح السلة",
   "cart.view": "عرض السلة",
   "cart.deliveryNote": "التوصيل والدفع يتم الاتفاق عليهما مع المتجر عبر واتساب.",
+  "cart.shippingRow": "رسوم التوصيل",
+  "cart.shippingFree": "مجاني",
   "cart.summaryTitle": "طلبك",
   "cart.personalTitle": "معلوماتك الشخصية",
   "cart.invoiceTitle": "الفاتورة",

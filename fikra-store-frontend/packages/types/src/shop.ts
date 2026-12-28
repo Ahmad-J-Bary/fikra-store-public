@@ -81,6 +81,9 @@ export interface OrderLine {
   unitUsd: number;
   qty: number;
   discountPct: number;
+  /** Chosen product color, when the product has colors. */
+  colorName?: string | undefined;
+  colorHex?: string | undefined;
 }
 
 export interface Invoice {
@@ -100,6 +103,8 @@ export interface Order {
   address: string;
   note: string;
   lines: OrderLine[];
+  /** Delivery fee frozen when the order was placed. */
+  shippingUsd?: number | undefined;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentCurrency: Currency;

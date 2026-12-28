@@ -121,8 +121,10 @@ export function Money({
   rate?: number | undefined;
 }) {
   const app = useApp();
-  const shown = currency ?? app.currency;
-  const fx = shown === "SYP" ? (rate && rate > 0 ? rate : USD_TO_SYP) : 1;
+  const requested = currency ?? app.currency;
+  const fx = requested === "SYP" ? (rate && rate > 0 ? rate : USD_TO_SYP) : 1;
+  // Without an exchange rate, show the USD amount instead of a false zero in SYP.
+  const shown = requested === "SYP" && !(fx > 0) ? "USD" : requested;
   const price = (
     <MoneyText
       amount={formatAmount(shown === "SYP" ? usd * fx : convert(usd, shown), shown)}

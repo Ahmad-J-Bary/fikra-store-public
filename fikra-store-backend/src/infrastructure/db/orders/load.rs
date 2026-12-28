@@ -20,6 +20,7 @@ struct OrderRow {
     status: String,
     payment_status: String,
     total_usd: f64,
+    shipping_usd: f64,
     coupon_code: Option<String>,
     coupon_discount_usd: f64,
     personal_discount_pct: f64,
@@ -43,6 +44,8 @@ struct ItemRow {
     name_en: String,
     unit_usd: f64,
     qty: i32,
+    color_name: String,
+    color_hex: String,
 }
 
 pub async fn load_orders(
@@ -52,7 +55,7 @@ pub async fn load_orders(
     offset: i64,
 ) -> Result<Vec<OrderDto>, sqlx::Error> {
     let rows = sqlx::query_as::<_, OrderRow>(
-        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.shipping_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
                 o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
@@ -72,7 +75,7 @@ pub async fn load_orders(
     let mut orders = Vec::with_capacity(rows.len());
     for row in rows {
         let items = sqlx::query_as::<_, ItemRow>(
-            "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+            "SELECT product_id, name_ar, name_en, unit_usd, qty, color_name, color_hex FROM order_items WHERE order_id = $1",
         )
         .bind(row.id)
         .fetch_all(pool)
@@ -88,6 +91,8 @@ pub async fn load_orders(
                 unit_usd: item.unit_usd,
                 qty: item.qty,
                 discount_pct: 0,
+                color_name: item.color_name,
+                color_hex: item.color_hex,
             })
             .collect();
         orders.push(OrderDto {
@@ -106,6 +111,7 @@ pub async fn load_orders(
             payment_rate: row.payment_rate,
             payment_method: "cod".to_string(),
             total_usd: row.total_usd,
+            shipping_usd: row.shipping_usd,
             coupon_code: row.coupon_code,
             coupon_discount_usd: row.coupon_discount_usd,
             personal_discount_pct: row.personal_discount_pct,
@@ -125,7 +131,7 @@ pub async fn load_orders(
 
 pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sqlx::Error> {
     let row = sqlx::query_as::<_, OrderRow>(
-        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.shipping_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
                 o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
@@ -141,7 +147,7 @@ pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sql
         return Ok(None);
     };
     let items = sqlx::query_as::<_, ItemRow>(
-        "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+        "SELECT product_id, name_ar, name_en, unit_usd, qty, color_name, color_hex FROM order_items WHERE order_id = $1",
     )
     .bind(row.id)
     .fetch_all(pool)
@@ -151,7 +157,7 @@ pub async fn load_order(pool: &DbPool, no: &str) -> Result<Option<OrderDto>, sql
 
 pub async fn load_order_by_id(pool: &DbPool, id: Uuid) -> Result<Option<OrderDto>, sqlx::Error> {
     let row = sqlx::query_as::<_, OrderRow>(
-        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.shipping_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
                 o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
@@ -167,7 +173,7 @@ pub async fn load_order_by_id(pool: &DbPool, id: Uuid) -> Result<Option<OrderDto
         return Ok(None);
     };
     let items = sqlx::query_as::<_, ItemRow>(
-        "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+        "SELECT product_id, name_ar, name_en, unit_usd, qty, color_name, color_hex FROM order_items WHERE order_id = $1",
     )
     .bind(row.id)
     .fetch_all(pool)
@@ -181,7 +187,7 @@ pub async fn load_order_by_idempotency(
     key: &str,
 ) -> Result<Option<OrderDto>, sqlx::Error> {
     let Some(row) = sqlx::query_as::<_, OrderRow>(
-        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.created_at,
+        "SELECT o.id, o.order_no, o.user_id, o.customer_name, o.customer_phone, o.city, o.address, o.note, o.status, o.payment_status, o.total_usd, o.shipping_usd, o.created_at,
                 o.coupon_code, o.coupon_discount_usd, o.personal_discount_pct, o.personal_discount_usd,
                 o.marketer_id, mu.full_name AS marketer_name,
                 o.commission_pct, o.commission_usd, o.commission_status,
@@ -199,7 +205,7 @@ pub async fn load_order_by_idempotency(
         return Ok(None);
     };
     let items = sqlx::query_as::<_, ItemRow>(
-        "SELECT product_id, name_ar, name_en, unit_usd, qty FROM order_items WHERE order_id = $1",
+        "SELECT product_id, name_ar, name_en, unit_usd, qty, color_name, color_hex FROM order_items WHERE order_id = $1",
     )
     .bind(row.id)
     .fetch_all(pool)
@@ -219,6 +225,8 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
             unit_usd: item.unit_usd,
             qty: item.qty,
             discount_pct: 0,
+            color_name: item.color_name,
+            color_hex: item.color_hex,
         })
         .collect();
     OrderDto {
@@ -237,6 +245,7 @@ fn order_from_row(row: OrderRow, items: Vec<ItemRow>) -> OrderDto {
         payment_rate: row.payment_rate,
         payment_method: "cod".to_string(),
         total_usd: row.total_usd,
+        shipping_usd: row.shipping_usd,
         coupon_code: row.coupon_code,
         coupon_discount_usd: row.coupon_discount_usd,
         personal_discount_pct: row.personal_discount_pct,

@@ -45,12 +45,13 @@ pub async fn find_product(
         bool,
         String,
         i32,
+        String,
     );
     let product: Option<Pick> = sqlx::query_as(
         "SELECT id, name_ar, name_en, price_usd, discount_type, discount_value, availability,
                 wholesale_price_usd, half_wholesale_price_usd,
                 visible_to_retail, visible_to_half, visible_to_wholesale,
-                category_slug, stock
+                category_slug, stock, colors
          FROM products WHERE (id::text = $1 OR slug = $1) AND status = 'active'",
     )
     .bind(key)
@@ -72,6 +73,7 @@ pub async fn find_product(
             visible_to_wholesale,
             category_slug,
             stock,
+            colors,
         )| ProductPick {
             id,
             name_ar,
@@ -87,6 +89,7 @@ pub async fn find_product(
             visible_to_wholesale,
             category_slug,
             stock,
+            colors,
         },
     ))
 }

@@ -41,7 +41,11 @@ export function useOrderCallbacks({
     }) => {
       const order = await api
         .createOrder({
-          items: state.cart.map((line) => ({ product_id: line.productId, qty: line.qty })),
+          items: state.cart.map((line) => ({
+            product_id: line.productId,
+            qty: line.qty,
+            ...(line.colorId ? { color_id: line.colorId } : {}),
+          })),
           name: input.name,
           phone: input.phone,
           city: input.city,

@@ -12,6 +12,8 @@ pub struct OrderLineDto {
     pub unit_usd: f64,
     pub qty: i32,
     pub discount_pct: i32,
+    pub color_name: String,
+    pub color_hex: String,
 }
 
 #[derive(Serialize)]
@@ -32,6 +34,7 @@ pub struct OrderDto {
     pub payment_rate: f64,
     pub payment_method: String,
     pub total_usd: f64,
+    pub shipping_usd: f64,
     pub coupon_code: Option<String>,
     pub coupon_discount_usd: f64,
     pub personal_discount_pct: f64,
@@ -62,6 +65,7 @@ pub struct ProductPick {
     pub visible_to_wholesale: bool,
     pub category_slug: String,
     pub stock: i32,
+    pub colors: String,
 }
 
 /// A marketer found by discount code.
@@ -85,6 +89,7 @@ pub struct NewOrder<'a> {
     pub address: &'a str,
     pub note: &'a str,
     pub total_usd: f64,
+    pub shipping_usd: f64,
     pub coupon_code: Option<&'a str>,
     pub coupon_discount_usd: f64,
     pub personal_discount_pct: f64,

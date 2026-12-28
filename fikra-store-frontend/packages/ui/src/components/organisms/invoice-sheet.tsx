@@ -4,6 +4,8 @@ import { ArrowRight, FileDown, Printer } from "lucide-react";
 export type InvoiceLineView = {
   id: string;
   name: string;
+  colorName?: string;
+  colorHex?: string;
   discountPct: number;
   barcode?: string;
   qty: number;
@@ -47,6 +49,7 @@ export function InvoiceSheet({
   unitLabel,
   lineTotalLabel,
   coupon,
+  shipping,
   grandTotalLabel,
   grandTotal,
   footer,
@@ -87,6 +90,7 @@ export function InvoiceSheet({
   unitLabel: string;
   lineTotalLabel: string;
   coupon?: { subtotalLabel: string; subtotal: string; discountLabel: string; discount: string };
+  shipping?: { label: string; amount: string };
   grandTotalLabel: string;
   grandTotal: string;
   footer: string;
@@ -187,6 +191,14 @@ export function InvoiceSheet({
             {lines.map((line) => (
               <tr key={line.id} className="print-avoid-break">
                 <td className="border px-2 py-2">
+                  {line.colorHex ? (
+                    <span
+                      className="me-1.5 inline-block size-2.5 rounded-full border border-black/15 align-middle"
+                      style={{ background: line.colorHex }}
+                      title={line.colorName}
+                      aria-label={line.colorName}
+                    />
+                  ) : null}
                   {line.name}
                   {line.discountPct > 0 && (
                     <span className="ms-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-600">
@@ -219,6 +231,12 @@ export function InvoiceSheet({
                   <span>{coupon.discountLabel}</span>
                   <span className="ltr-iso">−{coupon.discount}</span>
                 </div>
+              </div>
+            ) : null}
+            {shipping ? (
+              <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                <span>{shipping.label}</span>
+                <span className="ltr-iso">{shipping.amount}</span>
               </div>
             ) : null}
             <div className="flex items-center justify-between text-sm">

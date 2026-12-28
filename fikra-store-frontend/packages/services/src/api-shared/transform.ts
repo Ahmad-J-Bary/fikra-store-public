@@ -135,7 +135,10 @@ export function toOrder(o: ApiOrder): Order {
       unitUsd: line.unitUsd,
       qty: line.qty,
       discountPct: line.discountPct,
+      ...(line.colorName ? { colorName: line.colorName } : {}),
+      ...(line.colorHex ? { colorHex: line.colorHex } : {}),
     })),
+    shippingUsd: o.shippingUsd ?? 0,
     status: (o.status === "preparing" || o.status === "ready"
       ? "confirmed"
       : o.status) as OrderStatus,

@@ -9,6 +9,16 @@ pub struct BrandingDto {
     pub whatsapp: String,
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeliveryCityDto {
+    pub id: String,
+    pub name: String,
+    pub shipping_usd: f64,
+    pub active: bool,
+    pub sort_order: i32,
+}
+
 #[derive(Deserialize)]
 pub struct BrandingInput {
     pub store_name: String,

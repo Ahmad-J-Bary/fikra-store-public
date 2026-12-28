@@ -1,9 +1,10 @@
 import { useAppNavigate } from "@/shared/navigation";
+import { api } from "@/shared/lib/api";
 import { ArrowLeft, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
-import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
+import { ApiError, ITEM_UNAVAILABLE, type ApiDeliveryCity } from "@/shared/lib/api";
 import { currencySymbol, formatOrderMoney, waLink, type Currency } from "@/shared/lib/format";
 import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { cn } from "@/shared/lib/utils";
@@ -19,10 +20,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/shared/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import {
+  DELIVERY_CITIES,
   loadCartContact,
   saveCartContact,
   clearCartContact,
-  deliveryCityChoices,
   type CartContact,
 } from "@/shared/lib/cart-contact";
 import { draftOrderFromCart } from "@/shared/lib/draft-order";
@@ -43,6 +44,7 @@ export function CartOrderPanel({
   const signedIn = (app.role === "customer" && app.customer !== null) || marketerShopping;
   const blocked = app.cartHasSoldOut || !app.canOrder;
   const [contact, setContact] = useState<CartContact>(() => loadCartContact());
+  const [cities, setCities] = useState<ApiDeliveryCity[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [personalOpen, setPersonalOpen] = useState(true);
@@ -77,6 +79,43 @@ export function CartOrderPanel({
     saveCartContact(contact);
   }, [contact]);
 
+  // Delivery cities and their fees come from the admin list.
+  useEffect(() => {
+    let alive = true;
+    api
+      .cities()
+      .then((rows) => {
+        if (alive) setCities(rows);
+      })
+      .catch(() => {
+        /* keep the built-in list when the API is offline */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const cityOptions = useMemo(() => {
+    const base =
+      cities.length > 0
+        ? cities.map((city) => ({ name: city.name, shippingUsd: city.shippingUsd }))
+        : DELIVERY_CITIES.map((name) => ({ name, shippingUsd: 0 }));
+    const current = contact.city.trim();
+    if (current && !base.some((city) => city.name === current)) {
+      return [{ name: current, shippingUsd: 0 }, ...base];
+    }
+    return base;
+  }, [cities, contact.city]);
+  const shippingUsd =
+    cityOptions.find((city) => city.name === contact.city.trim())?.shippingUsd ?? 0;
+
+  // Only the currencies the store enables are offered, plus the current choice.
+  const currencyChoices = useMemo<Currency[]>(() => {
+    const enabled: Currency[] =
+      app.settings.enabledCurrencies.length > 0 ? app.settings.enabledCurrencies : ["USD", "SYP"];
+    return enabled.includes(checkoutCurrency) ? enabled : [checkoutCurrency, ...enabled];
+  }, [app.settings.enabledCurrencies, checkoutCurrency]);
+
   const [draftNo] = useState(() => String(Date.now()));
   const draft = useMemo(
     () => ({
@@ -87,6 +126,7 @@ export function CartOrderPanel({
         marketerShopping ? 0 : app.couponDiscountUsd,
         checkoutCurrency,
         checkoutRate,
+        shippingUsd,
       ),
       ...(marketerShopping && app.couponDiscountUsd > 0
         ? {
@@ -106,6 +146,7 @@ export function CartOrderPanel({
       draftNo,
       checkoutCurrency,
       checkoutRate,
+      shippingUsd,
     ],
   );
 
@@ -129,6 +170,11 @@ export function CartOrderPanel({
   const chooseCurrency = (currency: Currency) => {
     if (checkoutCurrency === currency) return;
     app.setCheckoutCurrency(currency);
+    if (app.role === "customer") {
+      void api.saveCustomerProfile({ displayCurrency: currency }).catch(() => {
+        toast.error(t("common.error"));
+      });
+    }
   };
 
   const invoiceModel = (order: typeof draft) =>
@@ -163,7 +209,7 @@ export function CartOrderPanel({
         address: contact.address.trim(),
         note: "",
         discountCode: marketerShopping ? undefined : app.coupon?.code,
-        expectedTotal: app.cartGrandTotalUsd,
+        expectedTotal: app.cartGrandTotalUsd + shippingUsd,
         currency: checkoutCurrency,
       });
       clearCartContact();
@@ -192,7 +238,7 @@ export function CartOrderPanel({
       const opened = window.open(url, "_blank");
       if (!opened) window.location.href = url;
       toast.success(t("confirm.title"));
-      void navigate(`/order-confirmation/${order.no}`);
+      void navigate(`/account/orders/${encodeURIComponent(order.no)}?placed=1`);
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
         toast.error(t("checkout.itemUnavailable"));
@@ -257,7 +303,13 @@ export function CartOrderPanel({
               placeholder={t("cart.namePlaceholder")}
             />
           </Field>
-          <Field label={t("cart.yourPhone")} htmlFor="cart-phone" error={errors.phone} required inline>
+          <Field
+            label={t("cart.yourPhone")}
+            htmlFor="cart-phone"
+            error={errors.phone}
+            required
+            inline
+          >
             <Input
               id="cart-phone"
               value={contact.phone}
@@ -277,9 +329,11 @@ export function CartOrderPanel({
                 <SelectValue placeholder={t("cart.chooseCity")} />
               </SelectTrigger>
               <SelectContent>
-                {deliveryCityChoices(contact.city).map((city) => (
-                  <SelectItem key={city} value={city}>
-                    {city}
+                {cityOptions.map((city) => (
+                  <SelectItem key={city.name} value={city.name}>
+                    {city.shippingUsd > 0
+                      ? `${city.name} — التوصيل ${checkoutMoney(city.shippingUsd)}`
+                      : `${city.name} — التوصيل مجاني`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -313,7 +367,7 @@ export function CartOrderPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(["USD", "SYP"] as const).map((currency) => (
+              {currencyChoices.map((currency) => (
                 <SelectItem key={currency} value={currency}>
                   {currencySymbol(currency)}
                 </SelectItem>
@@ -352,10 +406,24 @@ export function CartOrderPanel({
             )}
           </span>
         </div>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{t("cart.shippingRow")}</span>
+          <span className={cn("font-bold", shippingUsd > 0 && "text-foreground")}>
+            {shippingUsd > 0 ? (
+              <Money usd={shippingUsd} currency={checkoutCurrency} rate={checkoutRate} />
+            ) : (
+              <span className="text-muted-foreground">{t("cart.shippingFree")}</span>
+            )}
+          </span>
+        </div>
         <div className="flex items-center justify-between gap-2 border-t pt-2.5">
           <span className="text-sm font-black">{t("common.total")}</span>
           <span className="text-lg font-black">
-            <Money usd={app.cartGrandTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
+            <Money
+              usd={app.cartGrandTotalUsd + shippingUsd}
+              currency={checkoutCurrency}
+              rate={checkoutRate}
+            />
           </span>
         </div>
       </div>

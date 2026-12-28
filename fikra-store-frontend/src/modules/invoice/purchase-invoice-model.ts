@@ -4,6 +4,7 @@ import {
   orderDiscountUsd,
   orderGrandUsd,
   orderPersonalDiscount,
+  orderShippingUsd,
   orderTotalUsd,
   type Order,
   type Product,
@@ -27,6 +28,8 @@ export type PurchaseInvoiceLine = {
   image?: string | undefined;
   barcode?: string | undefined;
   discountPct?: number | undefined;
+  colorName?: string | undefined;
+  colorHex?: string | undefined;
   qty: number;
   unit: string;
   lineTotal: string;
@@ -42,6 +45,7 @@ export type PurchaseInvoiceModel = {
   subtotal: string;
   discount?: string | undefined;
   discountLabel?: string | undefined;
+  shipping?: string | undefined;
   grandTotal: string;
   paymentMethod: string;
   issuedAt: string;
@@ -85,6 +89,8 @@ export function purchaseInvoiceModel(
         ...(image ? { image } : {}),
         ...(extras?.showBarcode ? { barcode: product?.barcode ?? "—" } : {}),
         ...(line.discountPct > 0 ? { discountPct: line.discountPct } : {}),
+        ...(line.colorName ? { colorName: line.colorName } : {}),
+        ...(line.colorHex ? { colorHex: line.colorHex } : {}),
         qty: line.qty,
         unit: money(line.unitUsd),
         lineTotal: money(line.unitUsd * line.qty),
@@ -97,6 +103,7 @@ export function purchaseInvoiceModel(
           discountLabel: orderPersonalDiscount(order) ? "خصم شخصي للمسوق:" : "خصم الكوبون:",
         }
       : {}),
+    ...(orderShippingUsd(order) > 0 ? { shipping: money(orderShippingUsd(order)) } : {}),
     grandTotal: money(orderGrandUsd(order)),
     paymentMethod:
       invoiceCurrency === "SYP" ? "عند الاستلام — ليرة سورية" : "عند الاستلام — دولار أمريكي",

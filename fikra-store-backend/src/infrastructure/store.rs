@@ -109,6 +109,16 @@ fn category_row(row: db::catalog::CategoryRow) -> rec::CategoryRow {
     }
 }
 
+fn city_dto(row: db::cities::DeliveryCityRow) -> rec::DeliveryCityDto {
+    rec::DeliveryCityDto {
+        id: row.id.to_string(),
+        name: row.name,
+        shipping_usd: row.shipping_usd,
+        active: row.active,
+        sort_order: row.sort_order,
+    }
+}
+
 fn order_line(line: db::orders::OrderLineDto) -> rec::OrderLineDto {
     rec::OrderLineDto {
         product_id: line.product_id,
@@ -116,6 +126,8 @@ fn order_line(line: db::orders::OrderLineDto) -> rec::OrderLineDto {
         unit_usd: line.unit_usd,
         qty: line.qty,
         discount_pct: line.discount_pct,
+        color_name: line.color_name,
+        color_hex: line.color_hex,
     }
 }
 
@@ -136,6 +148,7 @@ fn order_dto(order: db::orders::OrderDto) -> rec::OrderDto {
         payment_rate: order.payment_rate,
         payment_method: order.payment_method,
         total_usd: order.total_usd,
+        shipping_usd: order.shipping_usd,
         coupon_code: order.coupon_code,
         coupon_discount_usd: order.coupon_discount_usd,
         personal_discount_pct: order.personal_discount_pct,
@@ -158,6 +171,8 @@ fn db_order_line(line: &rec::OrderLineDto) -> db::orders::OrderLineDto {
         unit_usd: line.unit_usd,
         qty: line.qty,
         discount_pct: line.discount_pct,
+        color_name: line.color_name.clone(),
+        color_hex: line.color_hex.clone(),
     }
 }
 
@@ -177,6 +192,7 @@ fn product_pick(row: db::orders::ProductPick) -> rec::ProductPick {
         visible_to_wholesale: row.visible_to_wholesale,
         category_slug: row.category_slug,
         stock: row.stock,
+        colors: row.colors,
     }
 }
 
@@ -1193,6 +1209,56 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
+    async fn list_delivery_cities(
+        &self,
+        active_only: bool,
+    ) -> Result<Vec<rec::DeliveryCityDto>, AppError> {
+        Ok(db::cities::list(self.pool()?, active_only)
+            .await
+            .map_err(db_err)?
+            .into_iter()
+            .map(city_dto)
+            .collect())
+    }
+
+    async fn save_delivery_city(
+        &self,
+        id: Option<Uuid>,
+        name: &str,
+        shipping_usd: f64,
+        active: bool,
+    ) -> Result<rec::DeliveryCityDto, AppError> {
+        let row = match id {
+            Some(id) => db::cities::update(self.pool()?, id, name, shipping_usd, active)
+                .await
+                .map_err(db_err)?
+                .ok_or_else(|| AppError::not_found("City not found"))?,
+            None => db::cities::insert(self.pool()?, name, shipping_usd, active)
+                .await
+                .map_err(|err| match &err {
+                    sqlx::Error::Database(db) if db.code().as_deref() == Some("23505") => {
+                        AppError::validation_field(
+                            "name",
+                            "A city with this name already exists",
+                            "توجد مدينة بهذا الاسم",
+                        )
+                    }
+                    _ => db_err(err),
+                })?,
+        };
+        Ok(city_dto(row))
+    }
+
+    async fn delete_delivery_city(&self, id: Uuid) -> Result<bool, AppError> {
+        db::cities::delete(self.pool()?, id).await.map_err(db_err)
+    }
+
+    async fn delivery_city_shipping(&self, name: &str) -> Result<Option<f64>, AppError> {
+        db::cities::find_shipping_by_name(self.pool()?, name)
+            .await
+            .map_err(db_err)
+    }
+
     async fn read_branding(&self) -> Result<rec::BrandingDto, AppError> {
         let row = db::settings::read_branding(self.pool()?)
             .await
@@ -1342,6 +1408,7 @@ impl OrderTx for PgOrderTx {
             address: order.address,
             note: order.note,
             total_usd: order.total_usd,
+            shipping_usd: order.shipping_usd,
             coupon_code: order.coupon_code,
             coupon_discount_usd: order.coupon_discount_usd,
             personal_discount_pct: order.personal_discount_pct,

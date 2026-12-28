@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { cartLineKey } from "@/app/contexts/model";
-import { EmptyState, Money, QtyStepper } from "@/shared/kit";
+import { EmptyState, ErrorState, Money, QtyStepper, Skeleton } from "@/shared/kit";
 import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { CartOrderPanel } from "@/modules/storefront/components/CartOrderPanel";
@@ -23,7 +23,27 @@ function CartPage() {
   const checkoutCurrency = app.checkoutCurrency ?? app.currency;
   const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
 
+  if (!app.hydrated || !app.catalogReady) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 pt-8">
+        <Skeleton className="h-8 w-40" />
+        <div className="mt-4 grid gap-3">
+          <Skeleton className="h-24 rounded-3xl" />
+          <Skeleton className="h-40 rounded-3xl" />
+        </div>
+      </div>
+    );
+  }
+
   if (app.cartDetails.length === 0 && !holdingOrder) {
+    // Lines are saved, but the products did not load yet or the API is down.
+    if (app.cart.length > 0) {
+      return (
+        <div className="mx-auto max-w-2xl px-4 pt-8">
+          <ErrorState onRetry={() => void app.reloadCatalog().catch(() => {})} />
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-2xl px-4 pt-8">
         <EmptyState

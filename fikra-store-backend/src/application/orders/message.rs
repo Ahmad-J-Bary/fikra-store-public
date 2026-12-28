@@ -27,9 +27,15 @@ pub(crate) fn owner_order_message(
 ) -> String {
     let mut items_text = String::new();
     for line in lines {
+        let color = if line.color_name.trim().is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", line.color_name.trim())
+        };
         items_text.push_str(&format!(
-            "• {} × {} — {}\n",
+            "- {}{} × {} — {}\n",
             line.name.ar,
+            color,
             line.qty,
             money_label(line.unit_usd * f64::from(line.qty), currency, rate)
         ));
@@ -61,7 +67,7 @@ pub(crate) fn owner_order_message(
         text.push_str(&format!("\nملاحظة: {note}"));
     }
     if !invoice_url.is_empty() {
-        text.push_str(&format!("\n\nيمكنك تحميل الفاتورة من هنا: {invoice_url}"));
+        text.push_str(&format!("\n\nهذا رابط الفاتورة: {invoice_url}"));
     }
     text
 }

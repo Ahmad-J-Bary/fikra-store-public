@@ -1,8 +1,10 @@
-import type { Category, Customer, Order } from "@/shared/lib/mock";
+import type { Category, Currency, Customer, Order } from "@/shared/lib/mock";
 import { phoneDigits } from "@/shared/lib/phone";
-import type { PersistedState } from "./model";
+import type { CartLine, PersistedState } from "./model";
 
 export const STORAGE_KEY = "fikra-proto-v1";
+/** Cart lives on its own key so a full snapshot that cannot be saved never drops it. */
+export const CART_KEY = "fikra-cart-v1";
 const PLACED_ORDERS_KEY = "fikra-placed-orders-v1";
 export const CUSTOMER_MODE_KEY = "fikra-customer-mode";
 export const ADMIN_MODE_KEY = "fikra-admin-mode";
@@ -55,6 +57,72 @@ export function loadPersisted(): Partial<PersistedState> {
     return raw ? (JSON.parse(raw) as Partial<PersistedState>) : {};
   } catch {
     return {};
+  }
+}
+
+export interface SavedCart {
+  cart: CartLine[];
+  cartNote: string;
+  coupon: { code: string; pct: number } | null;
+  checkoutCurrency: Currency | null;
+}
+
+/** Keep only well-formed cart lines from saved data. */
+export function sanitizeCartLines(lines: unknown): CartLine[] | null {
+  if (!Array.isArray(lines)) return null;
+  const out: CartLine[] = [];
+  for (const line of lines) {
+    if (!line || typeof line !== "object") continue;
+    const row = line as { productId?: unknown; colorId?: unknown; qty?: unknown };
+    if (typeof row.productId !== "string" || !row.productId.trim()) continue;
+    const qty =
+      typeof row.qty === "number" && Number.isFinite(row.qty) && row.qty >= 1
+        ? Math.floor(row.qty)
+        : 1;
+    const colorId =
+      typeof row.colorId === "string" && row.colorId.trim() ? row.colorId.trim() : null;
+    out.push({ productId: row.productId, colorId, qty });
+  }
+  return out;
+}
+
+function sanitizeCoupon(value: unknown): SavedCart["coupon"] {
+  if (!value || typeof value !== "object") return null;
+  const row = value as { code?: unknown; pct?: unknown };
+  if (typeof row.code !== "string" || !row.code.trim()) return null;
+  if (typeof row.pct !== "number" || !Number.isFinite(row.pct)) return null;
+  return { code: row.code, pct: row.pct };
+}
+
+export function loadSavedCart(): Partial<SavedCart> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(CART_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const out: Partial<SavedCart> = {};
+    const cart = sanitizeCartLines(parsed["cart"]);
+    if (cart) out.cart = cart;
+    if (typeof parsed["cartNote"] === "string") out.cartNote = parsed["cartNote"];
+    if ("coupon" in parsed) out.coupon = sanitizeCoupon(parsed["coupon"]);
+    if (parsed["checkoutCurrency"] === "SYP" || parsed["checkoutCurrency"] === "USD") {
+      out.checkoutCurrency = parsed["checkoutCurrency"];
+    } else if (parsed["checkoutCurrency"] === null) {
+      out.checkoutCurrency = null;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCart(cart: SavedCart) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  } catch {
+    /* storage may be full or blocked */
   }
 }
 

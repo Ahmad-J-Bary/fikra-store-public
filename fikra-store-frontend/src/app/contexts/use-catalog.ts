@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PriceTier } from "@/shared/lib/mock";
 import { api } from "@/shared/lib/api";
 import { customerPriceUsd, offeredToTier, tierVisible } from "@/shared/lib/mock";
@@ -17,22 +17,27 @@ export function useCatalog({
   customerTier: PriceTier;
   marketerPersonalPct?: number;
 }) {
+  const [catalogReady, setCatalogReady] = useState(false);
   // The catalog comes from the API. The API also drops the rows this customer type may not see.
   const reloadCatalog = useCallback(async () => {
-    const phone = state.customer?.phone;
-    const [products, categories] = await Promise.all([
-      // Admin rows must include half and wholesale prices, which the guest catalog hides.
-      state.role === "admin" ? api.adminProducts() : api.products(customerTier, phone),
-      // The admin screens also need the categories that are hidden from this customer type.
-      state.role === "admin"
-        ? api.adminCategories().catch(() => api.categories(customerTier, phone))
-        : api.categories(customerTier, phone),
-    ]);
-    setState((prev) => ({
-      ...prev,
-      products,
-      categories: mergeCategories(categories, prev.categories),
-    }));
+    try {
+      const phone = state.customer?.phone;
+      const [products, categories] = await Promise.all([
+        // Admin rows must include half and wholesale prices, which the guest catalog hides.
+        state.role === "admin" ? api.adminProducts() : api.products(customerTier, phone),
+        // The admin screens also need the categories that are hidden from this customer type.
+        state.role === "admin"
+          ? api.adminCategories().catch(() => api.categories(customerTier, phone))
+          : api.categories(customerTier, phone),
+      ]);
+      setState((prev) => ({
+        ...prev,
+        products,
+        categories: mergeCategories(categories, prev.categories),
+      }));
+    } finally {
+      setCatalogReady(true);
+    }
   }, [customerTier, state.role, state.customer?.phone]);
 
   // Reload on every load, and again when the customer type changes.
@@ -123,10 +128,15 @@ export function useCatalog({
 
   const visibleProductIds = useMemo(() => new Set(storeProducts.map((p) => p.id)), [storeProducts]);
 
+  // Do not clean the cart while the signed-in customer's price type is still unknown.
+  const customerPhone = state.customer?.phone ?? "";
+  const tierPending =
+    customerPhone !== "" && state.priceTiers[phoneDigits(customerPhone)] === undefined;
+
   // Keep the cart clean: drop lines for hidden or removed products, drop a line
   // whose chosen color no longer exists, merge duplicate lines and fix bad quantities.
   useEffect(() => {
-    if (state.products.length === 0) return;
+    if (state.products.length === 0 || tierPending) return;
     setState((prev) => {
       const seen = new Map<string, number>();
       const next: CartLine[] = [];
@@ -171,7 +181,7 @@ export function useCatalog({
       if (same) return prev;
       return { ...prev, cart: next, coupon: next.length === 0 ? null : prev.coupon };
     });
-  }, [visibleProductIds, state.products]);
+  }, [visibleProductIds, state.products, tierPending]);
 
   const cartDetails = useMemo<CartDetail[]>(
     () =>
@@ -199,6 +209,7 @@ export function useCatalog({
 
   return {
     reloadCatalog,
+    catalogReady,
     storeCategories,
     storeProducts,
     cartDetails,

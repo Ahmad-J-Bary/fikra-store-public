@@ -38,6 +38,7 @@ import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/modules/admin/sett
 import { createSettingsActions } from "@/modules/admin/settings-actions";
 import { ProfileSettings } from "@/modules/admin/settings/profile-settings";
 import { CurrencySettings } from "@/modules/admin/settings/currency-settings";
+import { CitiesSettings } from "@/modules/admin/settings/cities-settings";
 import { ContactSettings } from "@/modules/admin/settings/contact-settings";
 import { HoursInvoiceSettings } from "@/modules/admin/settings/hours-invoice-settings";
 import { BannerSections } from "@/modules/admin/settings/banner-sections";
@@ -45,6 +46,7 @@ import { MarketerDefaultsSettings } from "@/modules/admin/settings/marketer-defa
 type Tab =
   | "profile"
   | "currencies"
+  | "cities"
   | "contact"
   | "hours"
   | "invoice"
@@ -130,7 +132,7 @@ function SettingsPage() {
   return (
     <AdminPage
       title={t("settings.title")}
-      fill={false}
+      fill={tab === "cities"}
       toolbar={
         <div className="flex w-full gap-1 overflow-x-auto no-scrollbar rounded-2xl border bg-card p-1.5">
           {tabs.map((item) => (
@@ -152,6 +154,9 @@ function SettingsPage() {
         </div>
       }
     >
+      {tab === "cities" ? (
+        <CitiesSettings tab={tab} t={t} />
+      ) : (
       <div
         className={cn(
           "grid gap-3",
@@ -219,6 +224,7 @@ function SettingsPage() {
           </aside>
         )}
       </div>
+      )}
       {dirtyTab && (
         <div className="fixed inset-x-0 bottom-13 z-40 px-3">
           <div className="mx-auto flex max-w-lg flex-wrap items-center gap-2 rounded-2xl border bg-ink p-2 text-ink-foreground shadow-lift">

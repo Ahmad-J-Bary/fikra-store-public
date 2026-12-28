@@ -151,6 +151,10 @@ pub async fn create_order(
             )));
         };
         let pct = discount_pct(pricing.price, unit);
+        let (color_name, color_hex) = match item.color_id.as_deref() {
+            Some(id) => color_for(&product.colors, id),
+            None => (String::new(), String::new()),
+        };
 
         subtotal += unit * Decimal::from(item.qty);
         lines.push(OrderLineDto {
@@ -162,6 +166,8 @@ pub async fn create_order(
             unit_usd: to_f64(unit.round_dp(2)),
             qty: item.qty,
             discount_pct: pct,
+            color_name,
+            color_hex,
         });
     }
 
@@ -240,6 +246,18 @@ pub async fn create_order(
         marketer_id = Some(found.user_id);
     }
 
+    // Delivery fee comes from the admin city list. Unknown cities keep zero for old addresses.
+    let shipping = state
+        .store
+        .delivery_city_shipping(body.city.trim())
+        .await?
+        .filter(|value| value.is_finite() && *value > 0.0)
+        .unwrap_or(0.0);
+    let shipping_dec = Decimal::try_from(shipping)
+        .unwrap_or(Decimal::ZERO)
+        .round_dp(2);
+    total += shipping_dec;
+
     if let Some(expected) = body.expected_total
         && (!expected.is_finite() || (expected - to_f64(total)).abs() > 0.005)
     {
@@ -270,6 +288,7 @@ pub async fn create_order(
                 address: body.address.trim(),
                 note: body.note.trim(),
                 total_usd: to_f64(total),
+                shipping_usd: to_f64(shipping_dec),
                 coupon_code: coupon_code.as_deref(),
                 coupon_discount_usd: to_f64(coupon_discount),
                 personal_discount_pct: personal_pct,
@@ -316,6 +335,30 @@ pub async fn create_order(
         .load_order(&order_no)
         .await?
         .ok_or_else(|| AppError::Internal("Order was saved but could not be loaded".into()))
+}
+
+#[derive(serde::Deserialize)]
+struct ProductColorPick {
+    id: String,
+    name: String,
+    #[serde(default)]
+    hex: Option<String>,
+}
+
+/// Resolve the chosen color from the product's own color list, never from the client.
+fn color_for(colors_json: &str, color_id: &str) -> (String, String) {
+    let colors: Vec<ProductColorPick> = serde_json::from_str(colors_json).unwrap_or_default();
+    let Some(color) = colors.into_iter().find(|color| color.id == color_id) else {
+        return (String::new(), String::new());
+    };
+    let hex = color.hex.unwrap_or_default().trim().to_string();
+    let valid_hex = hex.len() == 7
+        && hex.starts_with('#')
+        && hex[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+    (
+        color.name.trim().to_string(),
+        if valid_hex { hex } else { String::new() },
+    )
 }
 
 fn coupon_window_error(

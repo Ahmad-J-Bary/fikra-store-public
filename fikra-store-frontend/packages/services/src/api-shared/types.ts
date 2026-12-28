@@ -67,7 +67,10 @@ export interface ApiOrder {
     unitUsd: number;
     qty: number;
     discountPct: number;
+    colorName?: string;
+    colorHex?: string;
   }[];
+  shippingUsd?: number;
   status: string;
   paymentStatus: string;
   paymentCurrency: string;
@@ -101,8 +104,16 @@ export interface ApiUser {
   createdAt?: string;
 }
 
+export interface ApiDeliveryCity {
+  id: string;
+  name: string;
+  shippingUsd: number;
+  active: boolean;
+  sortOrder: number;
+}
+
 export interface CreateOrderInput {
-  items: { product_id: string; qty: number }[];
+  items: { product_id: string; qty: number; color_id?: string | undefined }[];
   name: string;
   phone: string;
   city: string;

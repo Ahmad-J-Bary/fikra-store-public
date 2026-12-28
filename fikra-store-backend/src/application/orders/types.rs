@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 pub struct CreateOrderItem {
     pub product_id: String,
     pub qty: i32,
+    /// Optional product color chosen in the cart.
+    #[serde(default)]
+    pub color_id: Option<String>,
 }
 
 #[derive(Deserialize)]
