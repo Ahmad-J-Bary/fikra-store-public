@@ -33,12 +33,8 @@ function CustomerInvoicePage() {
   const { t } = app;
 
   useEffect(() => {
-    if (local) {
-      setOrder(local);
-      setLoading(false);
-      return;
-    }
-    // Marketer cookies keep role guest, so wait until the session check finishes.
+    if (local) setOrder(local);
+    // Always refresh from the API. The local copy is only the checkout snapshot.
     if (!k && !app.sessionChecked) return;
     let cancelled = false;
     const load = async () => {
@@ -54,11 +50,11 @@ function CustomerInvoicePage() {
         if (next && next.no === orderNo) {
           persistPlacedOrder(next);
           setOrder(next);
-        } else {
+        } else if (!local) {
           setOrder(undefined);
         }
       } catch {
-        if (!cancelled) setOrder(undefined);
+        if (!cancelled && !local) setOrder(undefined);
       } finally {
         if (!cancelled) setLoading(false);
       }

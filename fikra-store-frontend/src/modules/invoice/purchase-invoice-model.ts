@@ -82,9 +82,15 @@ export function purchaseInvoiceModel(
     address: address || "—",
     lines: order.lines.map((line) => {
       const product = products.find((item) => item.id === line.productId);
-      const image = mediaUrl(product?.images?.[0] ?? product?.colors?.[0]?.image);
+      const colors = product?.colors ?? [];
+      const color =
+        (line.colorName ? colors.find((item) => item.name === line.colorName) : undefined) ??
+        (line.colorHex
+          ? colors.find((item) => item.hex?.toLowerCase() === line.colorHex?.toLowerCase())
+          : undefined);
+      const image = mediaUrl(color?.image || product?.images?.[0] || colors[0]?.image);
       return {
-        id: line.productId,
+        id: `${line.productId}:${line.colorName ?? ""}:${line.colorHex ?? ""}`,
         name: line.name.ar,
         ...(image ? { image } : {}),
         ...(extras?.showBarcode ? { barcode: product?.barcode ?? "—" } : {}),

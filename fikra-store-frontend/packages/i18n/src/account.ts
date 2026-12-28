@@ -9,6 +9,12 @@ export const account = {
   // ---------- cart ----------
   "confirm.title": "تم استلام طلبك",
   "confirm.body": "شكراً لك! سنتواصل معك على واتساب لتأكيد التفاصيل.",
+  "confirm.confirmedTitle": "تم تأكيد طلبك",
+  "confirm.confirmedBody": "المتجر أكد طلبك وسنتابع معك التجهيز والتوصيل",
+  "confirm.completedTitle": "اكتمل طلبك",
+  "confirm.completedBody": "تم إكمال هذا الطلب",
+  "confirm.cancelledTitle": "تم إلغاء طلبك",
+  "confirm.cancelledBody": "المتجر ألغى هذا الطلب. تواصل معنا إن احتجت توضيحاً",
   "confirm.orderNo": "رقم الطلب",
   "confirm.awaiting": "بانتظار تأكيد المتجر",
   "confirm.next1Title": "نؤكد الطلب",
@@ -42,6 +48,7 @@ export const account = {
   // ---------- account ----------
   "account.title": "حسابي",
   "account.profile": "الملف الشخصي",
+  "account.marketerTab": "المسوق",
   "account.addresses": "عنوان التوصيل",
   "account.deliveryAddress": "عنوان التوصيل",
   "account.orders": "طلباتي",
@@ -59,7 +66,6 @@ export const account = {
   "account.noOrdersBody": "عند إتمام أول طلب، سيظهر هنا مع حالته.",
   "account.searchOrders": "ابحث برقم الطلب",
   "account.contactStore": "تواصل مع المتجر",
-  "account.orderTrackLink": "رابط متابعة الطلب",
   "account.orderTimeline": "مسار الطلب",
   "account.paymentStatus": "حالة الدفع",
   "account.signOutBody": "سيتم الخروج من حسابك على هذا الجهاز.",
@@ -92,6 +98,10 @@ export const account = {
 
   // ---------- content pages ----------
   "marketer.title": "انضم كمسوق",
+  "marketer.activeHubTitle": "أنت مسوق في متجر فكرة",
+  "marketer.activeHubBody": "شارك كودك، تابع عمولاتك، وادِر تفاصيل برنامج المسوقين من حسابك",
+  "marketer.openMarketerInAccount": "تفاصيل المسوق في حسابي",
+  "marketer.openMyAccount": "حسابي",
   "marketer.subtitle": "شارك كودك واربح عمولة على كل طلب يأتي عبرك.",
   "marketer.loginRequired": "سجّل الدخول بحسابك أولاً ثم أكمل طلب الانضمام.",
   "marketer.signIn": "تسجيل الدخول",

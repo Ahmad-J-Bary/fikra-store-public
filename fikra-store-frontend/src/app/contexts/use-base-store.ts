@@ -11,6 +11,7 @@ import {
   type NotificationItem,
 } from "@/shared/lib/api";
 import { translate } from "@/shared/lib/i18n";
+import { customerFromApiUser } from "@/shared/lib/store-session";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { paletteColors } from "@/shared/lib/palettes";
 import { formatDate, formatMoney } from "@/shared/lib/format";
@@ -21,6 +22,7 @@ import {
   STORAGE_KEY,
   loadPersisted,
   loadPlacedOrders,
+  persistPlacedOrders,
   loadSavedCart,
   readStoredMode,
   sanitizeCartLines,
@@ -109,6 +111,7 @@ export function useBaseStore() {
   const [device, setDevice] = useState<DeviceWidth>(null);
   const [hydrated, setHydrated] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [customerOrdersReady, setCustomerOrdersReady] = useState(false);
   const [marketerSignedIn, setMarketerSignedIn] = useState(false);
   const [marketerMe, setMarketerMe] = useState<MarketerMe | null>(null);
   const [blocksMarketerJoin, setBlocksMarketerJoin] = useState(false);
@@ -225,11 +228,19 @@ export function useBaseStore() {
         } catch {
           setMarketerMe(null);
         }
+        const customer = customerFromApiUser(result.user);
+        const currency =
+          result.user.displayCurrency === "SYP"
+            ? "SYP"
+            : result.user.displayCurrency === "USD"
+              ? "USD"
+              : undefined;
         setState((prev) => ({
-          ...(prev.role === "guest" && prev.customer == null
-            ? prev
-            : { ...prev, role: "guest", customer: null }),
+          ...prev,
+          role: "customer",
+          customer,
           coupon: null,
+          ...(currency ? { currency, checkoutCurrency: currency } : {}),
         }));
         return;
       }
@@ -301,6 +312,47 @@ export function useBaseStore() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [hydrated, state.role, refreshProgramSession]);
+
+  const shopperSignedIn = state.role === "customer" || marketerSignedIn;
+
+  const reloadCustomerOrders = useCallback(async () => {
+    const orders = await api.myOrders();
+    persistPlacedOrders(orders);
+    setState((prev) => ({ ...prev, orders }));
+  }, []);
+
+  // Customer pages used to keep the checkout snapshot. Admin status and payment live on the API.
+  useEffect(() => {
+    if (!hydrated || !sessionChecked) return;
+    if (state.role === "admin" || !shopperSignedIn) {
+      setCustomerOrdersReady(true);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      void reloadCustomerOrders()
+        .catch(() => {
+          /* keep the last known orders if the API is offline */
+        })
+        .finally(() => {
+          if (!cancelled) setCustomerOrdersReady(true);
+        });
+    };
+    load();
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      load();
+    };
+    const timer = window.setInterval(tick, 10_000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, [hydrated, sessionChecked, shopperSignedIn, state.role, reloadCustomerOrders]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -618,6 +670,8 @@ export function useBaseStore() {
     patch,
     customerTier,
     sessionChecked,
+    customerOrdersReady,
+    reloadCustomerOrders,
     marketerSignedIn,
     marketerMe,
     blocksMarketerJoin,

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Copy, Loader2, LogOut, MessageCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthField } from "@/modules/storefront/auth/auth-form";
@@ -50,21 +50,6 @@ const PAYOUTS: { id: MarketerPayoutKey; labelKey: string; wallet: boolean }[] = 
   { id: "shamcash", labelKey: "marketer.payoutShamcash", wallet: true },
   { id: "syriatel", labelKey: "marketer.payoutSyriatel", wallet: true },
 ];
-
-function commissionKey(status: string): string {
-  switch (status) {
-    case "pending":
-      return "status.commissionPending";
-    case "earned":
-      return "status.commissionEarned";
-    case "paid":
-      return "status.commissionPaid";
-    case "void":
-      return "status.commissionVoid";
-    default:
-      return "status.commissionNone";
-  }
-}
 
 function MarketerPage() {
   const app = useApp();
@@ -188,147 +173,38 @@ function MarketerPage() {
 
   if (showDashboard && me) {
     return (
-      <div className="mx-auto max-w-3xl px-4 pt-5">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={signOut}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold text-danger hover:bg-muted"
+      <ProgramPage className="mx-auto max-w-lg px-4 pt-5 pb-8">
+        <ProgramCard title={t("marketer.title")}>
+          <h2 className="text-center text-lg font-black">{t("marketer.activeHubTitle")}</h2>
+          <p className="text-center text-sm text-muted-foreground">{t("marketer.activeHubBody")}</p>
+          <div className="rounded-2xl border bg-surface-muted p-4 text-center">
+            {me.codeActive ? (
+              <>
+                <p className="text-xs font-bold text-muted-foreground">{t("marketer.myCode")}</p>
+                <p className="ltr-iso mt-1 text-2xl font-black tracking-widest">{me.code}</p>
+              </>
+            ) : (
+              <p className="text-sm font-black">{t("marketer.codeOff")}</p>
+            )}
+            <p className="mt-3 text-xs text-muted-foreground">
+              {t("marketer.statsEarned")}:{" "}
+              <span className="numeric font-bold text-foreground">
+                <Money usd={me.stats.earnedUsd} />
+              </span>
+            </p>
+          </div>
+          <Link to="/account" search={{ tab: "marketer" }} className={programPrimaryLinkClass}>
+            {t("marketer.openMarketerInAccount")}
+          </Link>
+          <Link
+            to="/account"
+            search={{ tab: "profile" }}
+            className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-primary underline-offset-4 hover:underline"
           >
-            <LogOut className="size-4" aria-hidden />
-            {t("common.signOut")}
-          </button>
-        </div>
-
-        <section className="mt-5 rounded-3xl border bg-card p-4">
-          <p className="text-xs font-bold text-muted-foreground">{t("marketer.personalTitle")}</p>
-          <p className="mt-1 text-sm font-black">
-            {me.personalDiscountEnabled
-              ? `${t("marketer.personalDiscount")}: ${me.personalDiscountPct}%`
-              : t("marketer.personalOff")}
-          </p>
-        </section>
-
-        <section className="mt-3 rounded-3xl border bg-card p-4">
-          <p className="text-xs font-bold text-muted-foreground">{t("marketer.referralTitle")}</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold text-muted-foreground">{t("marketer.myCode")}</p>
-              <p className="ltr-iso mt-1 text-3xl font-black tracking-widest">{me.code}</p>
-              <p className="mt-1 text-xs font-bold text-muted-foreground">
-                {me.codeActive ? t("marketer.codeOn") : t("marketer.codeOff")}
-                {" · "}
-                {me.codeStartsAt || me.codeEndsAt
-                  ? `${me.codeStartsAt ? app.date(me.codeStartsAt, true) : "—"} → ${me.codeEndsAt ? app.date(me.codeEndsAt, true) : "—"}`
-                  : t("marketer.codeOpen")}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => {
-                  void navigator.clipboard
-                    .writeText(me.code)
-                    .then(() => toast.success(t("marketer.copied")))
-                    .catch(() => toast.error(t("common.error")));
-                }}
-                className="h-11 rounded-xl font-extrabold"
-              >
-                <Copy className="size-4" aria-hidden />
-                {t("marketer.copy")}
-              </Button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  t("marketer.shareText", { code: me.code }),
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-success px-4 text-sm font-bold text-on-success"
-              >
-                <MessageCircle className="size-4" aria-hidden />
-                {t("marketer.shareWhatsapp")}
-              </a>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <div className="rounded-2xl bg-surface-muted p-3 text-sm">
-              <span className="block text-xs text-muted-foreground">
-                {t("marketer.customerDiscount")}
-              </span>
-              <span className="ltr-iso text-lg font-black">{me.customerDiscountPct}%</span>
-            </div>
-            <div className="rounded-2xl bg-surface-muted p-3 text-sm">
-              <span className="block text-xs text-muted-foreground">
-                {t("marketer.myCommission")}
-              </span>
-              <span className="ltr-iso text-lg font-black">{me.commissionPct}%</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {[
-            {
-              label: t("marketer.statsOrders"),
-              value: <span className="ltr-iso">{me.stats.ordersCount}</span>,
-            },
-            { label: t("marketer.statsSales"), value: <Money usd={me.stats.ordersTotalUsd} /> },
-            { label: t("marketer.statsPending"), value: <Money usd={me.stats.pendingUsd} /> },
-            { label: t("marketer.statsEarned"), value: <Money usd={me.stats.earnedUsd} /> },
-            { label: t("marketer.statsPaid"), value: <Money usd={me.stats.paidUsd} /> },
-          ].map((item) => (
-            <div key={item.label} className="rounded-2xl border bg-card p-3">
-              <p className="text-[11px] font-bold text-muted-foreground">{item.label}</p>
-              <p className="mt-1 text-base font-black">{item.value}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="mt-4">
-          <h2 className="font-black">{t("marketer.ordersTitle")}</h2>
-          {me.orders.length === 0 ? (
-            <div className="mt-2 rounded-2xl border bg-card p-5 text-center">
-              <p className="text-sm font-bold">{t("marketer.ordersEmpty")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t("marketer.ordersEmptyBody")}</p>
-            </div>
-          ) : (
-            <ul className="mt-2 grid gap-2">
-              {me.orders.map((order) => (
-                <li
-                  key={order.no}
-                  className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 text-sm"
-                >
-                  <span className="ltr-iso font-black">{order.no}</span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold">
-                    {t(`status.${order.status}`)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{app.date(order.createdAt)}</span>
-                  <span className="ms-auto font-bold">
-                    <Money usd={order.totalUsd} />
-                  </span>
-                  <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
-                    <Money usd={order.commissionUsd} />
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                      order.commissionStatus === "paid"
-                        ? "bg-success-soft text-success"
-                        : order.commissionStatus === "void"
-                          ? "bg-muted text-muted-foreground"
-                          : "bg-accent text-accent-foreground",
-                    )}
-                  >
-                    {order.commissionStatus === "paid" && (
-                      <Check className="me-1 inline size-3" aria-hidden />
-                    )}
-                    {t(commissionKey(order.commissionStatus))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+            {t("marketer.openMyAccount")}
+          </Link>
+        </ProgramCard>
+      </ProgramPage>
     );
   }
 

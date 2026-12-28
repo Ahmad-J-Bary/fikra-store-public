@@ -142,6 +142,10 @@ export interface AppContextValue extends PersistedState {
   markNotificationsRead: (ids?: string[]) => Promise<void>;
   /** Reload orders and customers from the API without reloading the page. */
   reloadAdminOrders: () => Promise<void>;
+  /** True after the signed-in shopper's orders have been read from the API. */
+  customerOrdersReady: boolean;
+  /** Reload the signed-in shopper's orders from the API. */
+  reloadCustomerOrders: () => Promise<void>;
   /** Customer requests to join as merchants, newest pending first. */
   merchantApplications: MerchantApplication[];
   rejectMerchantApplication: (id: string, reason: string) => Promise<void>;

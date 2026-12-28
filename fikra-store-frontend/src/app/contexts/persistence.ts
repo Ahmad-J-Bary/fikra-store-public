@@ -50,6 +50,16 @@ export function persistPlacedOrder(order: Order) {
   }
 }
 
+/** Replace the browser cache with the live customer orders from the API. */
+export function persistPlacedOrders(orders: Order[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PLACED_ORDERS_KEY, JSON.stringify(orders.slice(0, 30)));
+  } catch {
+    /* storage may be full or blocked */
+  }
+}
+
 export function loadPersisted(): Partial<PersistedState> {
   if (typeof window === "undefined") return {};
   try {

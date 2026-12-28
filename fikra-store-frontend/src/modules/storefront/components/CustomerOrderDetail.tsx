@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { Check, FileText, MessageCircle } from "lucide-react";
+import { AppLink } from "@/shared/navigation";
+import { Check, FileText, MessageCircle, X } from "lucide-react";
 import { OrderStatusTimeline } from "@/modules/storefront/components/order-status-timeline";
 import { useApp } from "@/shared/lib/app-state";
 import { waLink } from "@/shared/lib/format";
@@ -11,35 +11,49 @@ import {
   type Order,
 } from "@/shared/lib/mock";
 import { orderTrackUrl } from "@/shared/lib/order-track-url";
-import { CopyChip, Money, PaymentBadge, StatusBadge } from "@/shared/kit";
+import { Money, PaymentBadge, StatusBadge } from "@/shared/kit";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { customerOrderNotice } from "@/shared/lib/customer-order-notice";
+import { cn } from "@/shared/lib/utils";
 
-export function CustomerOrderDetail({ order, placed }: { order: Order; placed?: boolean }) {
+export function CustomerOrderDetail({ order }: { order: Order }) {
   const app = useApp();
   const { t } = app;
   const trackUrl = orderTrackUrl(order.no);
   const hasInvoice = Boolean(order.invoice || order.invoicePdfToken);
   const pdfReady = Boolean(order.invoicePdfReady);
+  const notice = customerOrderNotice(order.status);
+  const cancelled = order.status === "cancelled";
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-5 pb-8">
-      {placed ? (
-        <section className="mb-4 grid gap-2 rounded-2xl border border-success/30 bg-success-soft/30 p-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-success text-on-success">
+      <section
+        className={cn(
+          "mb-4 grid gap-2 rounded-2xl border p-4",
+          cancelled
+            ? "border-danger/30 bg-danger-soft/30"
+            : "border-success/30 bg-success-soft/30",
+        )}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "grid size-10 shrink-0 place-items-center rounded-full",
+              cancelled ? "bg-danger text-on-danger" : "bg-success text-on-success",
+            )}
+          >
+            {cancelled ? (
+              <X className="size-5" aria-hidden />
+            ) : (
               <Check className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1 grid gap-1">
-              <h2 className="text-base font-black">{t("confirm.title")}</h2>
-              <p className="text-xs text-muted-foreground">{t("confirm.body")}</p>
-            </div>
+            )}
+          </span>
+          <div className="min-w-0 flex-1 grid gap-1">
+            <h2 className="text-base font-black">{t(notice.titleKey)}</h2>
+            <p className="text-xs text-muted-foreground">{t(notice.bodyKey)}</p>
           </div>
-          <div className="grid gap-1">
-            <p className="text-xs font-bold text-muted-foreground">{t("account.orderTrackLink")}</p>
-            <CopyChip value={trackUrl} label={t("account.orderTrackLink")} />
-          </div>
-        </section>
-      ) : null}
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-black">
@@ -175,14 +189,13 @@ export function CustomerOrderDetail({ order, placed }: { order: Order; placed?: 
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {hasInvoice ? (
-          <Link
-            to="/invoice/$orderNo"
-            params={{ orderNo: order.no }}
+          <AppLink
+            href={`/invoice/${order.no}`}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border bg-surface font-bold hover:bg-muted"
           >
             <FileText className="size-4" aria-hidden />
             {pdfReady ? t("invoice.customerView") : t("invoice.pdfPreparing")}
-          </Link>
+          </AppLink>
         ) : (
           <span className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-muted px-4 text-sm font-bold text-muted-foreground">
             {t("invoice.notIssued")}

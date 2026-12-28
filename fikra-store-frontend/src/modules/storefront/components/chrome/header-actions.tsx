@@ -1,6 +1,7 @@
 import { AppLink } from "@/shared/navigation";
 import { Heart, Search, ShoppingBag, User } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
+import { hasStoreAccount } from "@/shared/lib/store-session";
 import { cn } from "@/shared/lib/utils";
 import { ModeToggle } from "./mode-toggle";
 import { headerBadge, iconBtn } from "./chrome-styles";
@@ -36,7 +37,7 @@ export function HeaderActions({
           <span className={headerBadge}>{app.favorites.length}</span>
         )}
       </AppLink>
-      {!app.hydrated || (app.role === "customer" && app.customer) ? (
+      {!app.hydrated || hasStoreAccount(app) ? (
         <AppLink
           href="/account?tab=profile"
           className={cn(iconBtn, "max-md:hidden")}

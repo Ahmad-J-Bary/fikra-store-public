@@ -25,6 +25,7 @@ import {
 } from "@/modules/storefront/auth/auth-form";
 import { api } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
+import { hasStoreAccount } from "@/shared/lib/store-session";
 import { EmptyState } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -68,9 +69,18 @@ function LoginPage() {
   };
 
   useEffect(() => {
-    if (!app.sessionChecked || !app.marketerSignedIn) return;
-    void navigate({ to: redirect || "/marketer" });
-  }, [app.marketerSignedIn, app.sessionChecked, navigate, redirect]);
+    if (!app.sessionChecked) return;
+    if (!hasStoreAccount(app) && !app.marketerSignedIn) return;
+    if (redirect) {
+      void navigate({ to: redirect });
+      return;
+    }
+    if (app.marketerSignedIn && !hasStoreAccount(app)) {
+      void navigate({ to: "/marketer" });
+      return;
+    }
+    void navigate({ to: "/account", search: { tab: "profile" } });
+  }, [app.marketerSignedIn, app.sessionChecked, navigate, redirect, app.role, app.customer]);
 
   const submit = async () => {
     const next = compactErrors([
@@ -116,7 +126,7 @@ function LoginPage() {
     }
   };
 
-  if (app.role === "customer" && app.customer) {
+  if (hasStoreAccount(app)) {
     return (
       <div className="mx-auto max-w-2xl px-4 pt-8">
         <EmptyState

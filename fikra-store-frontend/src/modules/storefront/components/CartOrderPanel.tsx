@@ -213,7 +213,7 @@ export function CartOrderPanel({
       const opened = window.open(url, "_blank");
       if (!opened) window.location.href = url;
       toast.success(t("confirm.title"));
-      void navigate(`/account/orders/${encodeURIComponent(order.no)}?placed=1`);
+      void navigate(`/account/orders/${encodeURIComponent(order.no)}`);
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === ITEM_UNAVAILABLE) {
         toast.error(t("checkout.itemUnavailable"));

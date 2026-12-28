@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, LogOut, MapPin, Package, Search, User } from "lucide-react";
+import { ChevronLeft, Handshake, LogOut, MapPin, Package, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -13,19 +13,26 @@ import { currencySymbol, type Currency } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { AccountMarketerTab } from "@/modules/storefront/account/account-marketer-tab";
+import { hasStoreAccount } from "@/shared/lib/store-session";
 
-type Tab = "profile" | "addresses" | "orders";
+type Tab = "profile" | "marketer" | "addresses" | "orders";
 
 export const Route = createFileRoute("/_store/account/")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
-    return tab === "addresses" || tab === "orders" || tab === "profile" ? { tab } : {};
+    return tab === "addresses" ||
+      tab === "orders" ||
+      tab === "profile" ||
+      tab === "marketer"
+      ? { tab }
+      : {};
   },
   head: () => ({ meta: [{ title: "حسابي | متجر فكرة" }] }),
   component: AccountPage,
 });
 
-const tabs: { key: Tab; labelKey: string; Icon: typeof User }[] = [
+const staticTabs: { key: Exclude<Tab, "marketer">; labelKey: string; Icon: typeof User }[] = [
   { key: "profile", labelKey: "account.profile", Icon: User },
   { key: "addresses", labelKey: "account.addresses", Icon: MapPin },
   { key: "orders", labelKey: "account.orders", Icon: Package },
@@ -37,12 +44,25 @@ function AccountPage() {
   const { t } = app;
   const navigate = useNavigate();
   const [orderQuery, setOrderQuery] = useState("");
-  const signedIn = app.role === "customer" && app.customer !== null;
+  const signedIn = hasStoreAccount(app);
 
   useEffect(() => {
     if (!app.hydrated) return;
-    if (!signedIn) void navigate({ to: "/login" });
+    if (!signedIn) void navigate({ to: "/login", search: { redirect: "/account" } });
   }, [app.hydrated, signedIn, navigate]);
+
+  useEffect(() => {
+    if (!app.hydrated || !signedIn) return;
+    if (tab === "marketer" && !app.marketerSignedIn) void navigate({ to: "/account", search: { tab: "profile" } });
+  }, [app.hydrated, app.marketerSignedIn, signedIn, tab, navigate]);
+
+  const tabs: { key: Tab; labelKey: string; Icon: typeof User }[] = app.marketerSignedIn
+    ? [
+        staticTabs[0]!,
+        { key: "marketer", labelKey: "account.marketerTab", Icon: Handshake },
+        ...staticTabs.slice(1),
+      ]
+    : [...staticTabs];
 
   if (!app.hydrated || !signedIn || !app.customer) {
     return (
@@ -176,6 +196,8 @@ function AccountPage() {
             </section>
           )}
 
+          {tab === "marketer" && app.marketerSignedIn && <AccountMarketerTab />}
+
           {tab === "addresses" && <AccountDeliveryAddress />}
 
           {tab === "orders" && (
@@ -197,7 +219,12 @@ function AccountPage() {
                 </label>
               </div>
 
-              {myOrders.length === 0 ? (
+              {!app.customerOrdersReady && myOrders.length === 0 ? (
+                <div className="grid gap-2">
+                  <Skeleton className="h-20 rounded-2xl" />
+                  <Skeleton className="h-20 rounded-2xl" />
+                </div>
+              ) : myOrders.length === 0 ? (
                 <EmptyState
                   icon={<Package className="size-6" />}
                   title={t("account.noOrders")}
@@ -220,7 +247,6 @@ function AccountPage() {
                       <Link
                         to="/account/orders/$orderNo"
                         params={{ orderNo: order.no }}
-                        search={{}}
                         className="grid gap-2 rounded-2xl border bg-card p-4 transition hover:shadow-card sm:flex sm:flex-wrap sm:items-center sm:gap-3"
                       >
                         <span className="flex items-center justify-between gap-3 sm:contents">

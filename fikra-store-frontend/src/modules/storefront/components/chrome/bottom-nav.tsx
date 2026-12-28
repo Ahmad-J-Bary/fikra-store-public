@@ -1,6 +1,7 @@
 import { AppLink, useAppLocation } from "@/shared/navigation";
 import { BadgePercent, Grid2x2, Heart, House, Package, User } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
+import { hasStoreAccount } from "@/shared/lib/store-session";
 import { cn } from "@/shared/lib/utils";
 import { useActiveNav } from "./use-active-nav";
 
@@ -41,12 +42,8 @@ export function BottomNav() {
       exactSearch: true,
     },
     {
-      to: (!app.hydrated || (app.role === "customer" && app.customer) ? "/account" : "/login") as
-        "/account" | "/login",
-      search:
-        !app.hydrated || (app.role === "customer" && app.customer)
-          ? { tab: "profile" as const }
-          : undefined,
+      to: (!app.hydrated || hasStoreAccount(app) ? "/account" : "/login") as "/account" | "/login",
+      search: !app.hydrated || hasStoreAccount(app) ? { tab: "profile" as const } : undefined,
       label: t("store.account"),
       Icon: User,
       active: pathname === "/account" || pathname.startsWith("/account/") || pathname === "/login",
