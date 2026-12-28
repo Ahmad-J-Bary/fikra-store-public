@@ -28,6 +28,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet"
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { CouponBox } from "../CouponBox";
+import { isFikraBrandChrome } from "@/shared/lib/palettes";
 
 /** The store logo. One file in `public/` so the header, the admin pages and the
  * invoice all show the same brand. */
@@ -55,7 +56,7 @@ export function BrandMark({
   const app = useApp();
   const resolvedPalette = palette ?? app.theme.palette;
   const resolvedMode = mode ?? app.theme.mode;
-  const isBrand = resolvedPalette === "brand";
+  const isBrand = isFikraBrandChrome(resolvedPalette);
   const darkMode = resolvedMode === "dark";
   let src = LOGO_SRC;
   if (isBrand) {
@@ -96,7 +97,7 @@ export function BrandMark({
 export function Logo({ compact, header }: { compact?: boolean; header?: boolean }) {
   const app = useApp();
   const lang = app.lang;
-  const isBrand = app.theme.palette === "brand";
+  const isBrand = isFikraBrandChrome(app.theme.palette);
   const darkMode = app.theme.mode === "dark";
   // Header sits on an inverted surface for the brand theme, so its logo flips.
   const brandSrc = isBrand

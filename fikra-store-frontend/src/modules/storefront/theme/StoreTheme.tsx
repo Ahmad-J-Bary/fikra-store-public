@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
-import { storeThemeStyle } from "@/shared/lib/palettes";
+import { fikraThemeDataset, storeThemeStyle } from "@/shared/lib/palettes";
 import { themePreset } from "@/shared/lib/app-types";
 import { cn } from "@/shared/lib/utils";
 
@@ -18,7 +18,7 @@ export function StoreTheme({ children }: { children: ReactNode }) {
     <div
       data-store-theme
       data-palette={theme.palette}
-      data-theme={theme.palette === "brand" ? "fikra-brand" : undefined}
+      data-theme={fikraThemeDataset(theme.palette)}
       data-mode={theme.mode}
       data-preset={preset}
       style={style}

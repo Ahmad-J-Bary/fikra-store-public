@@ -9,11 +9,13 @@ import { Header } from "./header";
 import { StoreUnavailable } from "./store-unavailable";
 import { Footer } from "./footer";
 import { BottomNav } from "./bottom-nav";
+import { atScrollBottom } from "./chrome-nav-scroll";
+import { isFikraBrandChrome } from "@/shared/lib/palettes";
 
 export function StoreChrome({ children }: { children: ReactNode }) {
   const app = useApp();
   const { t } = app;
-  const isBrand = app.theme.palette === "brand";
+  const isBrand = isFikraBrandChrome(app.theme.palette);
   const productPage = useAppLocation().pathname.startsWith("/product/");
 
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
@@ -159,8 +161,12 @@ export function StoreChrome({ children }: { children: ReactNode }) {
 
     const handleScroll = () => {
       const y = Math.max(0, window.scrollY);
+      const doc = document.documentElement;
 
-      if (y <= 8) {
+      if (
+        y <= 8 ||
+        atScrollBottom(y, window.innerHeight, doc.scrollHeight)
+      ) {
         lastY = y;
         setHidden(false);
         return;

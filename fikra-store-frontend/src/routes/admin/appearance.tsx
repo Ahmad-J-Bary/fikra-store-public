@@ -45,7 +45,7 @@ export function AppearanceContent() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <div className="grid content-start gap-2">
           <Group title={t("appearance.palette")} hint={t("appearance.paletteHint")}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {PALETTE_KEYS.map((key) => {
                 const tokens = paletteTokens(key, draft.mode);
                 return (
@@ -54,11 +54,12 @@ export function AppearanceContent() {
                     type="button"
                     onClick={() => {
                       const colors = paletteColors(key, draft.mode);
-                      patch(
-                        draft.mode === "light"
-                          ? { palette: key, colors, colorsLight: colors }
-                          : { palette: key, colors, colorsDark: colors },
-                      );
+                      patch({
+                        palette: key,
+                        colors,
+                        colorsLight: paletteColors(key, "light"),
+                        colorsDark: paletteColors(key, "dark"),
+                      });
                     }}
                     aria-pressed={draft.palette === key}
                     className="grid gap-1 rounded-xl border p-1.5 text-[10px] font-bold transition data-[active=true]:border-primary data-[active=true]:bg-accent/30"

@@ -13,7 +13,7 @@ import {
 import { translate } from "@/shared/lib/i18n";
 import { customerFromApiUser } from "@/shared/lib/store-session";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
-import { paletteColors } from "@/shared/lib/palettes";
+import { normalizePalette, paletteColors, resolveThemeColors } from "@/shared/lib/palettes";
 import { formatDate, formatMoney } from "@/shared/lib/format";
 import {
   ADMIN_MODE_KEY,
@@ -145,26 +145,22 @@ export function useBaseStore() {
     }
     const storedTheme = stored.theme;
     // Older saved sessions predate palettes/modes — start them on the new system.
+    const storedPalette = normalizePalette(storedTheme?.palette);
     const theme: Theme =
       storedTheme?.palette && storedTheme?.mode
         ? {
-            palette: storedTheme.palette,
+            palette: storedPalette,
             mode: storedTheme.mode,
             shape: storedTheme.shape === "square" ? "square" : "rounded",
-            colors: {
-              ...paletteColors(storedTheme.palette, storedTheme.mode),
-              ...(storedTheme.colors ?? {}),
-            },
-            colorsLight:
-              storedTheme.colorsLight ??
-              (storedTheme.mode === "light"
-                ? { ...paletteColors(storedTheme.palette, "light"), ...(storedTheme.colors ?? {}) }
-                : paletteColors(storedTheme.palette, "light")),
-            colorsDark:
-              storedTheme.colorsDark ??
-              (storedTheme.mode === "dark"
-                ? { ...paletteColors(storedTheme.palette, "dark"), ...(storedTheme.colors ?? {}) }
-                : paletteColors(storedTheme.palette, "dark")),
+            colors: resolveThemeColors(
+              storedPalette,
+              storedTheme.mode,
+              storedTheme.mode === "light"
+                ? (storedTheme.colorsLight ?? storedTheme.colors)
+                : (storedTheme.colorsDark ?? storedTheme.colors),
+            ),
+            colorsLight: resolveThemeColors(storedPalette, "light", storedTheme.colorsLight),
+            colorsDark: resolveThemeColors(storedPalette, "dark", storedTheme.colorsDark),
           }
         : DEFAULT_THEME;
     const legacyMode: Mode = theme.mode === "dark" ? "dark" : "light";

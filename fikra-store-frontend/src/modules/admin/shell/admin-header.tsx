@@ -36,7 +36,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet"
 
 export function AdminHeader(props: Record<string, any>) {
   const { app, navigate, setMobileNav, t } = props;
-  const isBrand = app.theme.palette === "brand";
+  const isBrand = app.theme.palette === "brand" || app.theme.palette === "brand2";
   const headerClass = isBrand
     ? "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)] px-3 sm:px-5"
     : "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-sm sm:px-5";

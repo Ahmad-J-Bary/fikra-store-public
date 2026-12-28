@@ -39,7 +39,7 @@ import { fixedOrder, sectionKeyMap, tabs, A4Preview } from "@/modules/admin/sett
 export function ProfileSettings(props: Record<string, any>) {
   const { clearImage, draft, logoUploading, patch, t, tab, uploadImage } = props;
   const app = useApp();
-  const isBrand = app.theme.palette === "brand";
+  const isBrand = app.theme.palette === "brand" || app.theme.palette === "brand2";
   const darkMode = app.theme.mode === "dark";
   const logoSrc = draft.logo ?? (isBrand ? (darkMode ? LOGO_DARK_SRC : LOGO_LIGHT_SRC) : LOGO_SRC);
   return (

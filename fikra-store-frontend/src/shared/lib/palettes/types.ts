@@ -1,10 +1,6 @@
-/**
- * FIKRA STORE design system v2 — three palettes, each with an independent
- * light and dark token set. Never auto-invert light values for dark.
- * Source: FIKRA-STORE-Design-System-v2-final.md
- */
+/** Store palettes — each has independent light and dark tokens (no auto-invert). */
 
-export type Palette = "signature" | "warm" | "forest" | "brand";
+export type Palette = "brand" | "brand2";
 export type Mode = "light" | "dark";
 
 export interface ThemeColors {

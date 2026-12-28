@@ -891,10 +891,14 @@
   }
 }
 
-/* ---------- Fikra Yellow-Charcoal brand theme (isolated) ---------- */
-[data-theme="fikra-brand"] {
+/* ---------- Fikra brand chrome (فكرة + فكرة-2) ---------- */
+[data-theme="fikra-brand"],
+[data-theme="fikra-brand2"] {
   --font-store: "Montserrat", "Tajawal", sans-serif;
   --font-display-store: "Tajawal", "Montserrat", sans-serif;
+}
+
+[data-theme="fikra-brand"] {
   --brand-header-bg: #1e1e1c;
   --brand-header-fg: #ffffff;
   --brand-header-muted: rgba(255, 255, 255, 0.72);
@@ -916,19 +920,43 @@
   --brand-header-input: rgba(0, 0, 0, 0.08);
 }
 
-[data-theme="fikra-brand"] img[src*="logo-"] {
+[data-theme="fikra-brand2"] {
+  --brand-header-bg: #5e2590;
+  --brand-header-fg: #ffffff;
+  --brand-header-muted: rgba(255, 255, 255, 0.72);
+  --brand-header-border: rgba(255, 255, 255, 0.14);
+  --brand-header-soft: rgba(255, 255, 255, 0.1);
+  --brand-header-surface: rgba(255, 255, 255, 0.08);
+  --brand-header-surface-muted: rgba(255, 255, 255, 0.12);
+  --brand-header-input: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="fikra-brand2"][data-mode="dark"] {
+  --brand-header-bg: #ede6f4;
+  --brand-header-fg: #2a1538;
+  --brand-header-muted: rgba(42, 21, 56, 0.62);
+  --brand-header-border: rgba(42, 21, 56, 0.14);
+  --brand-header-soft: rgba(94, 37, 144, 0.08);
+  --brand-header-surface: rgba(255, 255, 255, 0.88);
+  --brand-header-surface-muted: rgba(94, 37, 144, 0.06);
+  --brand-header-input: rgba(42, 21, 56, 0.1);
+}
+
+[data-theme="fikra-brand"] img[src*="logo-"],
+[data-theme="fikra-brand2"] img[src*="logo-"] {
   aspect-ratio: 1 / 1;
   object-fit: contain;
   max-height: 100%;
 }
 
 /* Keep the light bag readable on the charcoal dark surface. */
-[data-theme="fikra-brand"][data-mode="dark"] img[src*="logo-dark"] {
+[data-theme="fikra-brand"][data-mode="dark"] img[src*="logo-dark"],
+[data-theme="fikra-brand2"][data-mode="dark"] img[src*="logo-dark"] {
   filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
 }
 
-/* Keep the yellow details from washing out on the light surface. */
-[data-theme="fikra-brand"][data-mode="light"] img[src*="logo-light"] {
+[data-theme="fikra-brand"][data-mode="light"] img[src*="logo-light"],
+[data-theme="fikra-brand2"][data-mode="light"] img[src*="logo-light"] {
   filter: contrast(1.05) saturate(1.05);
 }
 
@@ -937,24 +965,36 @@
    Continuous scroll-driven collapse.
    ========================================================== */
 
-[data-theme="fikra-brand"] {
+[data-theme="fikra-brand"],
+[data-theme="fikra-brand2"] {
   --fikra-bag-surface: var(--brand-header-bg);
-
-  /* Light mode */
-  --fikra-announcement-bg: #fbf200;
-  --fikra-announcement-fg: #1e1e1c;
-  --fikra-announcement-border: rgba(30, 30, 28, 0.14);
-
   --fikra-bag-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
 }
 
+[data-theme="fikra-brand"] {
+  --fikra-announcement-bg: #fbf200;
+  --fikra-announcement-fg: #1e1e1c;
+  --fikra-announcement-border: rgba(30, 30, 28, 0.14);
+}
+
 [data-theme="fikra-brand"][data-mode="dark"] {
-  /* Dark mode */
   --fikra-announcement-bg: #1e1e1c;
   --fikra-announcement-fg: #fbf200;
   --fikra-announcement-border: rgba(251, 242, 0, 0.22);
-
   --fikra-bag-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="fikra-brand2"] {
+  --fikra-announcement-bg: #f7931e;
+  --fikra-announcement-fg: #ffffff;
+  --fikra-announcement-border: rgba(42, 21, 56, 0.16);
+}
+
+[data-theme="fikra-brand2"][data-mode="dark"] {
+  --fikra-announcement-bg: #2a1038;
+  --fikra-announcement-fg: #f5a033;
+  --fikra-announcement-border: rgba(245, 160, 51, 0.28);
+  --fikra-bag-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 }
 
 /* ---------- Sticky shell ---------- */
@@ -1123,6 +1163,10 @@
   background: rgba(251, 242, 0, 0.12);
 }
 
+[data-theme="fikra-brand2"][data-mode="dark"] .fikra-bag-dismiss:hover {
+  background: rgba(247, 147, 30, 0.14);
+}
+
 .fikra-bag-dismiss:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
@@ -1199,15 +1243,18 @@
 
 /* ---------- Preserve brand geometry in square preset ---------- */
 
-[data-theme="fikra-brand"] .fikra-bag-body {
+[data-theme="fikra-brand"] .fikra-bag-body,
+[data-theme="fikra-brand2"] .fikra-bag-body {
   border-radius: 28px 28px 0 0 !important;
 }
 
-[data-theme="fikra-brand"] .fikra-bag-handle-loop {
+[data-theme="fikra-brand"] .fikra-bag-handle-loop,
+[data-theme="fikra-brand2"] .fikra-bag-handle-loop {
   border-radius: 999px 999px 0 0 !important;
 }
 
-[data-theme="fikra-brand"] .fikra-bag-announcement {
+[data-theme="fikra-brand"] .fikra-bag-announcement,
+[data-theme="fikra-brand2"] .fikra-bag-announcement {
   border-start-start-radius: 999px !important;
   border-end-start-radius: 999px !important;
   border-start-end-radius: 0 !important;
@@ -1215,7 +1262,8 @@
 }
 
 @media (max-width: 639px) {
-  [data-theme="fikra-brand"] .fikra-bag-body {
+  [data-theme="fikra-brand"] .fikra-bag-body,
+  [data-theme="fikra-brand2"] .fikra-bag-body {
     border-radius: 23px 23px 0 0 !important;
   }
 }

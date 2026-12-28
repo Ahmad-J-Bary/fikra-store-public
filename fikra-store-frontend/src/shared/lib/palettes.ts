@@ -1,22 +1,37 @@
 import type { Mode, Palette, PaletteTokens, ThemeColors } from "./palettes/types";
 import { BRAND_DARK, BRAND_LIGHT } from "./palettes/brand";
-import { SAGE_DARK, SAGE_LIGHT } from "./palettes/forest";
-import { LIME_DARK, LIME_LIGHT } from "./palettes/signature";
-import { WARM_DARK, WARM_LIGHT } from "./palettes/warm";
+import { BRAND2_DARK, BRAND2_LIGHT } from "./palettes/brand2";
 
 export type { Mode, Palette, PaletteTokens, ThemeColors };
 
 export const PALETTES: Record<Palette, Record<Mode, PaletteTokens>> = {
-  signature: { light: LIME_LIGHT, dark: LIME_DARK },
-  warm: { light: WARM_LIGHT, dark: WARM_DARK },
-  forest: { light: SAGE_LIGHT, dark: SAGE_DARK },
   brand: { light: BRAND_LIGHT, dark: BRAND_DARK },
+  brand2: { light: BRAND2_LIGHT, dark: BRAND2_DARK },
 };
 
-export const PALETTE_KEYS: Palette[] = ["signature", "warm", "forest", "brand"];
+export const PALETTE_KEYS: Palette[] = ["brand", "brand2"];
+
+const DEFAULT_PALETTE: Palette = "brand";
+
+/** Maps removed palette keys and unknown values onto the default فكرة theme. */
+export function normalizePalette(palette?: string): Palette {
+  if (palette === "brand" || palette === "brand2") return palette;
+  return DEFAULT_PALETTE;
+}
+
+export function isFikraBrandChrome(palette?: string): boolean {
+  return palette === "brand" || palette === "brand2";
+}
+
+export function fikraThemeDataset(palette?: string): "fikra-brand" | "fikra-brand2" | undefined {
+  if (palette === "brand") return "fikra-brand";
+  if (palette === "brand2") return "fikra-brand2";
+  return undefined;
+}
 
 export function paletteTokens(palette: Palette, mode: Mode): PaletteTokens {
-  const entry = PALETTES[palette] ?? PALETTES.signature;
+  const key = normalizePalette(palette);
+  const entry = PALETTES[key];
   return entry[mode] ?? entry.light;
 }
 
@@ -29,12 +44,12 @@ export function themeForMode<
     colorsDark?: ThemeColors;
   },
 >(theme: T, mode: Mode): T & { mode: Mode; colors: ThemeColors } {
-  const palette = theme.palette ?? "signature";
+  const palette = normalizePalette(theme.palette);
   const colors =
     mode === "light"
-      ? (theme.colorsLight ?? paletteColors(palette, "light"))
-      : (theme.colorsDark ?? paletteColors(palette, "dark"));
-  return { ...theme, mode, colors };
+      ? resolveThemeColors(palette, "light", theme.colorsLight)
+      : resolveThemeColors(palette, "dark", theme.colorsDark);
+  return { ...theme, palette, mode, colors };
 }
 
 /** Seed the editable colour values from a palette + mode. */
@@ -47,6 +62,24 @@ export function paletteColors(palette: Palette, mode: Mode): ThemeColors {
     background: tokens.bg,
     text: tokens.text,
   };
+}
+
+/** Drop stale colours from another palette; keep intentional admin tweaks on the same palette. */
+export function resolveThemeColors(
+  palette: Palette,
+  mode: Mode,
+  stored?: ThemeColors,
+): ThemeColors {
+  const seed = paletteColors(palette, mode);
+  if (!stored) return seed;
+  const foreign =
+    stored.background.toLowerCase() === paletteColors("brand", mode).background.toLowerCase() &&
+    palette !== "brand";
+  const foreign2 =
+    stored.background.toLowerCase() === paletteColors("brand2", mode).background.toLowerCase() &&
+    palette !== "brand2";
+  if (foreign || foreign2) return seed;
+  return { ...seed, ...stored };
 }
 
 /* ------------------------------------------------------------------ colour maths */
@@ -91,7 +124,7 @@ export function storeThemeStyle(theme: {
   mode?: Mode;
   colors: ThemeColors;
 }): Record<string, string> {
-  const palette = theme.palette ?? "signature";
+  const palette = normalizePalette(theme.palette);
   const mode = theme.mode ?? "light";
   const tokens = paletteTokens(palette, mode);
   const { colors } = theme;

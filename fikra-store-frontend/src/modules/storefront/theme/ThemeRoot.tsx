@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react";
 import { useApp } from "@/shared/lib/app-state";
-import { storeThemeStyle } from "@/shared/lib/palettes";
+import { fikraThemeDataset, storeThemeStyle } from "@/shared/lib/palettes";
 import { themePreset } from "@/shared/lib/app-types";
 
 /** Apply the current surface theme on the document so portals match the page. */
@@ -22,7 +22,8 @@ export function ThemeRoot() {
     for (const [key, value] of entries) root.style.setProperty(key, value);
     root.dataset["mode"] = mode;
     root.dataset["preset"] = preset;
-    if (palette === "brand") root.dataset["theme"] = "fikra-brand";
+    const themeId = fikraThemeDataset(palette);
+    if (themeId) root.dataset["theme"] = themeId;
     else delete root.dataset["theme"];
     root.classList.toggle("dark", mode === "dark");
     root.style.backgroundColor = background;

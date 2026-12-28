@@ -7,12 +7,13 @@ import { SearchField } from "./search-field";
 import { HeaderActions } from "./header-actions";
 import { useActiveNav } from "./use-active-nav";
 import { navActive, navBase, navIdle } from "./chrome-styles";
+import { isFikraBrandChrome } from "@/shared/lib/palettes";
 
 export function Header() {
   const app = useApp();
   const { t } = app;
 
-  const isBrand = app.theme.palette === "brand";
+  const isBrand = isFikraBrandChrome(app.theme.palette);
 
   const headerClass = isBrand
     ? "fikra-bag-body relative z-20 bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)]"

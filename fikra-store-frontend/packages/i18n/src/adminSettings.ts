@@ -57,11 +57,9 @@ export const adminSettings = {
 
   // ---------- appearance ----------
   "appearance.palette": "اللوحة اللونية",
-  "appearance.paletteHint": "ثلاث لوحات، لكل واحدة وضع نهاري وليلي مستقل.",
-  "appearance.paletteSignature": "ليموني",
-  "appearance.paletteWarm": "حمضيات دافئة",
-  "appearance.paletteForest": "زيتوني",
+  "appearance.paletteHint": "لوحتان — فكرة وفكرة-2 — لكل واحدة وضع نهاري وليلي مستقل.",
   "appearance.paletteBrand": "فكرة",
+  "appearance.paletteBrand2": "فكرة-2",
   "appearance.modeLight": "نهاري",
   "appearance.modeDark": "ليلي",
   "appearance.title": "مظهر المتجر",

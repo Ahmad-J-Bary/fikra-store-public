@@ -6,7 +6,13 @@ import { useApp, type Theme } from "@/shared/lib/app-state";
 import { themePreset } from "@/shared/lib/app-types";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { contrastRatio, readableOn } from "@/shared/lib/contrast";
-import { PALETTE_KEYS, paletteColors, paletteTokens, storeThemeStyle } from "@/shared/lib/palettes";
+import {
+  PALETTE_KEYS,
+  isFikraBrandChrome,
+  paletteColors,
+  paletteTokens,
+  storeThemeStyle,
+} from "@/shared/lib/palettes";
 import type { Mode, Palette as PaletteName } from "@/shared/lib/palettes";
 import { AdminShell } from "@/modules/admin/AdminShell";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
@@ -15,11 +21,19 @@ import { cn } from "@/shared/lib/utils";
 
 export const colorKeys = ["primary", "secondary", "accent", "background", "text"] as const;
 export const paletteKeys: Record<PaletteName, string> = {
-  signature: "appearance.paletteSignature",
-  warm: "appearance.paletteWarm",
-  forest: "appearance.paletteForest",
   brand: "appearance.paletteBrand",
+  brand2: "appearance.paletteBrand2",
 };
+
+function previewBagHeaderClass(palette: PaletteName, mode: Mode) {
+  if (palette === "brand") {
+    return mode === "dark" ? "bg-[#F7F7F3] text-[#1E1E1C]" : "bg-[#1E1E1C] text-white";
+  }
+  if (palette === "brand2") {
+    return mode === "dark" ? "bg-[#EDE6F4] text-[#2A1538]" : "bg-[#5E2590] text-white";
+  }
+  return "bg-surface";
+}
 
 export function Group({
   title,
@@ -74,14 +88,15 @@ export function DraftPreview({
         <div
           className={cn(
             "flex items-center gap-2 border-b px-3 py-2",
-            theme.palette === "brand"
-                              ? theme.mode === "dark"
-                ? "bg-[#F7F7F3] text-[#1E1E1C]"
-                : "bg-[#1E1E1C] text-white"
-              : "bg-surface",
+            previewBagHeaderClass(theme.palette, theme.mode),
           )}
         >
-          <BrandMark className="size-8" palette={theme.palette} mode={theme.mode} header={theme.palette === "brand"} />
+          <BrandMark
+            className="size-8"
+            palette={theme.palette}
+            mode={theme.mode}
+            header={isFikraBrandChrome(theme.palette)}
+          />
           <span className="text-xs font-black">{t("app.name")}</span>
           <span className="ms-auto flex gap-1 overflow-hidden">
             {app.categories.slice(0, 4).map((category) => (
