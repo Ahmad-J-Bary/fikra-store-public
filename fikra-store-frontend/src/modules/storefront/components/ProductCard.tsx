@@ -21,7 +21,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
         <AppLink href={`/product/${product.slug}`} className="block" aria-label={product.name.ar}>
           <ProductArt
             product={product}
-            className="transition duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
+            className="aspect-[4/3] transition duration-500 group-hover:scale-[1.04] motion-reduce:transform-none"
           />
         </AppLink>
       }
@@ -39,7 +39,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
       title={
         <AppLink
           href={`/product/${product.slug}`}
-          className="line-clamp-2 text-[13px] font-bold leading-[1.5] transition-colors hover:text-[color:var(--primary-text)] sm:text-sm"
+          className="line-clamp-2 text-[13px] font-bold leading-[1.45] transition-colors hover:text-[color:var(--primary-text)] sm:text-sm"
         >
           {product.name.ar}
         </AppLink>
