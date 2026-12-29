@@ -78,22 +78,28 @@ function HomePage() {
                     key={category.slug}
                     to="/shop"
                     search={{ cat: category.slug }}
-                    className="group flex w-22 shrink-0 snap-start flex-col items-center gap-2 rounded-3xl border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:w-26 sm:p-4 md:w-auto"
+                    className="group relative flex aspect-[4/5] w-28 shrink-0 snap-start items-end overflow-hidden rounded-2xl border bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-lift sm:w-32 md:w-auto"
                   >
                     {category.image ? (
                       <img
                         src={mediaUrl(category.image)}
                         alt={category.name.ar}
                         loading="lazy"
-                        className="size-12 rounded-2xl object-cover sm:size-14"
+                        className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <span className="grid size-12 place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent sm:size-14">
-                        <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+                      <span className="absolute inset-0 grid place-items-center bg-accent text-accent-foreground">
+                        <Icon className="size-10" strokeWidth={1.5} aria-hidden />
                       </span>
                     )}
-                    <span className="text-[11px] font-bold leading-snug sm:text-sm">
-                      {category.name.ar}
+                    <span
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/60 via-black/20 to-transparent"
+                      aria-hidden
+                    />
+                    <span className="relative z-1 block w-full p-1.5">
+                      <span className="line-clamp-2 rounded-xl bg-white/15 px-2 py-1.5 text-center text-[11px] font-extrabold leading-tight text-white ring-1 ring-white/25 shadow-card backdrop-blur-md transition duration-300 group-hover:bg-primary/90 group-hover:text-primary-foreground group-hover:ring-primary sm:text-xs">
+                        {category.name.ar}
+                      </span>
                     </span>
                   </Link>
                 );

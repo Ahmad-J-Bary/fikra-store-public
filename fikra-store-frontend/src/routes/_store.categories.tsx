@@ -53,7 +53,7 @@ function CategoriesPage() {
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="h-44 rounded-3xl" />
+              <Skeleton key={i} className="aspect-[4/5] rounded-2xl" />
             ))}
           </div>
         ) : categories.length === 0 ? (
@@ -78,23 +78,33 @@ function CategoriesPage() {
                   key={category.slug}
                   to="/shop"
                   search={{ cat: category.slug }}
-                  className="group flex flex-col gap-3 rounded-3xl border bg-card p-3 transition hover:-translate-y-0.5 hover:shadow-card sm:p-4"
+                  className="group relative flex aspect-[4/5] items-end overflow-hidden rounded-2xl border bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-lift"
                 >
                   {category.image ? (
                     <img
                       src={mediaUrl(category.image)}
                       alt={category.name.ar}
                       loading="lazy"
-                      className="aspect-4/3 w-full rounded-2xl object-cover"
+                      className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <span className="grid aspect-4/3 w-full place-items-center rounded-2xl bg-secondary transition group-hover:bg-accent">
-                      <Icon className="size-10" strokeWidth={1.5} aria-hidden />
+                    <span className="absolute inset-0 grid place-items-center bg-accent text-accent-foreground">
+                      <Icon className="size-12" strokeWidth={1.5} aria-hidden />
                     </span>
                   )}
-                  <span className="text-sm font-extrabold sm:text-base">{category.name.ar}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {t("categoriesPage.productsCount", { count: category.count })}
+                  <span
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/60 via-black/20 to-transparent"
+                    aria-hidden
+                  />
+                  <span className="relative z-1 block w-full p-2">
+                    <span className="block rounded-xl bg-white/15 px-2.5 py-2 text-center text-white ring-1 ring-white/25 shadow-card backdrop-blur-md transition duration-300 group-hover:bg-primary/90 group-hover:text-primary-foreground group-hover:ring-primary">
+                      <span className="line-clamp-2 text-xs font-extrabold leading-tight sm:text-sm">
+                        {category.name.ar}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] font-semibold text-white/80 group-hover:text-primary-foreground/80">
+                        {t("categoriesPage.productsCount", { count: category.count })}
+                      </span>
+                    </span>
                   </span>
                 </Link>
               );
