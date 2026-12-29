@@ -29,18 +29,21 @@ export const filterActiveClass =
 export function FilterBar({
   children,
   className,
+  id,
   sticky = false,
   role,
   "aria-label": ariaLabel,
 }: {
   children: ReactNode;
   className?: string;
+  id?: string;
   sticky?: boolean;
   role?: "group";
   "aria-label"?: string;
 }) {
   return (
     <div
+      id={id}
       role={role}
       aria-label={ariaLabel}
       className={cn(
@@ -164,6 +167,7 @@ export function FilterSelect({
   placeholder,
   label,
   active,
+  className,
   children,
 }: {
   value: string;
@@ -173,6 +177,7 @@ export function FilterSelect({
   label?: string;
   /** Override active highlight. Defaults to true when value is non-empty and not "all". */
   active?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   const shown = label || placeholder;
@@ -185,7 +190,7 @@ export function FilterSelect({
     <Select open={open} onOpenChange={setOpen} value={value} onValueChange={onValueChange}>
       <SelectTrigger
         ref={ref}
-        className={cn(filterControlClass, isActive && filterActiveClass)}
+        className={cn(filterControlClass, isActive && filterActiveClass, className)}
         style={style}
         aria-label={placeholder}
       >

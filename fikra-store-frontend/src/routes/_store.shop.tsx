@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useApp } from "@/shared/lib/app-state";
 import { convert, currencySymbol } from "@/shared/lib/format";
 import { customerHasDiscount, customerPriceUsd, type Availability } from "@/shared/lib/mock";
+import { cn } from "@/shared/lib/utils";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { useScrolled } from "@/shared/lib/use-scrolled";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import {
   FilterBar,
@@ -70,6 +73,7 @@ function ShopPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const loading = useSimulatedLoad(430);
+  const scrolled = useScrolled();
 
   const cat = search.cat ?? "";
   const discounted = Boolean(search.offers);
@@ -89,6 +93,7 @@ function ShopPage() {
   const [draftMin, setDraftMin] = useState("");
   const [draftMax, setDraftMax] = useState("");
   const [priceOpen, setPriceOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<Sort>(search.sort ?? "newest");
   const [limit, setLimit] = useState(12);
 
@@ -165,16 +170,9 @@ function ShopPage() {
     sort,
   ]);
 
+  // Offers is the page itself, not a filter the customer applied.
   const hasFilters = Boolean(
-    cat ||
-    availability ||
-    min ||
-    max ||
-    discounted ||
-    search.offers ||
-    search.featured ||
-    search.fresh ||
-    search.q,
+    cat || availability || min || max || search.featured || search.fresh || search.q,
   );
 
   const resetAll = () => {
@@ -183,7 +181,8 @@ function ShopPage() {
     setMax("");
     setDraftMin("");
     setDraftMax("");
-    void navigate({ search: {} });
+    setSort("newest");
+    void navigate({ search: (prev) => (prev.offers ? { offers: true } : {}) });
   };
 
   const applyPrice = () => {
@@ -196,130 +195,206 @@ function ShopPage() {
     min || max ? `${min || "0"} — ${max || "∞"} ${currencySymbol(app.currency)}` : "";
   const priceLabel = priceText || t("shop.price");
 
+  const pageTitle = discounted || search.offers ? t("shop.offersTitle") : t("shop.title");
+  const activeFilterCount = [
+    cat,
+    availability,
+    min || max ? "price" : "",
+    sort !== "newest" ? "sort" : "",
+  ].filter(Boolean).length;
+  const filterPill = "h-10 rounded-full px-4 text-[13px] shadow-xs lg:h-10 lg:px-4";
+
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4">
-      <FilterBar sticky role="group" aria-label={t("shop.filtersTitle")}>
-        <FilterRow>
-          <FilterSelect
-            value={cat}
-            onValueChange={(value) => setCat(value === "all" ? "" : value)}
-            placeholder={t("filters.category")}
-            label={
-              cat
-                ? (app.storeCategories.find((category) => category.slug === cat)?.name.ar ??
-                  t("filters.category"))
-                : t("filters.category")
-            }
+      {/* Pins under the storefront header while scrolling, and collapses the filters when unused. */}
+      <div
+        className={cn(
+          "fikra-sticky-filters sticky top-16 z-30 -mx-4 bg-background/95 px-4 pt-1 backdrop-blur-sm md:top-18.5",
+          scrolled && "border-b border-border/80 pb-2.5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="min-w-0 flex-1 truncate text-2xl font-black tracking-tight md:text-3xl">
+            {pageTitle}
+          </h1>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetAll}
+              aria-label={t("shop.clearFilters")}
+              title={t("shop.clearFilters")}
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="shop-filters"
+            aria-label={t("shop.filtersTitle")}
+            className={cn(
+              "relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-border/70 bg-card text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40",
+              !scrolled && "lg:hidden",
+              (filtersOpen || activeFilterCount > 0) &&
+                "border-ring/40 bg-accent text-accent-foreground hover:bg-accent/85",
+            )}
           >
-            <SelectItem value="all">{t("shop.allCategories")}</SelectItem>
-            {app.storeCategories.map((category) => (
-              <SelectItem key={category.slug} value={category.slug}>
-                {category.name.ar} ({categoryCounts.get(category.slug) ?? 0})
-              </SelectItem>
-            ))}
-          </FilterSelect>
+            <SlidersHorizontal className="size-5" aria-hidden />
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground shadow-sm">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
 
-          <FilterSelect
-            value={sort === "newest" ? "" : sort}
-            onValueChange={(value) => setSort((value || "newest") as Sort)}
-            placeholder={t("shop.sort")}
-            label={
-              sort === "newest"
-                ? t("shop.sort")
-                : t(SORT_OPTIONS.find((option) => option.value === sort)?.key ?? "shop.sort")
-            }
+        <div
+          className={cn(filtersOpen ? "block" : scrolled ? "hidden" : "max-lg:hidden")}
+          onFocusCapture={() => setFiltersOpen(true)}
+          onPointerDownCapture={() => setFiltersOpen(true)}
+        >
+          <FilterBar
+            id="shop-filters"
+            role="group"
+            aria-label={t("shop.filtersTitle")}
+            className="mt-3"
           >
-            {SORT_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {t(option.key)}
-              </SelectItem>
-            ))}
-          </FilterSelect>
-
-          <FilterSelect
-            value={availability ?? ""}
-            onValueChange={(value) =>
-              setAvailability(value === "all" || !value ? null : (value as Availability))
-            }
-            placeholder={t("shop.availability")}
-            label={availability ? t(`status.${availability}`) : t("shop.availability")}
-          >
-            <SelectItem value="all">{t("common.all")}</SelectItem>
-            {availabilityOptions.map((option) => (
-              <SelectItem key={option} value={option}>
-                {t(`status.${option}`)} ({availabilityCounts[option]})
-              </SelectItem>
-            ))}
-          </FilterSelect>
-
-          <FilterPopover
-            open={priceOpen}
-            onOpenChange={(open) => {
-              if (open) {
-                setDraftMin(min);
-                setDraftMax(max);
-              } else {
-                setMin(draftMin);
-                setMax(draftMax);
-              }
-              setPriceOpen(open);
-            }}
-          >
-            <PopoverTrigger asChild>
-              <FilterButton
-                label={priceLabel}
-                active={Boolean(priceText)}
-                aria-label={t("shop.price")}
+            <FilterRow>
+              <FilterSelect
+                className={filterPill}
+                value={cat}
+                onValueChange={(value) => setCat(value === "all" ? "" : value)}
+                placeholder={t("filters.category")}
+                label={
+                  cat
+                    ? (app.storeCategories.find((category) => category.slug === cat)?.name.ar ??
+                      t("filters.category"))
+                    : t("filters.category")
+                }
               >
-                {priceText ? <span dir="ltr">{priceText}</span> : priceLabel}
-              </FilterButton>
-            </PopoverTrigger>
-            <FilterPopoverContent className="w-[max(16rem,var(--radix-popover-trigger-width))]">
-              <div className="grid gap-1 p-1">
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    value={draftMin}
-                    onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") applyPrice();
-                    }}
-                    inputMode="decimal"
-                    placeholder={t("shop.min")}
-                    aria-label={t("shop.min")}
-                    className="ltr-iso h-9 min-w-0 flex-1 rounded-md bg-surface text-center"
-                  />
-                  <span className="text-muted-foreground" aria-hidden>
-                    —
-                  </span>
-                  <Input
-                    value={draftMax}
-                    onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") applyPrice();
-                    }}
-                    inputMode="decimal"
-                    placeholder={t("shop.max")}
-                    aria-label={t("shop.max")}
-                    className="ltr-iso h-9 min-w-0 flex-1 rounded-md bg-surface text-center"
-                  />
-                  <span className="shrink-0 text-xs font-bold text-muted-foreground">
-                    {currencySymbol(app.currency)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={applyPrice}
-                  className="flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-3 text-xs font-extrabold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
-                >
-                  {t("shop.apply")}
-                </button>
-              </div>
-            </FilterPopoverContent>
-          </FilterPopover>
-        </FilterRow>
+                <SelectItem value="all">{t("shop.allCategories")}</SelectItem>
+                {app.storeCategories.map((category) => (
+                  <SelectItem key={category.slug} value={category.slug}>
+                    {category.name.ar} ({categoryCounts.get(category.slug) ?? 0})
+                  </SelectItem>
+                ))}
+              </FilterSelect>
 
-        {hasFilters && <FilterClearButton onClick={resetAll}>{t("shop.clear")}</FilterClearButton>}
-      </FilterBar>
+              <FilterSelect
+                className={filterPill}
+                value={sort === "newest" ? "" : sort}
+                onValueChange={(value) => setSort((value || "newest") as Sort)}
+                placeholder={t("shop.sort")}
+                label={
+                  sort === "newest"
+                    ? t("shop.sort")
+                    : t(SORT_OPTIONS.find((option) => option.value === sort)?.key ?? "shop.sort")
+                }
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {t(option.key)}
+                  </SelectItem>
+                ))}
+              </FilterSelect>
+
+              <FilterSelect
+                className={filterPill}
+                value={availability ?? ""}
+                onValueChange={(value) =>
+                  setAvailability(value === "all" || !value ? null : (value as Availability))
+                }
+                placeholder={t("shop.availability")}
+                label={availability ? t(`status.${availability}`) : t("shop.availability")}
+              >
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {availabilityOptions.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(`status.${option}`)} ({availabilityCounts[option]})
+                  </SelectItem>
+                ))}
+              </FilterSelect>
+
+              <FilterPopover
+                open={priceOpen}
+                onOpenChange={(open) => {
+                  if (open) {
+                    setDraftMin(min);
+                    setDraftMax(max);
+                  } else {
+                    setMin(draftMin);
+                    setMax(draftMax);
+                  }
+                  setPriceOpen(open);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <FilterButton
+                    label={priceLabel}
+                    active={Boolean(priceText)}
+                    aria-label={t("shop.price")}
+                    className={filterPill}
+                  >
+                    {priceText ? <span dir="ltr">{priceText}</span> : priceLabel}
+                  </FilterButton>
+                </PopoverTrigger>
+                <FilterPopoverContent className="w-[max(16rem,var(--radix-popover-trigger-width))]">
+                  <div className="grid gap-1 p-1">
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        value={draftMin}
+                        onChange={(event) => setDraftMin(event.target.value.replace(/[^\d.]/g, ""))}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") applyPrice();
+                        }}
+                        inputMode="decimal"
+                        placeholder={t("shop.min")}
+                        aria-label={t("shop.min")}
+                        className="ltr-iso h-10 min-w-0 flex-1 rounded-xl bg-surface text-center"
+                      />
+                      <span className="text-muted-foreground" aria-hidden>
+                        —
+                      </span>
+                      <Input
+                        value={draftMax}
+                        onChange={(event) => setDraftMax(event.target.value.replace(/[^\d.]/g, ""))}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") applyPrice();
+                        }}
+                        inputMode="decimal"
+                        placeholder={t("shop.max")}
+                        aria-label={t("shop.max")}
+                        className="ltr-iso h-10 min-w-0 flex-1 rounded-xl bg-surface text-center"
+                      />
+                      <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                        {currencySymbol(app.currency)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={applyPrice}
+                      className="flex min-h-10 w-full cursor-pointer items-center justify-center rounded-full bg-primary px-3 text-xs font-extrabold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
+                    >
+                      {t("shop.apply")}
+                    </button>
+                  </div>
+                </FilterPopoverContent>
+              </FilterPopover>
+            </FilterRow>
+
+            {hasFilters && (
+              <FilterClearButton
+                onClick={resetAll}
+                className="h-10 rounded-full border-solid max-lg:hidden lg:h-10"
+              >
+                {t("shop.clear")}
+              </FilterClearButton>
+            )}
+          </FilterBar>
+        </div>
+      </div>
 
       <div className="mt-5">
         {loading ? (
@@ -335,10 +410,10 @@ function ShopPage() {
             action={
               <button
                 type="button"
-                onClick={resetAll}
+                onClick={() => (hasFilters ? resetAll() : void navigate({ search: {} }))}
                 className="min-h-11 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
               >
-                {t("shop.clearAll")}
+                {hasFilters ? t("shop.clearAll") : t("store.shopAll")}
               </button>
             }
           />

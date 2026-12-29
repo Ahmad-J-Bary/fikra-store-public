@@ -60,7 +60,6 @@ export const store = {
 
   // ---------- customer categories ----------
   "categoriesPage.title": "كل الأقسام",
-  "categoriesPage.body": "اختر القسم الذي تريد تصفّح منتجاته.",
   "categoriesPage.productsCount": "{count} منتج",
   "categoriesPage.emptyTitle": "لا توجد أقسام بعد",
   "categoriesPage.emptyBody": "عد إلى المتجر وتصفّح كل المنتجات.",
@@ -78,6 +77,7 @@ export const store = {
   "shop.price": "السعر",
   "shop.apply": "تم",
   "shop.clear": "مسح",
+  "shop.clearFilters": "مسح الفلاتر",
   "shop.sortOldest": "الأقدم أولاً",
   "shop.sortNameAsc": "الاسم: أ - ي",
   "shop.sortNameDesc": "الاسم: ي - أ",

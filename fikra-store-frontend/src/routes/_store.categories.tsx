@@ -6,6 +6,8 @@ import { mediaUrl } from "@/shared/lib/api";
 import { categoryIcon } from "@/modules/storefront/components/categories";
 import { EmptyState, Skeleton } from "@/shared/kit";
 import { useSimulatedLoad } from "@/shared/lib/use-simulated-load";
+import { useScrolled } from "@/shared/lib/use-scrolled";
+import { cn } from "@/shared/lib/utils";
 
 export const Route = createFileRoute("/_store/categories")({
   head: () => ({
@@ -21,6 +23,7 @@ function CategoriesPage() {
   const app = useApp();
   const { t } = app;
   const loading = useSimulatedLoad(380);
+  const scrolled = useScrolled();
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -35,7 +38,18 @@ function CategoriesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4">
-      <div>
+      {/* Pins under the storefront header while scrolling. */}
+      <div
+        className={cn(
+          "fikra-sticky-filters sticky top-16 z-30 -mx-4 bg-background/95 px-4 pt-1 backdrop-blur-sm md:top-18.5",
+          scrolled && "border-b border-border/80 pb-2.5",
+        )}
+      >
+        <h1 className="truncate text-2xl font-black tracking-tight md:text-3xl">
+          {t("categoriesPage.title")}
+        </h1>
+      </div>
+      <div className="mt-4">
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
