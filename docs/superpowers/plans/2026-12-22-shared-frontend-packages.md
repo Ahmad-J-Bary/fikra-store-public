@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work only in `old-fikra-store`.
+- Work only in `fikra-store`.
 - Do not add OTP.
 - Do not add a git remote.
 - Do not kill whatever is already bound to ports 3000 or 8080.

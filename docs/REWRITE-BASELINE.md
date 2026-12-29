@@ -15,7 +15,7 @@ No architecture move, framework change, or OTP work is part of this baseline.
 ## Current tree
 
 ```text
-old-fikra-store/
+fikra-store/
   fikra-store-backend/     Rust API, crate mvp-store-rust
   fikra-store-frontend/    TanStack Start app and @fikra/* packages
 ```
