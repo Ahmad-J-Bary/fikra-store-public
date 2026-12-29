@@ -13,7 +13,7 @@ import {
   paletteTokens,
   storeThemeStyle,
 } from "@/shared/lib/palettes";
-import type { Mode, Palette as PaletteName } from "@/shared/lib/palettes";
+import type { Palette as PaletteName } from "@/shared/lib/palettes";
 import { AdminShell } from "@/modules/admin/AdminShell";
 import { ProductCard } from "@/modules/storefront/components/ProductCard";
 import { BrandMark } from "@/modules/storefront/components/Chrome";
@@ -25,13 +25,9 @@ export const paletteKeys: Record<PaletteName, string> = {
   brand2: "appearance.paletteBrand2",
 };
 
-function previewBagHeaderClass(palette: PaletteName, mode: Mode) {
-  if (palette === "brand") {
-    return mode === "dark" ? "bg-[#F7F7F3] text-[#1E1E1C]" : "bg-[#1E1E1C] text-white";
-  }
-  if (palette === "brand2") {
-    return mode === "dark" ? "bg-[#EDE6F4] text-[#2A1538]" : "bg-[#5E2590] text-white";
-  }
+function previewBagHeaderClass(palette: PaletteName) {
+  if (palette === "brand") return "bg-[#1E1E1C] text-white";
+  if (palette === "brand2") return "bg-[#5E2590] text-white";
   return "bg-surface";
 }
 
@@ -88,7 +84,7 @@ export function DraftPreview({
         <div
           className={cn(
             "flex items-center gap-2 border-b px-3 py-2",
-            previewBagHeaderClass(theme.palette, theme.mode),
+            previewBagHeaderClass(theme.palette),
           )}
         >
           <BrandMark
@@ -148,4 +144,3 @@ export function DraftPreview({
     </div>
   );
 }
-

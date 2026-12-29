@@ -60,7 +60,7 @@ export function BrandMark({
   const darkMode = resolvedMode === "dark";
   let src = LOGO_SRC;
   if (isBrand) {
-    if (header) src = darkMode ? LOGO_LIGHT_SRC : LOGO_DARK_SRC;
+    if (header) src = LOGO_DARK_SRC;
     else if (onLight) src = LOGO_LIGHT_SRC;
     else src = darkMode ? LOGO_DARK_SRC : LOGO_LIGHT_SRC;
   }
@@ -98,15 +98,9 @@ export function Logo({ compact, header }: { compact?: boolean; header?: boolean 
   const app = useApp();
   const lang = app.lang;
   const isBrand = isFikraBrandChrome(app.theme.palette);
-  const darkMode = app.theme.mode === "dark";
-  // Header sits on an inverted surface for the brand theme, so its logo flips.
-  const brandSrc = isBrand
-    ? header
-      ? darkMode
-        ? LOGO_LIGHT_SRC
-        : LOGO_DARK_SRC
-      : LOGO_DARK_SRC
-    : LOGO_SRC;
+  // The brand header keeps the same dark surface in both modes, so the same
+  // light-handle logo is used in light and dark.
+  const brandSrc = isBrand ? LOGO_DARK_SRC : LOGO_SRC;
   const src = app.settings.logo || brandSrc;
   return (
     <AppLink

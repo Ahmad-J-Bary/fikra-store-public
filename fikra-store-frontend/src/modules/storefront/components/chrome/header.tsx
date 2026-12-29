@@ -7,13 +7,23 @@ import { SearchField } from "./search-field";
 import { HeaderActions } from "./header-actions";
 import { useActiveNav } from "./use-active-nav";
 import { navActive, navBase, navIdle } from "./chrome-styles";
-import { isFikraBrandChrome } from "@/shared/lib/palettes";
+import {
+  isFikraBrandChrome,
+  paletteTokens,
+  readableInk,
+  resolveThemeColors,
+} from "@/shared/lib/palettes";
 
 export function Header() {
   const app = useApp();
   const { t } = app;
 
   const isBrand = isFikraBrandChrome(app.theme.palette);
+  const palette = app.theme.palette === "brand2" ? "brand2" : "brand";
+  // The brand header looks the same in both modes, so its buttons and active
+  // tab take the light-mode palette colours in dark mode too.
+  const lightTokens = paletteTokens(palette, "light");
+  const lightPrimary = resolveThemeColors(palette, "light", app.theme.colorsLight).primary;
 
   const headerClass = isBrand
     ? "fikra-bag-body relative z-20 bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)]"
@@ -31,6 +41,9 @@ export function Header() {
           "--surface-muted": "var(--brand-header-surface-muted)",
           "--input": "var(--brand-header-input)",
           "--card": "var(--brand-header-surface)",
+          "--primary": lightPrimary,
+          "--primary-foreground": readableInk(lightPrimary, lightTokens.brandInk),
+          "--ring": lightTokens.softInk,
         }
       : {}),
   } as React.CSSProperties;
