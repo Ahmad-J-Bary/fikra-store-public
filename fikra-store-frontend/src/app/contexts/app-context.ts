@@ -86,6 +86,13 @@ export interface AppContextValue extends PersistedState {
   resetTheme: () => void;
   saveSettings: (patch: Partial<StoreSettings>) => void;
   signInCustomer: (input: { name: string; phone: string; email?: string }) => void;
+  /** Apply POST /customers/profile response to the signed-in customer. */
+  applyCustomerProfile: (user: {
+    email: string;
+    fullName: string;
+    phone: string;
+    displayCurrency?: string;
+  }) => void;
   signOut: () => void;
   signInAdmin: () => void;
   addToCart: (productId: string, qty?: number, colorId?: string | null) => void;

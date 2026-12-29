@@ -32,6 +32,7 @@ export function useStorefrontActions({
   | "resetTheme"
   | "saveSettings"
   | "signInCustomer"
+  | "applyCustomerProfile"
   | "signOut"
   | "signInAdmin"
   | "addToCart"
@@ -103,6 +104,30 @@ export function useStorefrontActions({
         customer: email ? { name, phone, email } : { name, phone },
         addresses: prev.addresses,
       })),
+    applyCustomerProfile: (user) =>
+      setState((prev) => {
+        if (prev.role !== "customer" || !prev.customer) return prev;
+        const currency =
+          user.displayCurrency === "SYP"
+            ? "SYP"
+            : user.displayCurrency === "USD"
+              ? "USD"
+              : prev.currency;
+        return {
+          ...prev,
+          currency,
+          checkoutCurrency:
+            prev.checkoutCurrency === null || prev.checkoutCurrency === currency
+              ? prev.checkoutCurrency
+              : currency,
+          customer: {
+            ...prev.customer,
+            name: user.fullName.trim() || prev.customer.name,
+            phone: user.phone || prev.customer.phone,
+            ...(user.email ? { email: user.email } : {}),
+          },
+        };
+      }),
     signOut: () => {
       setState((prev) => ({
         ...prev,

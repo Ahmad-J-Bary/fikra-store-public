@@ -12,10 +12,18 @@ export const customersApi = {
     (await request<{ tier: string }>("/customers/tier")).tier,
 
   customerProfile: (): Promise<ApiUser> => request<ApiUser>("/customers/profile"),
-  saveCustomerProfile: (input: { displayCurrency: "USD" | "SYP" }): Promise<ApiUser> =>
+  saveCustomerProfile: (input: {
+    displayCurrency?: "USD" | "SYP";
+    fullName?: string;
+    phone?: string;
+  }): Promise<ApiUser> =>
     request<ApiUser>("/customers/profile", {
       method: "POST",
-      body: JSON.stringify({ display_currency: input.displayCurrency }),
+      body: JSON.stringify({
+        ...(input.displayCurrency ? { display_currency: input.displayCurrency } : {}),
+        ...(input.fullName !== undefined ? { full_name: input.fullName } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone } : {}),
+      }),
     }),
 
   /** Send a phone verification code for checkout. */

@@ -38,6 +38,94 @@ const staticTabs: { key: Exclude<Tab, "marketer">; labelKey: string; Icon: typeo
   { key: "orders", labelKey: "account.orders", Icon: Package },
 ];
 
+function ProfileTab() {
+  const app = useApp();
+  const { t } = app;
+  const customer = app.customer!;
+  const [name, setName] = useState(customer.name);
+  const [phone, setPhone] = useState(customer.phone);
+
+  useEffect(() => {
+    setName(customer.name);
+    setPhone(customer.phone);
+  }, [customer.name, customer.phone]);
+
+  const saveProfile = (patch: { fullName?: string; phone?: string }) => {
+    void api
+      .saveCustomerProfile(patch)
+      .then((user) => {
+        app.applyCustomerProfile(user);
+        toast.success(t("common.done"));
+      })
+      .catch(() => toast.error(t("common.error")));
+  };
+
+  return (
+    <section className="rounded-3xl border bg-card p-5 sm:p-6">
+      <h2 className="text-lg font-extrabold">{t("account.profile")}</h2>
+      <div className="mt-4 grid gap-3">
+        <Field label={t("cart.yourName")} htmlFor="profile-name" inline>
+          <Input
+            id="profile-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={() => {
+              const trimmed = name.trim();
+              if (!trimmed || trimmed === customer.name) return;
+              saveProfile({ fullName: trimmed });
+            }}
+            className="h-11 min-w-0 flex-1 basis-0"
+            autoComplete="name"
+          />
+        </Field>
+        <Field label={t("cart.yourPhone")} htmlFor="profile-phone" inline>
+          <Input
+            id="profile-phone"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            onBlur={() => {
+              const trimmed = phone.replace(/[\s-]/g, "");
+              if (!trimmed || trimmed === customer.phone.replace(/[\s-]/g, "")) return;
+              saveProfile({ phone: trimmed });
+            }}
+            inputMode="tel"
+            className="ltr-iso h-11 min-w-0 flex-1 basis-0"
+            autoComplete="tel"
+          />
+        </Field>
+        <Field label={t("cart.chooseCurrency")} htmlFor="profile-currency" inline>
+          <Select
+            value={app.currency}
+            onValueChange={(currency) => {
+              const next = currency as Currency;
+              if (app.currency === next) return;
+              void api
+                .saveCustomerProfile({ displayCurrency: next })
+                .then((user) => {
+                  app.applyCustomerProfile(user);
+                  app.setCurrency(next);
+                  toast.success(t("common.done"));
+                })
+                .catch(() => toast.error(t("editor.uploadFailed")));
+            }}
+          >
+            <SelectTrigger id="profile-currency" className="h-11 min-w-0 flex-1 basis-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["USD", "SYP"] as const).map((currency) => (
+                <SelectItem key={currency} value={currency}>
+                  {currencySymbol(currency)} {currency}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
+    </section>
+  );
+}
+
 function AccountPage() {
   const { tab = "profile" } = Route.useSearch();
   const app = useApp();
@@ -144,57 +232,7 @@ function AccountPage() {
         </aside>
 
         <div className="min-w-0">
-          {tab === "profile" && (
-            <section className="rounded-3xl border bg-card p-5 sm:p-6">
-              <h2 className="text-lg font-extrabold">{t("account.profile")}</h2>
-              <div className="mt-4 grid gap-3">
-                <Field label={t("cart.yourName")} htmlFor="profile-name" inline>
-                  <Input
-                    id="profile-name"
-                    value={app.customer.name}
-                    readOnly
-                    className="h-11 min-w-0 flex-1 basis-0"
-                  />
-                </Field>
-                <Field label={t("cart.yourPhone")} htmlFor="profile-phone" inline>
-                  <Input
-                    id="profile-phone"
-                    value={app.customer.phone}
-                    readOnly
-                    disabled
-                    className="ltr-iso h-11 min-w-0 flex-1 basis-0"
-                  />
-                </Field>
-                <Field label={t("cart.chooseCurrency")} htmlFor="profile-currency" inline>
-                  <Select
-                    value={app.currency}
-                    onValueChange={(currency) => {
-                      const next = currency as Currency;
-                      if (app.currency === next) return;
-                      void api
-                        .saveCustomerProfile({ displayCurrency: next })
-                        .then(() => {
-                          app.setCurrency(next);
-                          toast.success(t("common.done"));
-                        })
-                        .catch(() => toast.error(t("editor.uploadFailed")));
-                    }}
-                  >
-                    <SelectTrigger id="profile-currency" className="h-11 min-w-0 flex-1 basis-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(["USD", "SYP"] as const).map((currency) => (
-                        <SelectItem key={currency} value={currency}>
-                          {currencySymbol(currency)} {currency}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-            </section>
-          )}
+          {tab === "profile" && <ProfileTab />}
 
           {tab === "marketer" && app.marketerSignedIn && <AccountMarketerTab />}
 

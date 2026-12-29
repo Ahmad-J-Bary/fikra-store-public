@@ -104,6 +104,7 @@ export function CartOrderPanel({
   const [errors, setErrors] = useState<Errors>({});
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [personalOpen, setPersonalOpen] = useState(true);
+  const [summaryOpen, setSummaryOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const { checkoutCurrency, checkoutRate } = useCheckoutCurrency();
@@ -114,19 +115,26 @@ export function CartOrderPanel({
   const savedCity = app.addresses[0]?.city ?? "";
   const savedAddress = app.addresses[0]?.address ?? "";
 
+  const phoneLocked = signedIn;
+
   useEffect(() => {
-    if (!app.hydrated) return;
-    setContact((current) => {
-      const next = { ...current };
-      if (signedIn) {
-        if (!next.name.trim() && customerName) next.name = customerName;
-        if (!next.phone.trim() && customerPhone) next.phone = customerPhone;
-        if (savedCity) next.city = savedCity;
-        if (savedAddress) next.address = savedAddress;
-      }
-      return next;
-    });
-  }, [app.hydrated, signedIn, customerName, customerPhone, savedCity, savedAddress]);
+    if (!app.hydrated || !signedIn || !customerPhone) return;
+    setContact((current) => ({ ...current, phone: customerPhone }));
+  }, [app.hydrated, signedIn, customerPhone]);
+
+  useEffect(() => {
+    if (!app.hydrated || app.role !== "customer" || !customerName) return;
+    setContact((current) => ({ ...current, name: customerName }));
+  }, [app.hydrated, app.role, customerName]);
+
+  useEffect(() => {
+    if (!app.hydrated || !signedIn) return;
+    setContact((current) => ({
+      ...current,
+      ...(savedCity ? { city: savedCity } : {}),
+      ...(savedAddress ? { address: savedAddress } : {}),
+    }));
+  }, [app.hydrated, signedIn, savedCity, savedAddress]);
 
   useEffect(() => {
     saveCartContact(contact);
@@ -169,6 +177,7 @@ export function CartOrderPanel({
   );
 
   const patch = (partial: Partial<CartContact>) => {
+    if (phoneLocked && partial.phone !== undefined) return;
     setContact((current) => {
       const next = { ...current, ...partial };
       if (signedIn && (partial.city !== undefined || partial.address !== undefined)) {
@@ -176,6 +185,19 @@ export function CartOrderPanel({
       }
       return next;
     });
+  };
+
+  const saveCustomerName = () => {
+    if (app.role !== "customer" || !app.customer) return;
+    const trimmed = contact.name.trim();
+    if (!trimmed || trimmed === app.customer.name) return;
+    void api
+      .saveCustomerProfile({ fullName: trimmed })
+      .then((user) => {
+        app.applyCustomerProfile(user);
+        toast.success(t("common.done"));
+      })
+      .catch(() => toast.error(t("common.error")));
   };
 
   const validate = () => {
@@ -291,7 +313,7 @@ export function CartOrderPanel({
   };
 
   return (
-    <aside className="rounded-2xl border bg-card p-2 sm:p-2 lg:sticky lg:top-20">
+    <aside className="rounded-2xl border bg-card px-2 pb-2 pt-5 sm:px-2 sm:pb-4 sm:pt-6 lg:sticky lg:top-20">
       <h2 className={cn(authTitleClass, "pb-2")}>{t("cart.summaryTitle")}</h2>
 
       <CartSection
@@ -302,12 +324,13 @@ export function CartOrderPanel({
         collapseHint={t("cart.sectionCollapseHint")}
         className="mt-3"
       >
-        <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required>
+        <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required inline>
           <Input
             id="cart-name"
             value={contact.name}
             onChange={(event) => patch({ name: event.target.value })}
-            className="h-11 min-w-0 w-full"
+            onBlur={() => saveCustomerName()}
+            className="h-11 min-w-0 flex-1 basis-0"
             autoComplete="name"
             placeholder={t("cart.namePlaceholder")}
           />
@@ -316,14 +339,18 @@ export function CartOrderPanel({
           label={t("cart.yourPhone")}
           htmlFor="cart-phone"
           error={errors.phone}
+          hint={phoneLocked ? t("cart.phoneEditInProfile") : undefined}
           required
+          inline
         >
           <Input
             id="cart-phone"
             value={contact.phone}
             onChange={(event) => patch({ phone: event.target.value })}
+            readOnly={phoneLocked}
+            disabled={phoneLocked}
             inputMode="tel"
-            className="ltr-iso h-11 min-w-0 w-full"
+            className="ltr-iso h-11 min-w-0 flex-1 basis-0"
             autoComplete="tel"
             placeholder={t("cart.phonePlaceholder")}
           />
@@ -335,68 +362,85 @@ export function CartOrderPanel({
           onCityChange={(city) => patch({ city })}
           onAddressChange={(address) => patch({ address })}
           errors={{ city: errors.city, address: errors.address }}
-          cityInline={false}
+          addressInline
           formatShipping={(usd, option) =>
             `${option.name} — ${
               usd > 0 ? `${t("cart.shippingRow")} ${checkoutMoney(usd)}` : t("cart.shippingFree")
             }`
           }
+          formatShippingTrigger={(usd, option) =>
+            `${option.name} — ${usd > 0 ? checkoutMoney(usd) : t("cart.shippingFree")}`
+          }
         />
       </CartSection>
 
-      <div className="mt-2 grid gap-2 border-t border-border pt-2">
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">{t("cart.subtotal")}</span>
-          <span className="font-bold">
-            <Money usd={app.cartTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">
-            {marketerShopping ? t("coupon.personalRow") : t("coupon.discountRow")}
-          </span>
-          <span
-            className={cn(
-              "font-bold",
-              app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) && "text-success",
-            )}
-          >
-            {app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) ? (
+      <CartSection
+        title={t("cart.totalsSectionTitle")}
+        open={summaryOpen}
+        onOpenChange={setSummaryOpen}
+        expandHint={t("cart.sectionExpandHint")}
+        collapseHint={t("cart.sectionCollapseHint")}
+        className="mt-2"
+      >
+        {marketerShopping ? null : <CouponBox />}
+        <div
+          className={cn(
+            "grid gap-2",
+            !marketerShopping && "border-t border-border pt-2",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">{t("cart.subtotal")}</span>
+            <span className="font-bold tabular-nums">
+              <Money usd={app.cartTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">
+              {marketerShopping ? t("coupon.personalRow") : t("coupon.discountRow")}
+            </span>
+            <span
+              className={cn(
+                "font-bold tabular-nums",
+                app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) && "text-success",
+              )}
+            >
+              {app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) ? (
+                <Money
+                  usd={app.couponDiscountUsd}
+                  minus
+                  currency={checkoutCurrency}
+                  rate={checkoutRate}
+                />
+              ) : (
+                <Money usd={0} currency={checkoutCurrency} rate={checkoutRate} />
+              )}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">{t("cart.shippingRow")}</span>
+            <span className={cn("font-bold tabular-nums", shippingUsd > 0 && "text-foreground")}>
+              {shippingUsd > 0 ? (
+                <Money usd={shippingUsd} currency={checkoutCurrency} rate={checkoutRate} />
+              ) : (
+                <span className="text-muted-foreground">{t("cart.shippingFree")}</span>
+              )}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+            <span className="text-sm font-semibold">{t("common.total")}</span>
+            <span className="text-base font-semibold tabular-nums sm:text-lg">
               <Money
-                usd={app.couponDiscountUsd}
-                minus
+                usd={app.cartGrandTotalUsd + shippingUsd}
                 currency={checkoutCurrency}
                 rate={checkoutRate}
               />
-            ) : (
-              <Money usd={0} currency={checkoutCurrency} rate={checkoutRate} />
-            )}
-          </span>
+            </span>
+          </div>
         </div>
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">{t("cart.shippingRow")}</span>
-          <span className={cn("font-bold", shippingUsd > 0 && "text-foreground")}>
-            {shippingUsd > 0 ? (
-              <Money usd={shippingUsd} currency={checkoutCurrency} rate={checkoutRate} />
-            ) : (
-              <span className="text-muted-foreground">{t("cart.shippingFree")}</span>
-            )}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t pt-2.5">
-          <span className="text-sm font-semibold">{t("common.total")}</span>
-          <span className="text-base font-semibold tabular-nums sm:text-lg">
-            <Money
-              usd={app.cartGrandTotalUsd + shippingUsd}
-              currency={checkoutCurrency}
-              rate={checkoutRate}
-            />
-          </span>
-        </div>
-      </div>
+      </CartSection>
 
       <div className="mt-3 grid gap-2.5">
-        {marketerShopping ? null : <CouponBox />}
         {blocked && (
           <p role="alert" className="rounded-xl bg-danger-soft p-2.5 text-xs font-bold text-danger">
             {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}
