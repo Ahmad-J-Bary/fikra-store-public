@@ -2,13 +2,13 @@ import { useAppNavigate } from "@/shared/navigation";
 import { DeliveryAddressFields } from "@/modules/storefront/components/delivery-address-fields";
 import { useDeliveryCities } from "@/modules/storefront/components/use-delivery-cities";
 import { api } from "@/shared/lib/api";
-import { ArrowLeft, ChevronDown, Loader2, MessageCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
-import { currencySymbol, formatOrderMoney, waLink, type Currency } from "@/shared/lib/format";
-import { USD_TO_SYP } from "@/shared/lib/store-config";
+import { formatOrderMoney, waLink } from "@/shared/lib/format";
+import { useCheckoutCurrency } from "@/modules/storefront/components/use-checkout-currency";
 import { cn } from "@/shared/lib/utils";
 import { Field, Money } from "@/shared/kit";
 import { CouponBox } from "@/modules/storefront/components/CouponBox";
@@ -18,7 +18,6 @@ import { invoiceLogoUrl, purchaseInvoiceModel } from "@/modules/invoice/purchase
 import { persistPlacedOrder } from "@/app/contexts/persistence";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import {
   loadCartContact,
@@ -29,8 +28,66 @@ import {
 import { draftOrderFromCart } from "@/shared/lib/draft-order";
 import { buildOrderWhatsAppMessage } from "@/shared/lib/order-whatsapp-message";
 import { STORE } from "@/shared/lib/store-config";
+import { authTitleClass } from "@/modules/storefront/auth/auth-form";
+import { SocialGlyph } from "@/modules/storefront/components/SocialIcons";
 
 type Errors = Partial<Record<"name" | "phone" | "city" | "address", string | undefined>>;
+
+function CartSection({
+  title,
+  open,
+  onOpenChange,
+  ariaLabel,
+  expandHint,
+  collapseHint,
+  className,
+  bleed,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  ariaLabel?: string;
+  expandHint: string;
+  collapseHint: string;
+  className?: string;
+  bleed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={onOpenChange}
+      className={cn("group/section rounded-xl border border-border bg-muted/30", className)}
+    >
+      <CollapsibleTrigger
+        aria-label={ariaLabel}
+        className="flex min-h-11 w-full items-center gap-2 px-2 py-2 text-start outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=open]:border-b data-[state=open]:border-border"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {open ? collapseHint : expandHint}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-lg border bg-card text-muted-foreground transition-[transform,colors] duration-200",
+            open && "border-primary/40 text-primary",
+          )}
+          aria-hidden
+        >
+          <ChevronDown
+            className={cn("size-4 transition-transform duration-200", open && "rotate-180")}
+          />
+        </span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className={cn(bleed ? "px-0 pb-2 pt-1.5" : "px-2 pb-2 pt-1.5")}>
+        <div className={cn("grid gap-2.5", bleed && "px-0")}>{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
 
 export function CartOrderPanel({
   onPlacingChange,
@@ -49,8 +106,7 @@ export function CartOrderPanel({
   const [personalOpen, setPersonalOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
-  const checkoutCurrency = app.checkoutCurrency ?? app.currency;
-  const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
+  const { checkoutCurrency, checkoutRate } = useCheckoutCurrency();
   const checkoutMoney = (usd: number) => formatOrderMoney(usd, checkoutCurrency, checkoutRate);
 
   const customerName = app.customer?.name ?? app.marketerMe?.fullName ?? "";
@@ -77,13 +133,6 @@ export function CartOrderPanel({
   }, [contact]);
 
   const { shippingUsd } = useDeliveryCities(contact.city);
-
-  // Only the currencies the store enables are offered, plus the current choice.
-  const currencyChoices = useMemo<Currency[]>(() => {
-    const enabled: Currency[] =
-      app.settings.enabledCurrencies.length > 0 ? app.settings.enabledCurrencies : ["USD", "SYP"];
-    return enabled.includes(checkoutCurrency) ? enabled : [checkoutCurrency, ...enabled];
-  }, [app.settings.enabledCurrencies, checkoutCurrency]);
 
   const [draftNo] = useState(() => String(Date.now()));
   const draft = useMemo(
@@ -140,16 +189,6 @@ export function CartOrderPanel({
     setErrors(next);
     if (Object.keys(next).length > 0) setPersonalOpen(true);
     return Object.keys(next).length === 0;
-  };
-
-  const chooseCurrency = (currency: Currency) => {
-    if (checkoutCurrency === currency) return;
-    app.setCheckoutCurrency(currency);
-    if (app.role === "customer") {
-      void api.saveCustomerProfile({ displayCurrency: currency }).catch(() => {
-        toast.error(t("common.error"));
-      });
-    }
   };
 
   const invoiceModel = (order: typeof draft) =>
@@ -252,88 +291,60 @@ export function CartOrderPanel({
   };
 
   return (
-    <aside className="rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
-      <h2 className="text-lg font-extrabold">{t("cart.summaryTitle")}</h2>
+    <aside className="rounded-2xl border bg-card p-2 sm:p-2 lg:sticky lg:top-20">
+      <h2 className={cn(authTitleClass, "pb-2")}>{t("cart.summaryTitle")}</h2>
 
-      <Collapsible
+      <CartSection
+        title={t("cart.personalTitle")}
         open={personalOpen}
         onOpenChange={setPersonalOpen}
-        className="-mx-5 mt-4 overflow-hidden border-y bg-card sm:-mx-6"
+        expandHint={t("cart.sectionExpandHint")}
+        collapseHint={t("cart.sectionCollapseHint")}
+        className="mt-3"
       >
-        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-2 px-5 py-3 text-start sm:px-6">
-          <h3 className="text-sm font-black">{t("cart.personalTitle")}</h3>
-          <ChevronDown
-            className={cn("size-4 shrink-0 transition-transform", personalOpen && "rotate-180")}
-            aria-hidden
+        <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required>
+          <Input
+            id="cart-name"
+            value={contact.name}
+            onChange={(event) => patch({ name: event.target.value })}
+            className="h-11 min-w-0 w-full"
+            autoComplete="name"
+            placeholder={t("cart.namePlaceholder")}
           />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-3 border-t px-5 pb-4 pt-3 sm:px-6">
-          <Field label={t("cart.yourName")} htmlFor="cart-name" error={errors.name} required inline>
-            <Input
-              id="cart-name"
-              value={contact.name}
-              onChange={(event) => patch({ name: event.target.value })}
-              className="h-11 min-w-0 flex-1 basis-0"
-              autoComplete="name"
-              placeholder={t("cart.namePlaceholder")}
-            />
-          </Field>
-          <Field
-            label={t("cart.yourPhone")}
-            htmlFor="cart-phone"
-            error={errors.phone}
-            required
-            inline
-          >
-            <Input
-              id="cart-phone"
-              value={contact.phone}
-              onChange={(event) => patch({ phone: event.target.value })}
-              inputMode="tel"
-              className="ltr-iso h-11 min-w-0 flex-1 basis-0"
-              autoComplete="tel"
-              placeholder={t("cart.phonePlaceholder")}
-            />
-          </Field>
-          <DeliveryAddressFields
-            idPrefix="cart"
-            city={contact.city}
-            address={contact.address}
-            onCityChange={(city) => patch({ city })}
-            onAddressChange={(address) => patch({ address })}
-            errors={{ city: errors.city, address: errors.address }}
-            formatShipping={(usd, option) =>
-              `${option.name} — ${
-                usd > 0
-                  ? `${t("cart.shippingRow")} ${checkoutMoney(usd)}`
-                  : t("cart.shippingFree")
-              }`
-            }
-          />
-        </CollapsibleContent>
-      </Collapsible>
-
-      <div className="mt-4">
-        <Field label={t("cart.chooseCurrency")} htmlFor="cart-currency" inline>
-          <Select
-            value={checkoutCurrency}
-            onValueChange={(currency) => chooseCurrency(currency as Currency)}
-          >
-            <SelectTrigger id="cart-currency" className="h-11 min-w-0 flex-1 basis-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencyChoices.map((currency) => (
-                <SelectItem key={currency} value={currency}>
-                  {currencySymbol(currency)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </Field>
-      </div>
+        <Field
+          label={t("cart.yourPhone")}
+          htmlFor="cart-phone"
+          error={errors.phone}
+          required
+        >
+          <Input
+            id="cart-phone"
+            value={contact.phone}
+            onChange={(event) => patch({ phone: event.target.value })}
+            inputMode="tel"
+            className="ltr-iso h-11 min-w-0 w-full"
+            autoComplete="tel"
+            placeholder={t("cart.phonePlaceholder")}
+          />
+        </Field>
+        <DeliveryAddressFields
+          idPrefix="cart"
+          city={contact.city}
+          address={contact.address}
+          onCityChange={(city) => patch({ city })}
+          onAddressChange={(address) => patch({ address })}
+          errors={{ city: errors.city, address: errors.address }}
+          cityInline={false}
+          formatShipping={(usd, option) =>
+            `${option.name} — ${
+              usd > 0 ? `${t("cart.shippingRow")} ${checkoutMoney(usd)}` : t("cart.shippingFree")
+            }`
+          }
+        />
+      </CartSection>
 
-      <div className="mt-4 grid gap-2.5 border-t pt-3">
+      <div className="mt-2 grid gap-2 border-t border-border pt-2">
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">{t("cart.subtotal")}</span>
           <span className="font-bold">
@@ -373,8 +384,8 @@ export function CartOrderPanel({
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 border-t pt-2.5">
-          <span className="text-sm font-black">{t("common.total")}</span>
-          <span className="text-lg font-black">
+          <span className="text-sm font-semibold">{t("common.total")}</span>
+          <span className="text-base font-semibold tabular-nums sm:text-lg">
             <Money
               usd={app.cartGrandTotalUsd + shippingUsd}
               currency={checkoutCurrency}
@@ -384,37 +395,28 @@ export function CartOrderPanel({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3">
+      <div className="mt-3 grid gap-2.5">
         {marketerShopping ? null : <CouponBox />}
         {blocked && (
           <p role="alert" className="rounded-xl bg-danger-soft p-2.5 text-xs font-bold text-danger">
             {app.cartHasSoldOut ? t("checkout.blockedSoldOut") : t("checkout.paused")}
           </p>
         )}
-        <Collapsible
+        <CartSection
+          title={t("cart.invoiceTitle")}
           open={invoiceOpen}
           onOpenChange={setInvoiceOpen}
-          className="-mx-5 overflow-hidden border-y bg-card sm:-mx-6"
+          expandHint={t("cart.sectionExpandHint")}
+          collapseHint={t("cart.sectionCollapseHint")}
+          ariaLabel={invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
+          bleed
         >
-          <CollapsibleTrigger
-            className="flex min-h-12 w-full items-center justify-between gap-2 px-5 py-3 text-start sm:px-6"
-            aria-label={invoiceOpen ? t("cart.hideInvoice") : t("cart.downloadInvoice")}
-          >
-            <h3 className="text-sm font-black">{t("cart.invoiceTitle")}</h3>
-            <ChevronDown
-              className={cn("size-4 shrink-0 transition-transform", invoiceOpen && "rotate-180")}
-              aria-hidden
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent
-            id="cart-order-invoice"
-            className="grid gap-3 border-t px-5 pb-4 pt-3 sm:px-6"
-          >
-            <FittedPurchaseInvoice model={invoiceModel(draft)} />
+          <FittedPurchaseInvoice model={invoiceModel(draft)} frameless />
+          <div className="px-2">
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full rounded-2xl text-sm font-bold"
+              className="h-11 w-full rounded-xl text-sm font-semibold"
               disabled={pdfBusy}
               onClick={() => {
                 setPdfBusy(true);
@@ -425,11 +427,12 @@ export function CartOrderPanel({
             >
               {pdfBusy ? t("invoice.buildingPdf") : t("invoice.downloadPdf")}
             </Button>
-          </CollapsibleContent>
-        </Collapsible>
+          </div>
+        </CartSection>
         <Button
           disabled={blocked || placing}
-          className="h-12 w-full rounded-2xl text-base font-extrabold"
+          className="h-11 w-full gap-2.5 rounded-xl text-sm font-semibold sm:h-12 sm:text-base"
+          aria-label={placing ? undefined : t("cart.whatsappOrderAria")}
           onClick={() => void place()}
         >
           {placing ? (
@@ -439,15 +442,14 @@ export function CartOrderPanel({
             </>
           ) : (
             <>
-              <MessageCircle className="size-4" aria-hidden />
-              {t("cart.whatsappOrder")}
+              <span>{t("cart.whatsappOrder")}</span>
+              <SocialGlyph channel="whatsapp" className="size-6" />
             </>
           )}
-          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
         </Button>
         <Button
           variant="outline"
-          className="h-11 w-full rounded-2xl text-sm font-bold"
+          className="h-11 w-full rounded-xl text-sm font-semibold"
           onClick={() => void navigate("/shop")}
         >
           {t("cart.continue")}

@@ -169,9 +169,12 @@ export const store = {
   "cart.chooseCity": "اختر المدينة",
   "cart.downloadInvoice": "عرض الفاتورة",
   "cart.hideInvoice": "إخفاء الفاتورة",
-  "cart.whatsappOrder": "إتمام الطلب عبر واتس أب",
+  "cart.whatsappOrder": "إتمام الطلب عبر",
+  "cart.whatsappOrderAria": "إتمام الطلب عبر واتساب",
   "cart.invoicePreview": "معاينة الفاتورة",
   "cart.closeInvoice": "إغلاق",
+  "cart.sectionExpandHint": "اضغط للتوسيع",
+  "cart.sectionCollapseHint": "اضغط للطي",
 
   // ---------- checkout ----------
   "content.aboutTitle": "عن متجر فكرة",

@@ -530,6 +530,9 @@
 }
 
 /* Cart preview: fill طلبك, keep type readable, and drop the scaled 780px sheet. */
+[data-invoice-fit][data-frameless="true"] .purchase-invoice-compact {
+  padding-inline: 0;
+}
 .purchase-invoice-compact {
   width: 100%;
   max-width: 100%;

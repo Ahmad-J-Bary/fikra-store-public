@@ -48,7 +48,7 @@ export function DeliveryAddressFields({
         inline={cityInline}
       >
         <Select {...(city ? { value: city } : {})} onValueChange={onCityChange}>
-          <SelectTrigger id={`${idPrefix}-city`} className="h-11 min-w-0 flex-1 basis-0">
+          <SelectTrigger id={`${idPrefix}-city`} className="h-11 min-w-0 w-full">
             <SelectValue placeholder={t("cart.chooseCity")} />
           </SelectTrigger>
           <SelectContent>

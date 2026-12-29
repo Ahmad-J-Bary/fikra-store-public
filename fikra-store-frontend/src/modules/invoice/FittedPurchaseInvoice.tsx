@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/utils";
 import { PurchaseInvoice } from "./PurchaseInvoice";
 import type { PurchaseInvoiceModel } from "./purchase-invoice-model";
 
@@ -5,18 +6,22 @@ import type { PurchaseInvoiceModel } from "./purchase-invoice-model";
 export function FittedPurchaseInvoice({
   model,
   dense = false,
+  frameless = false,
 }: {
   model: PurchaseInvoiceModel;
   dense?: boolean;
+  /** No outer border/radius — fills the parent (cart accordion). */
+  frameless?: boolean;
 }) {
   return (
     <div
       data-invoice-fit
-      className={
-        dense
-          ? "purchase-invoice-dense w-full overflow-hidden bg-white"
-          : "w-full overflow-hidden rounded-2xl border bg-white"
-      }
+      data-frameless={frameless ? "true" : undefined}
+      className={cn(
+        "w-full overflow-hidden bg-white",
+        dense && "purchase-invoice-dense",
+        !frameless && !dense && "rounded-2xl border",
+      )}
     >
       <PurchaseInvoice model={model} compact />
     </div>

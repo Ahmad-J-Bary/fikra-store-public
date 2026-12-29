@@ -6,9 +6,12 @@ import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
 import { cartLineKey } from "@/app/contexts/model";
 import { EmptyState, ErrorState, Money, QtyStepper, Skeleton } from "@/shared/kit";
-import { USD_TO_SYP } from "@/shared/lib/store-config";
 import { ProductArt } from "@/modules/storefront/components/ProductArt";
 import { CartOrderPanel } from "@/modules/storefront/components/CartOrderPanel";
+import { CurrencySwitch } from "@/modules/storefront/components/chrome/currency-switch";
+import { useCheckoutCurrency } from "@/modules/storefront/components/use-checkout-currency";
+import { useScrolled } from "@/shared/lib/use-scrolled";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 
 export const Route = createFileRoute("/_store/cart")({
@@ -20,8 +23,8 @@ function CartPage() {
   const app = useApp();
   const { t } = app;
   const [holdingOrder, setHoldingOrder] = useState(false);
-  const checkoutCurrency = app.checkoutCurrency ?? app.currency;
-  const checkoutRate = checkoutCurrency === "SYP" ? USD_TO_SYP : 1;
+  const scrolled = useScrolled();
+  const { checkoutCurrency, checkoutRate, setCheckoutCurrency } = useCheckoutCurrency();
 
   if (!app.hydrated || !app.catalogReady) {
     return (
@@ -60,26 +63,38 @@ function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-5 pb-4 sm:pt-6">
-      <div className="flex items-center gap-2.5">
-        <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t("cart.title")}</h1>
-        <span className="ltr-iso grid min-w-7 place-items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs font-black text-muted-foreground">
-          {app.cartCount}
-        </span>
+    <div className="mx-auto max-w-6xl px-2 pt-2 pb-3 sm:px-2">
+      <div
+        className={cn(
+          "fikra-sticky-filters sticky top-16 z-30 -mx-2 bg-background/95 px-2 pt-1 backdrop-blur-sm md:top-18.5",
+          scrolled && "border-b border-border/80 pb-2",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <h1 className="truncate text-2xl font-black tracking-tight md:text-3xl">
+              {t("cart.title")}
+            </h1>
+            <span className="ltr-iso grid min-w-7 shrink-0 place-items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+              {app.cartCount}
+            </span>
+          </div>
+          <CurrencySwitch value={checkoutCurrency} onChange={setCheckoutCurrency} />
+        </div>
       </div>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-label={t("cart.title")} className="rounded-3xl border bg-card p-4 sm:p-7">
-          <ul className="divide-y">
+      <div className="mt-2 grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_min(400px,38vw)]">
+        <section aria-label={t("cart.title")} className="rounded-2xl border bg-card p-2">
+          <ul className="divide-y divide-border">
             {app.cartDetails.map(({ product, color, colorId, qty, lineUsd }) => (
               <li
                 key={cartLineKey({ productId: product.id, colorId })}
-                className="flex items-start gap-3 py-4 first:pt-0 last:pb-0 sm:gap-4 sm:py-5"
+                className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0 sm:gap-3 sm:py-3.5"
               >
                 <Link
                   to="/product/$"
                   params={{ _splat: product.slug }}
-                  className="size-22 shrink-0 overflow-hidden rounded-2xl sm:size-28"
+                  className="size-20 shrink-0 overflow-hidden rounded-xl sm:size-24"
                 >
                   {color?.image ? (
                     <img
@@ -101,7 +116,7 @@ function CartPage() {
                   <Link
                     to="/product/$"
                     params={{ _splat: product.slug }}
-                    className="line-clamp-2 text-sm font-extrabold leading-snug hover:underline sm:text-base"
+                    className="line-clamp-2 text-sm font-semibold leading-snug hover:underline"
                   >
                     {product.name.ar}
                   </Link>
@@ -124,7 +139,7 @@ function CartPage() {
                   {product.availability === "soldout" && (
                     <p className="text-xs font-bold text-danger">{t("cart.soldOutLine")}</p>
                   )}
-                  <p className="mt-0.5 text-sm font-extrabold sm:text-base">
+                  <p className="mt-0.5 text-sm font-semibold tabular-nums">
                     <Money usd={lineUsd} currency={checkoutCurrency} rate={checkoutRate} />
                   </p>
                 </div>
