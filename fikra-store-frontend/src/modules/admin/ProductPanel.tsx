@@ -28,21 +28,27 @@ import { AdminSheet, PanelSection, SwitchRow } from "@/modules/admin/panels";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-import { AvailabilitySegmented, BlockTitle, ToggleRow } from "@/modules/admin/product-panel-fields-a";
+  AvailabilitySegmented,
+  BlockTitle,
+  ToggleRow,
+} from "@/modules/admin/product-panel-fields-a";
 import { PriceField, DiscountBlock } from "@/modules/admin/product-panel-fields-b";
-import { buildPanelProduct, computePanelPrices, emptyForm, num, slugify, uploadPanelMedia, validatePanelForm } from "@/modules/admin/product-panel-utils";
+import {
+  buildPanelProduct,
+  computePanelPrices,
+  emptyForm,
+  num,
+  slugify,
+  uploadPanelMedia,
+  validatePanelForm,
+} from "@/modules/admin/product-panel-utils";
 import type { ProductColor } from "@/modules/admin/product-editor-utils";
 import { PanelBasics } from "@/modules/admin/panel/panel-basics";
 import { PanelMedia } from "@/modules/admin/panel/panel-media";
 import { PanelTiers } from "@/modules/admin/panel/panel-tiers";
-interface FormState {
+export interface FormState {
   images: string[];
   colors: ProductColor[];
   videoUrl: string;
@@ -69,7 +75,8 @@ interface FormState {
   isNew: boolean;
   barcode: string;
 }
-type PanelSectionKey = "basics" | "media" | "colors" | "retail" | "half" | "wholesale" | "extras";
+export type PanelSectionKey =
+  "basics" | "media" | "colors" | "retail" | "half" | "wholesale" | "extras";
 export function ProductPanel({
   product = null,
   duplicate = false,
@@ -138,7 +145,7 @@ export function ProductPanel({
     const slug = slugify(name) || `cat-${Date.now()}`;
     app.saveCategory({
       slug,
-      name: { ar: name},
+      name: { ar: name },
       active: true,
       order: app.categories.length,
     });
@@ -240,9 +247,42 @@ export function ProductPanel({
             </p>
           )}
           <div className="grid gap-2.5">
-            <PanelBasics {...{ addCategory, app, categoryOpen, errors, form, newCategory, patch, sectionProps, setCategoryOpen, setErrors, setNewCategory, t }} />
-            <PanelMedia {...{ errors, form, imagesInput, money, patch, prices, sectionProps, setErrors, symbol, t, uploadFiles, uploading, videoInput }} />
-            <PanelTiers {...{ errors, form, money, patch, prices, sectionProps, setErrors, symbol, t }} />
+            <PanelBasics
+              {...{
+                addCategory,
+                app,
+                categoryOpen,
+                errors,
+                form,
+                newCategory,
+                patch,
+                sectionProps,
+                setCategoryOpen,
+                setErrors,
+                setNewCategory,
+                t,
+              }}
+            />
+            <PanelMedia
+              {...{
+                errors,
+                form,
+                imagesInput,
+                money,
+                patch,
+                prices,
+                sectionProps,
+                setErrors,
+                symbol,
+                t,
+                uploadFiles,
+                uploading,
+                videoInput,
+              }}
+            />
+            <PanelTiers
+              {...{ errors, form, money, patch, prices, sectionProps, setErrors, symbol, t }}
+            />
           </div>
         </div>
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-surface-muted/60 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:flex-nowrap md:p-3">

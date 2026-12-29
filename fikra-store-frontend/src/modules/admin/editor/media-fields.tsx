@@ -242,7 +242,6 @@ export function EditorMediaFields(props: Record<string, any>) {
 
           <section className="rounded-3xl border bg-card p-4">
             <h2 className="font-black">{t("editor.colors")}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{t("editor.colorsHint")}</p>
             <div className="mt-3">
               <ProductColorsField
                 colors={form.colors}

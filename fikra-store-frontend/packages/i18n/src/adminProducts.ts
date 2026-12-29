@@ -180,7 +180,6 @@ export const adminProducts = {
   "editor.addImage": "أضف صورة",
   "editor.imageCount": "صورة",
   "editor.colors": "ألوان المنتج",
-  "editor.colorsHint": "أضف لوناً واربطه بصورة من صور المنتج. الصورة اختيارية.",
   "editor.noColors": "لا ألوان لهذا المنتج.",
   "editor.colorName": "اسم اللون",
   "editor.colorNamePlaceholder": "مثال: أحمر",

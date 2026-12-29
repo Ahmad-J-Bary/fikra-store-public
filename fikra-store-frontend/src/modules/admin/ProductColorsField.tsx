@@ -9,6 +9,15 @@ import type { ProductColor } from "@/modules/admin/product-editor-utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
+function isLightColor(hex: string): boolean {
+  const clean = normalizeHex(hex).slice(1);
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
 /**
  * Manage the product colors: pick a color from the preset palette or a custom
  * hex value, then link it to a product image, a media library image or a new
@@ -35,9 +44,7 @@ export function ProductColorsField({
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   // Only the images of this product (plus the current color image while editing).
-  const imageChoices = Array.from(
-    new Set(image ? [...images, image] : images),
-  );
+  const imageChoices = Array.from(new Set(image ? [...images, image] : images));
   const previewUrl = mediaUrl(image);
   const cleanHex = hex.trim() ? normalizeHex(hex) : "";
 
@@ -64,9 +71,7 @@ export function ProductColorsField({
       return;
     }
     const nextColor: ProductColor = {
-      id:
-        editingId ??
-        `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      id: editingId ?? `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       name: cleanName,
       hex: cleanHex || undefined,
       image: image || undefined,
@@ -110,14 +115,23 @@ export function ProductColorsField({
         <ul className="grid gap-2">
           {colors.map((color) => {
             const colorSrc = mediaUrl(color.image);
+            const light = color.hex ? isLightColor(color.hex) : false;
             return (
               <li
                 key={color.id}
+                style={color.hex ? { backgroundColor: color.hex } : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl border bg-surface p-2 transition",
+                  "flex items-center gap-2.5 rounded-xl border p-2 transition",
+                  color.hex
+                    ? light
+                      ? "border-black/10 text-neutral-900"
+                      : "border-white/20 text-white"
+                    : "border-border bg-surface text-foreground",
                   editingId === color.id
-                    ? "border-primary/60 bg-accent/30"
-                    : "hover:bg-surface-muted/60",
+                    ? "ring-2 ring-primary ring-offset-2 ring-offset-card"
+                    : color.hex
+                      ? "hover:brightness-105"
+                      : "hover:bg-surface-muted/60",
                 )}
               >
                 {colorSrc ? (
@@ -125,25 +139,20 @@ export function ProductColorsField({
                     src={colorSrc}
                     alt={color.name}
                     loading="lazy"
-                    className="size-10 shrink-0 rounded-lg border object-cover"
+                    className="size-11 shrink-0 rounded-lg border border-white/40 object-cover shadow-sm"
                   />
                 ) : (
                   <span
                     aria-hidden
-                    className="grid size-10 shrink-0 place-items-center rounded-lg border text-[9px] font-bold text-muted-foreground"
-                    style={
-                      color.hex
-                        ? { background: color.hex }
-                        : undefined
-                    }
+                    className="grid size-11 shrink-0 place-items-center rounded-lg border border-current/25 bg-current/10"
                   >
-                    {!color.hex && t("editor.colorNoImage")}
+                    <Palette className="size-4 opacity-70" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold">{color.name}</span>
+                  <span className="block truncate text-sm font-extrabold">{color.name}</span>
                   {color.hex && (
-                    <span className="ltr-iso block text-[10px] text-muted-foreground">
+                    <span className="ltr-iso block text-[10px] font-medium opacity-75">
                       {color.hex}
                     </span>
                   )}
@@ -153,7 +162,14 @@ export function ProductColorsField({
                   aria-label={t("editor.editColor")}
                   title={t("editor.editColor")}
                   onClick={() => startEdit(color)}
-                  className="grid size-9 shrink-0 place-items-center rounded-lg border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg border transition md:size-8",
+                    color.hex
+                      ? light
+                        ? "border-black/15 bg-white/50 text-neutral-700 hover:bg-white/80"
+                        : "border-white/25 bg-white/10 text-white hover:bg-white/25"
+                      : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
                 >
                   <Pencil className="size-3.5" aria-hidden />
                 </button>
@@ -165,7 +181,14 @@ export function ProductColorsField({
                     if (editingId === color.id) reset();
                     onChange(colors.filter((item) => item.id !== color.id));
                   }}
-                  className="grid size-9 shrink-0 place-items-center rounded-lg border text-danger transition hover:bg-danger-soft"
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg border transition md:size-8",
+                    color.hex
+                      ? light
+                        ? "border-black/15 bg-white/50 text-neutral-700 hover:border-danger hover:bg-danger hover:text-white"
+                        : "border-white/25 bg-white/10 text-white hover:border-danger hover:bg-danger"
+                      : "border-border text-danger hover:bg-danger-soft",
+                  )}
                 >
                   <X className="size-4" aria-hidden />
                 </button>
@@ -200,7 +223,7 @@ export function ProductColorsField({
 
         <div className="grid gap-1.5">
           <span className="text-sm font-bold">{t("editor.colorPalette")}</span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-9 justify-items-center gap-1.5">
             {COLOR_PRESETS.map((preset) => {
               const active = cleanHex.toLowerCase() === preset.hex.toLowerCase();
               return (
@@ -212,7 +235,7 @@ export function ProductColorsField({
                   title={preset.name}
                   aria-pressed={active}
                   className={cn(
-                    "grid size-8 place-items-center rounded-full border-2 shadow-sm transition hover:scale-110",
+                    "grid aspect-square w-full max-w-9 place-items-center rounded-full border-2 shadow-sm transition hover:scale-110",
                     active ? "border-primary ring-2 ring-primary/30" : "border-border",
                   )}
                   style={{ background: preset.hex }}
@@ -238,7 +261,7 @@ export function ProductColorsField({
               maxLength={30}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("editor.colorNamePlaceholder")}
-              className="h-11 text-base md:h-9 md:text-xs"
+              className="h-10 text-sm md:h-9 md:text-xs"
             />
           </label>
           <div className="grid gap-1">
@@ -249,7 +272,7 @@ export function ProductColorsField({
                 value={isValidHex(cleanHex) ? cleanHex : "#000000"}
                 onChange={(event) => setHex(event.target.value.toUpperCase())}
                 aria-label={t("editor.colorHex")}
-                className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border bg-surface p-1 md:h-9"
+                className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border bg-surface p-1 md:h-9"
               />
               <Input
                 value={hex}
@@ -260,7 +283,7 @@ export function ProductColorsField({
                 placeholder="#EF4444"
                 maxLength={7}
                 dir="ltr"
-                className="ltr-iso h-11 min-w-0 flex-1 text-base md:h-9 md:text-xs"
+                className="ltr-iso h-10 min-w-0 flex-1 text-sm md:h-9 md:text-xs"
               />
             </div>
           </div>
@@ -320,9 +343,7 @@ export function ProductColorsField({
             </button>
             {imageChoices.map((url) => {
               const active = image === url;
-              const usedBy = colors.find(
-                (color) => color.id !== editingId && color.image === url,
-              );
+              const usedBy = colors.find((color) => color.id !== editingId && color.image === url);
               return (
                 <button
                   key={url}
@@ -333,9 +354,7 @@ export function ProductColorsField({
                   title={usedBy ? `${usedBy.name} — ${t("editor.colorImageUsed")}` : undefined}
                   className={cn(
                     "relative aspect-square overflow-hidden rounded-lg border transition",
-                    active
-                      ? "ring-2 ring-primary ring-offset-1"
-                      : "opacity-80 hover:opacity-100",
+                    active ? "ring-2 ring-primary ring-offset-1" : "opacity-80 hover:opacity-100",
                   )}
                 >
                   <img
@@ -367,9 +386,7 @@ export function ProductColorsField({
                 alt=""
                 className="size-8 shrink-0 rounded-md border object-cover"
               />
-              <span className="min-w-0 flex-1 truncate">
-                {t("editor.colorImageSelected")}
-              </span>
+              <span className="min-w-0 flex-1 truncate">{t("editor.colorImageSelected")}</span>
               <button
                 type="button"
                 onClick={() => setImage("")}

@@ -185,9 +185,6 @@ export function PanelMedia(props: Record<string, any>) {
               badge={form.colors.length > 0 ? String(form.colors.length) : undefined}
               {...sectionProps("colors")}
             >
-              <p className="text-[11px] leading-snug text-muted-foreground">
-                {t("editor.colorsHint")}
-              </p>
               <ProductColorsField
                 colors={form.colors}
                 images={form.images}

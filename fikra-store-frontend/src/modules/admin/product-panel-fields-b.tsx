@@ -120,6 +120,9 @@ const availabilitySegments = [
   text: string;
 }>;
 
+/** Shared sizing for panel inputs: compact on phones, tighter on desktop. */
+export const panelFieldClass = "h-10 min-w-0 text-sm md:h-9 md:text-xs";
+
 /** Compact three-way switch: one track, one sliding thumb, no extra height. */
 export function PriceField({
   id,
@@ -168,10 +171,7 @@ export function PriceField({
                 : event.target.value.replace(/[^\d.]/g, ""),
             )
           }
-          className={cn(
-            "ltr-iso h-11 min-w-0 flex-1 text-base font-black md:h-9 md:text-xs",
-            error && "border-danger",
-          )}
+          className={cn("ltr-iso font-black", panelFieldClass, "flex-1", error && "border-danger")}
           placeholder={placeholder}
         />
       </div>
@@ -229,7 +229,7 @@ export function DiscountBlock({
                   onClick={() => onType(option)}
                   aria-pressed={type === option}
                   className={cn(
-                    "h-10 rounded-md px-3 text-[11px] font-bold transition md:h-7 md:px-2",
+                    "h-10 rounded-md px-3 text-[11px] font-bold transition md:h-9 md:px-2.5",
                     type === option
                       ? "bg-primary text-primary-foreground shadow-card"
                       : "text-muted-foreground hover:bg-muted",
@@ -247,7 +247,8 @@ export function DiscountBlock({
                 placeholder={t("editor.discountValue")}
                 onChange={(event) => onValue(event.target.value.replace(/[^\d.]/g, ""))}
                 className={cn(
-                  "ltr-iso h-11 w-full text-base md:h-8 md:text-xs",
+                  "ltr-iso w-full",
+                  panelFieldClass,
                   type === "percent" && "pe-8 md:pe-7",
                   error && "border-danger",
                 )}
