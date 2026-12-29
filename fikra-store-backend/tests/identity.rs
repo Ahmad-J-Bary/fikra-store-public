@@ -42,7 +42,14 @@ async fn admin_login_opens_a_session() {
     assert_eq!(body["user"]["role"], "admin");
     let cookie = cookie.expect("session cookie");
 
-    let (status, me, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&cookie)).await;
+    let (status, me, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/auth/admin/me",
+        None,
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["user"]["email"], email);
 }
@@ -86,8 +93,8 @@ async fn customer_is_blocked_from_admin_routes() {
         Some(&cookie),
     )
     .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
-    assert_eq!(body["code"], "forbidden");
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["code"], "unauthorized");
 
     let (status, _, _) = send(
         &app,
@@ -97,7 +104,7 @@ async fn customer_is_blocked_from_admin_routes() {
         Some(&cookie),
     )
     .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     cleanup_phone(&app, &phone).await;
 }
@@ -109,6 +116,73 @@ async fn guest_cannot_read_admin_routes() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let (status, _, _) = send(&app, Method::GET, "/api/v1/admin/orders", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn admin_login_sets_admin_cookie_and_store_me_ignores_it() {
+    let app = setup().await;
+    let email = format!("{}@example.test", unique("admin-cookie"));
+    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    sqlx::query("INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,'Admin','','admin')")
+        .bind(Uuid::new_v4())
+        .bind(&email)
+        .bind(hash)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+
+    let (status, _, cookie) = send(
+        &app,
+        Method::POST,
+        "/api/v1/auth/login",
+        Some(json!({ "email": email, "password": "admin12345" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let cookie = cookie.expect("admin login sets a cookie");
+    assert!(
+        cookie.starts_with("admin_session="),
+        "admin login must set admin_session, got {cookie}"
+    );
+
+    let (status, _, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&cookie)).await;
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "store /auth/me must ignore the admin cookie"
+    );
+
+    let (status, me, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/auth/admin/me",
+        None,
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me["user"]["role"], "admin");
+}
+
+#[tokio::test]
+async fn store_cookie_cannot_open_admin_routes() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+    assert!(cookie.starts_with("session="));
+
+    let (status, _, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/admin/users",
+        None,
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    cleanup_phone(&app, &phone).await;
 }
 
 #[tokio::test]

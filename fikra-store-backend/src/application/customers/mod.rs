@@ -9,5 +9,5 @@ pub use admin::{
 };
 pub use storefront::{
     MerchantApplicationInput, apply_merchant, list_tiers, my_merchant_application, tier_for_phone,
-    update_profile,
+    update_merchant_store_name, update_profile,
 };

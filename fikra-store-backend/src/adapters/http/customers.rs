@@ -1,14 +1,14 @@
 //! Customer profile, price tiers, and merchant applications.
 
 use crate::adapters::http::auth::{CustomerSession, current_admin, current_user};
+use crate::adapters::http::{PageQuery, normalize_page};
 use crate::application::customers as customer_use_cases;
 use crate::application::records::{CustomerDto, MerchantApplicationState, PhoneTier, UserRow};
 use crate::errors::AppError;
 use crate::state::AppState;
-use crate::adapters::http::{PageQuery, normalize_page};
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -19,7 +19,9 @@ pub fn router() -> Router<AppState> {
         .route("/tier", get(tier_by_phone))
         .route(
             "/merchant-application",
-            get(my_merchant_application).post(apply_merchant),
+            get(my_merchant_application)
+                .post(apply_merchant)
+                .patch(update_merchant_store_name),
         )
 }
 
@@ -39,6 +41,11 @@ pub struct UpdateProfileRequest {
     pub phone: Option<String>,
     #[serde(default, alias = "displayCurrency")]
     pub display_currency: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct UpdateMerchantStoreRequest {
+    pub store_name: String,
 }
 
 #[derive(Deserialize)]
@@ -99,6 +106,16 @@ async fn my_merchant_application(
 ) -> Result<Json<MerchantApplicationState>, AppError> {
     Ok(Json(
         customer_use_cases::my_merchant_application(&state, &user.phone).await?,
+    ))
+}
+
+async fn update_merchant_store_name(
+    State(state): State<AppState>,
+    CustomerSession(user): CustomerSession,
+    Json(body): Json<UpdateMerchantStoreRequest>,
+) -> Result<Json<MerchantApplicationState>, AppError> {
+    Ok(Json(
+        customer_use_cases::update_merchant_store_name(&state, &user, &body.store_name).await?,
     ))
 }
 

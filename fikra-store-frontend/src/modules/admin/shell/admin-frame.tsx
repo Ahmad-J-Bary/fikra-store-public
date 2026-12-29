@@ -21,8 +21,9 @@ import {
 import { useState, type ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { StoreTheme } from "@/modules/storefront/theme/StoreTheme";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
+import { StoreTheme } from "@/shared/brand/StoreTheme";
+import { BrandMark } from "@/shared/brand/BrandMark";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -140,14 +141,14 @@ export function AdminFrame(props: Record<string, any>) {
             </SheetHeader>
             <Sidebar onNavigate={() => setMobileNav(false)} />
             <div className="grid gap-1 border-t p-3">
-              <AppLink
-                href="/"
+              <a
+                href={storefrontUrl("/")}
                 onClick={() => setMobileNav(false)}
                 className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold hover:bg-muted"
               >
                 <ExternalLink className="size-4.5" aria-hidden />
                 {t("common.viewStore")}
-              </AppLink>
+              </a>
             </div>
           </SheetContent>
         </Sheet>

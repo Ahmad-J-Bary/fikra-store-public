@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { useAppLocation } from "@/shared/navigation";
 import { AppContext, type AppContextValue } from "@/app/contexts/app-context";
 import { themeForMode } from "@/shared/lib/palettes";
-import { ThemeRoot } from "@/modules/storefront/theme/ThemeRoot";
+import { ThemeRoot } from "@/shared/brand/ThemeRoot";
 import { useBaseStore } from "@/app/contexts/use-base-store";
 import { useCatalog } from "@/app/contexts/use-catalog";
 import { useAdminData } from "@/app/contexts/use-admin-data";
@@ -14,6 +14,7 @@ import { useOrderCallbacks } from "@/app/contexts/use-order-callbacks";
 import { useStorefrontActions } from "@/app/contexts/use-storefront-actions";
 import { useAdminActions } from "@/app/contexts/use-admin-actions";
 import { StoreBridgeProvider } from "@fikra/hooks";
+import { blocksDiscountCoupon } from "@/shared/lib/store-session";
 
 export type {
   Mode,
@@ -32,8 +33,14 @@ export type {
 export { useApp } from "@/app/contexts/app-context";
 export { AppProvider };
 
-function AppProvider({ children }: { children: ReactNode }) {
-  const base = useBaseStore();
+function AppProvider({
+  children,
+  surface = "store",
+}: {
+  children: ReactNode;
+  surface?: "store" | "admin";
+}) {
+  const base = useBaseStore(surface);
   const {
     state,
     setState,
@@ -56,7 +63,14 @@ function AppProvider({ children }: { children: ReactNode }) {
     marketerMe?.status === "active" && marketerMe.personalDiscountEnabled
       ? marketerMe.personalDiscountPct
       : 0;
-  const catalog = useCatalog({ state, setState, customerTier, marketerPersonalPct });
+  const blocksCoupon = blocksDiscountCoupon(customerTier, marketerSignedIn);
+  const catalog = useCatalog({
+    state,
+    setState,
+    customerTier,
+    marketerPersonalPct,
+    blocksCoupon,
+  });
   const data = useAdminData({
     state,
     setState,
@@ -67,12 +81,15 @@ function AppProvider({ children }: { children: ReactNode }) {
     setMerchantApplications: base.setMerchantApplications,
     mediaQuota: base.mediaQuota,
     setMediaQuota: base.setMediaQuota,
+    enabled: surface === "admin",
   });
   const orders = useOrderCallbacks({
     state,
     setState,
     patch,
     reloadCatalog: catalog.reloadCatalog,
+    customerTier,
+    marketerSignedIn,
   });
   const storefront = useStorefrontActions({
     state,
@@ -80,9 +97,11 @@ function AppProvider({ children }: { children: ReactNode }) {
     patch,
     customerTier,
     refreshProgramSession,
+    surface,
   });
   const { pathname } = useAppLocation();
-  const surfaceMode = pathname.startsWith("/admin") ? state.adminMode : state.customerMode;
+  const surfaceMode =
+    surface === "admin" || pathname.startsWith("/admin") ? state.adminMode : state.customerMode;
   const theme = useMemo(() => themeForMode(state.theme, surfaceMode), [state.theme, surfaceMode]);
   const admin = useAdminActions({
     state,

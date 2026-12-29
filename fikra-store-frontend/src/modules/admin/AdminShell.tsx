@@ -13,7 +13,8 @@ import {
 import { useState, type ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { StoreTheme } from "@/modules/storefront/theme/StoreTheme";
+import { StoreTheme } from "@/shared/brand/StoreTheme";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { Button } from "@/shared/ui/button";
 import { AdminHeader } from "@/modules/admin/shell/admin-header";
 import { AdminFrame } from "@/modules/admin/shell/admin-frame";
@@ -80,7 +81,7 @@ export function AdminGuard() {
           <AppLink href="/admin/login">{t("common.signIn")}</AppLink>
         </Button>
         <Button variant="ghost" asChild>
-          <AppLink href="/">{t("common.viewStore")}</AppLink>
+          <a href={storefrontUrl("/")}>{t("common.viewStore")}</a>
         </Button>
       </div>
     </div>

@@ -21,8 +21,9 @@ import {
 import { useState, type ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { StoreTheme } from "@/modules/storefront/theme/StoreTheme";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
+import { StoreTheme } from "@/shared/brand/StoreTheme";
+import { BrandMark } from "@/shared/brand/BrandMark";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -83,13 +84,13 @@ export function AdminHeader(props: Record<string, any>) {
         <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
 
         <div className="ms-auto flex items-center gap-1.5">
-          <AppLink
-            href="/"
+          <a
+            href={storefrontUrl("/")}
             className="hidden min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:inline-flex"
           >
             <ExternalLink className="size-4" aria-hidden />
             {t("common.viewStore")}
-          </AppLink>
+          </a>
 
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -180,11 +181,11 @@ export function AdminHeader(props: Record<string, any>) {
               <DropdownMenuLabel>{t("demo.admin")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <AppLink href="/">{t("common.viewStore")}</AppLink>
+                <a href={storefrontUrl("/")}>{t("common.viewStore")}</a>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
-                  app.setRole("guest");
+                  app.signOut();
                   void navigate("/admin/login");
                 }}
               >

@@ -1,7 +1,7 @@
 //! Marketers: apply, sign in, read the code and commission, and admin screens.
 
 use crate::adapters::http::auth::{
-    create_session, current_admin, current_user, parse_client_mode, session_cookie,
+    create_session, current_admin, current_user, optional_user, parse_client_mode, session_cookie,
 };
 use crate::adapters::http::{PageQuery, normalize_page};
 use crate::application::marketers as marketer_use_cases;
@@ -217,9 +217,11 @@ async fn me(
 
 async fn code_info(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(code): Path<String>,
 ) -> Result<Json<crate::application::records::CodeInfo>, AppError> {
-    let info = marketer_use_cases::code_info(&state, &code).await?;
+    let user = optional_user(&state, &headers).await?;
+    let info = marketer_use_cases::code_info(&state, &code, user.as_ref()).await?;
     Ok(Json(info))
 }
 

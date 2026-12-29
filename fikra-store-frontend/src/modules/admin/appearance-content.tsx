@@ -1,25 +1,13 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Monitor, Moon, Save, Smartphone, Sun, Tablet, Undo2 } from "lucide-react";
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import { toast } from "sonner";
 import { useApp, type Theme } from "@/shared/lib/app-state";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
 import { contrastRatio, readableOn } from "@/shared/lib/contrast";
-import { PALETTE_KEYS, paletteColors, paletteTokens, storeThemeStyle } from "@/shared/lib/palettes";
-import type { Mode, Palette as PaletteName } from "@/shared/lib/palettes";
-import { AdminShell } from "@/modules/admin/AdminShell";
-import { ProductCard } from "@/modules/storefront/components/ProductCard";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
-
+import { PALETTE_KEYS, paletteColors, paletteTokens } from "@/shared/lib/palettes";
+import type { Mode } from "@/shared/lib/palettes";
 import { Group, DraftPreview, colorKeys, paletteKeys } from "@/modules/admin/appearance-preview";
-export const Route = createFileRoute("/admin/appearance")({
-  beforeLoad: () => {
-    throw redirect({ to: "/admin/settings/$section", params: { section: "appearance" } });
-  },
-  head: () => ({ meta: [{ title: "المظهر | إدارة المتجر" }] }),
-  component: AppearancePage,
-});
+
 export function AppearanceContent() {
   const app = useApp();
   const { t } = app;
@@ -262,30 +250,5 @@ export function AppearanceContent() {
         </div>
       )}
     </>
-  );
-}
-
-function AppearancePage() {
-  const app = useApp();
-  const { t } = app;
-  return (
-    <AdminShell
-      title={t("appearance.title")}
-      wide
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <span aria-hidden>›</span>
-          <span className="font-bold text-foreground">{t("appearance.title")}</span>
-        </nav>
-      }
-    >
-      <AppearanceContent />
-    </AdminShell>
   );
 }

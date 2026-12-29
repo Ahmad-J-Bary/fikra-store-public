@@ -11,11 +11,13 @@ export function useCatalog({
   setState,
   customerTier,
   marketerPersonalPct = 0,
+  blocksCoupon = false,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   customerTier: PriceTier;
   marketerPersonalPct?: number;
+  blocksCoupon?: boolean;
 }) {
   const [catalogReady, setCatalogReady] = useState(false);
   // The catalog comes from the API. The API also drops the rows this customer type may not see.
@@ -203,7 +205,13 @@ export function useCatalog({
   const cartCount = cartDetails.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalUsd = cartDetails.reduce((sum, l) => sum + l.lineUsd, 0);
   const cartHasSoldOut = cartDetails.some((l) => l.product.availability === "soldout");
-  const discountPct = marketerPersonalPct > 0 ? marketerPersonalPct : (state.coupon?.pct ?? 0);
+  useEffect(() => {
+    if (!blocksCoupon || !state.coupon) return;
+    setState((prev) => (prev.coupon ? { ...prev, coupon: null } : prev));
+  }, [blocksCoupon, setState, state.coupon]);
+
+  const discountPct =
+    marketerPersonalPct > 0 ? marketerPersonalPct : blocksCoupon ? 0 : (state.coupon?.pct ?? 0);
   const couponDiscountUsd = discountPct > 0 ? Math.round(cartTotalUsd * discountPct) / 100 : 0;
   const cartGrandTotalUsd = Math.max(0, cartTotalUsd - couponDiscountUsd);
 

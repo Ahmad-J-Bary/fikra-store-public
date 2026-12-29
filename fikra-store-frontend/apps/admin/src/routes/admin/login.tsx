@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -7,8 +7,9 @@ import { api } from "@/shared/lib/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Field } from "@/shared/kit";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
-import { StoreTheme } from "@/modules/storefront/theme/StoreTheme";
+import { BrandMark } from "@/shared/brand/BrandMark";
+import { StoreTheme } from "@/shared/brand/StoreTheme";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
@@ -39,6 +40,7 @@ function AdminLogin() {
       .login(email, password)
       .then((result) => {
         if (result.user.role !== "admin") {
+          void api.logout();
           setError(t("auth.wrongCode"));
           return;
         }
@@ -58,13 +60,13 @@ function AdminLogin() {
         <div className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-card">
           <div className="flex items-center justify-between">
             <BrandMark className="size-12" />
-            <Link
-              to="/"
+            <a
+              href={storefrontUrl("/")}
               className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
               {t("common.viewStore")}
-            </Link>
+            </a>
           </div>
 
           <h1 className="mt-4 text-2xl font-black">{t("auth.adminTitle")}</h1>

@@ -2,7 +2,7 @@
 
 use crate::application::records::UserRow;
 use crate::domain::identity::{
-    ClientMode, SESSION_COOKIE, SESSION_REMEMBER_DAYS, SESSION_SHORT_DAYS,
+    ADMIN_SESSION_COOKIE, ClientMode, SESSION_COOKIE, SESSION_REMEMBER_DAYS, SESSION_SHORT_DAYS,
 };
 use crate::errors::AppError;
 use crate::state::AppState;
@@ -13,9 +13,14 @@ use axum::http::{HeaderMap, header};
 use chrono::Duration;
 use uuid::Uuid;
 
-/// Read a Bearer token from Authorization, then fall back to the session cookie.
+/// Read a Bearer token from Authorization, then fall back to the store session cookie.
 pub fn session_token(headers: &HeaderMap) -> Option<String> {
     bearer_token(headers).or_else(|| cookie_token(headers))
+}
+
+/// Admin routes read Bearer first, then the admin cookie. The store cookie is ignored.
+pub fn admin_session_token(headers: &HeaderMap) -> Option<String> {
+    bearer_token(headers).or_else(|| cookie_named(headers, ADMIN_SESSION_COOKIE))
 }
 
 pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
@@ -28,10 +33,19 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
 }
 
 pub fn cookie_token(headers: &HeaderMap) -> Option<String> {
+    cookie_named(headers, SESSION_COOKIE)
+}
+
+pub fn admin_cookie_token(headers: &HeaderMap) -> Option<String> {
+    cookie_named(headers, ADMIN_SESSION_COOKIE)
+}
+
+fn cookie_named(headers: &HeaderMap, name: &str) -> Option<String> {
     let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    let prefix = format!("{name}=");
     raw.split(';').find_map(|part| {
         part.trim()
-            .strip_prefix(&format!("{SESSION_COOKIE}="))
+            .strip_prefix(&prefix)
             .map(|value| value.to_string())
     })
 }
@@ -102,7 +116,13 @@ pub async fn optional_user(
 
 /// Resolve the signed-in admin, or return 401/403.
 pub async fn current_admin(state: &AppState, headers: &HeaderMap) -> Result<UserRow, AppError> {
-    let user = current_user(state, headers).await?;
+    let token = admin_session_token(headers)
+        .ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
+    let user = state
+        .store
+        .session_user(&state.tokens.hash_token(&token))
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Session expired".into()))?;
     if user.role != "admin" {
         return Err(AppError::Forbidden("Admin access required".into()));
     }
@@ -118,23 +138,39 @@ fn cookie_suffix(state: &AppState) -> &'static str {
 }
 
 pub fn session_cookie(state: &AppState, token: &str, remember: bool) -> String {
+    named_cookie(state, SESSION_COOKIE, token, remember)
+}
+
+pub fn admin_session_cookie(state: &AppState, token: &str, remember: bool) -> String {
+    named_cookie(state, ADMIN_SESSION_COOKIE, token, remember)
+}
+
+fn named_cookie(state: &AppState, name: &str, token: &str, remember: bool) -> String {
     if remember {
         format!(
-            "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+            "{name}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
             SESSION_REMEMBER_DAYS * 24 * 60 * 60,
             cookie_suffix(state)
         )
     } else {
         format!(
-            "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/{}",
+            "{name}={token}; HttpOnly; SameSite=Lax; Path=/{}",
             cookie_suffix(state)
         )
     }
 }
 
 pub fn clear_cookie(state: &AppState) -> String {
+    clear_named_cookie(state, SESSION_COOKIE)
+}
+
+pub fn clear_admin_cookie(state: &AppState) -> String {
+    clear_named_cookie(state, ADMIN_SESSION_COOKIE)
+}
+
+fn clear_named_cookie(state: &AppState, name: &str) -> String {
     format!(
-        "{SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{}",
+        "{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{}",
         cookie_suffix(state)
     )
 }

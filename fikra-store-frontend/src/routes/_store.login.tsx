@@ -104,7 +104,7 @@ function LoginPage() {
         return;
       }
       if (result.user.role !== "customer") {
-        await api.logout();
+        await (result.user.role === "admin" ? api.adminLogout() : api.logout());
         setAttempted(true);
         setErrors({ form: t("auth.wrongCredentials") });
         setFocusToken((value) => value + 1);

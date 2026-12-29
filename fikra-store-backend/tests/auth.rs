@@ -632,7 +632,7 @@ async fn admin_can_change_password() {
     let (status, body, _) = send(
         &app,
         Method::POST,
-        "/api/v1/auth/password/change",
+        "/api/v1/auth/admin/password/change",
         Some(json!({
             "current_password": "admin12345",
             "new_password": "admin54321",
@@ -642,7 +642,14 @@ async fn admin_can_change_password() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
 
-    let (status, me, _) = send(&app, Method::GET, "/api/v1/auth/me", None, Some(&cookie)).await;
+    let (status, me, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/auth/admin/me",
+        None,
+        Some(&cookie),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{me}");
     assert_eq!(me["user"]["role"], "admin");
 

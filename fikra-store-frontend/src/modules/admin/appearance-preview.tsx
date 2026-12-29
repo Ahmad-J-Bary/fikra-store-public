@@ -15,8 +15,8 @@ import {
 } from "@/shared/lib/palettes";
 import type { Palette as PaletteName } from "@/shared/lib/palettes";
 import { AdminShell } from "@/modules/admin/AdminShell";
-import { ProductCard } from "@/modules/storefront/components/ProductCard";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
+import { ProductCard } from "@/shared/brand/ProductCard";
+import { BrandMark } from "@/shared/brand/BrandMark";
 import { cn } from "@/shared/lib/utils";
 
 export const colorKeys = ["primary", "secondary", "accent", "background", "text"] as const;

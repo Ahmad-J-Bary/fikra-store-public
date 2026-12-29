@@ -4,7 +4,7 @@ import type { ApiUser } from "./types.ts";
 let adminSession: Promise<void> | null = null;
 
 async function openAdminSession() {
-  const me = await request<{ success: boolean; user: ApiUser }>("/auth/me");
+  const me = await request<{ success: boolean; user: ApiUser }>("/auth/admin/me");
   if (me.user.role !== "admin") {
     throw new Error("Admin session required");
   }

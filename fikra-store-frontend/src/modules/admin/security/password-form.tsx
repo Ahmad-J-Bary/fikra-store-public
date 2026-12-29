@@ -36,7 +36,7 @@ export function PasswordForm() {
             if (Object.keys(nextErrors).length > 0) return;
             setBusy(true);
             void api
-              .changePassword(current, next)
+              .adminChangePassword(current, next)
               .then(() => {
                 setCurrent("");
                 setNext("");

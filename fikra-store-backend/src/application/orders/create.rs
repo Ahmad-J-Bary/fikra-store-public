@@ -2,7 +2,9 @@
 
 use crate::application::records::{NewOrder, OrderDto, OrderLineDto, UserRow};
 use crate::domain::catalog::{Availability, Localized};
-use crate::domain::customers::{PriceTier, PricingInput, apply_coupon, commission, discount_pct};
+use crate::domain::customers::{
+    PriceTier, PricingInput, apply_coupon, commission, coupon_allowed, discount_pct,
+};
 use crate::domain::digits_only;
 use crate::domain::marketers::{code_window_open, normalize_code, personal_discount_pct};
 use crate::domain::orders as order_rules;
@@ -185,10 +187,15 @@ pub async fn create_order(
         .map(normalize_code)
         .filter(|code| !code.is_empty());
 
+    if typed_code.is_some() && !coupon_allowed(&user.role, &tier) {
+        return Err(AppError::coupon(if user.role == "marketer" {
+            "Marketers cannot use a discount code"
+        } else {
+            "Wholesale accounts cannot use a discount code"
+        }));
+    }
+
     if user.role == "marketer" {
-        if typed_code.is_some() {
-            return Err(AppError::coupon("Marketers cannot use a discount code"));
-        }
         let shop = state
             .store
             .load_marketer_shop(user.id)
@@ -352,9 +359,8 @@ fn color_for(colors_json: &str, color_id: &str) -> (String, String) {
         return (String::new(), String::new());
     };
     let hex = color.hex.unwrap_or_default().trim().to_string();
-    let valid_hex = hex.len() == 7
-        && hex.starts_with('#')
-        && hex[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+    let valid_hex =
+        hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|ch| ch.is_ascii_hexdigit());
     (
         color.name.trim().to_string(),
         if valid_hex { hex } else { String::new() },

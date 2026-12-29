@@ -9,10 +9,11 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "dev:admin": "pnpm --filter fikra-admin dev",
+    "build": "vite build && pnpm --filter fikra-admin build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter fikra-admin typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "generate:api": "node scripts/generate-api-client.mjs",

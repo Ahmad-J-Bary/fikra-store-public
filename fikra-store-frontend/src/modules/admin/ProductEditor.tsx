@@ -19,6 +19,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { mediaUrl } from "@/shared/lib/api";
 import { convert, formatAmount } from "@/shared/lib/format";
 import { type Availability, type Discount, type Product, type ProductStatus } from "@/shared/lib/mock";
@@ -167,7 +168,9 @@ export function ProductEditor({ initial }: { initial?: Product }) {
     toast.success(t("editor.savedToast"), {
       action: {
         label: t("editor.viewOnStore"),
-        onClick: () => void navigate(`/product/${saved.slug }`),
+        onClick: () => {
+          window.location.href = storefrontUrl(`/product/${saved.slug}`);
+        },
       },
       cancel: {
         label: t("editor.addAnother"),

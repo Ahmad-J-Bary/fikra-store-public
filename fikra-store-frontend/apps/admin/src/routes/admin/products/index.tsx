@@ -24,7 +24,7 @@ import { finalUsd, type Availability, type Product, type ProductStatus } from "@
 import { cn } from "@/shared/lib/utils";
 import { AdminPage } from "@/modules/admin/AdminPage";
 import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
-import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductArt } from "@/shared/brand/ProductArt";
 import { ProductPanel } from "@/modules/admin/ProductPanel";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

@@ -195,6 +195,97 @@ async fn expired_code_is_rejected() {
 }
 
 #[tokio::test]
+async fn merchant_cannot_use_a_discount_code() {
+    let app = setup().await;
+    let marketer_phone = test_phone();
+    let half_phone = test_phone();
+    let wholesale_phone = test_phone();
+    let code = unique("MK");
+    let _marketer = active_marketer(&app, &marketer_phone, &code, 0.0, false, None).await;
+    let half_cookie = customer_cookie(&app, &half_phone).await;
+    let wholesale_cookie = customer_cookie(&app, &wholesale_phone).await;
+    let admin = admin_cookie(&app).await;
+    let product = insert_product(&app, "available", 20.0).await;
+    sqlx::query(
+        "UPDATE products SET half_wholesale_price_usd = 16, wholesale_price_usd = 12 WHERE id = $1",
+    )
+    .bind(product)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+
+    for (phone, cookie, tier) in [
+        (&half_phone, &half_cookie, "half"),
+        (&wholesale_phone, &wholesale_cookie, "wholesale"),
+    ] {
+        let (status, body, _) = send(
+            &app,
+            Method::POST,
+            "/api/v1/admin/customers/tiers",
+            Some(json!({ "phone": phone, "tier": tier })),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        let (status, lookup, _) = send(
+            &app,
+            Method::GET,
+            &format!("/api/v1/marketers/code/{code}"),
+            None,
+            Some(cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{lookup}");
+        assert_eq!(lookup["code"], "invalid_coupon");
+
+        let expected = if tier == "half" { 16.0 } else { 12.0 };
+        let mut body = order_body(&product.to_string(), phone, expected);
+        // حماة has no delivery fee, so the expected total stays the merchant price.
+        body["city"] = json!("حماة");
+        body["discount_code"] = json!(code);
+        let (status, error, _) = send(
+            &app,
+            Method::POST,
+            "/api/v1/orders",
+            Some(body),
+            Some(cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(error["code"], "invalid_coupon");
+
+        let mut plain = order_body(&product.to_string(), phone, expected);
+        plain["city"] = json!("حماة");
+        let (status, order, _) = send(
+            &app,
+            Method::POST,
+            "/api/v1/orders",
+            Some(plain),
+            Some(cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{order}");
+        assert_eq!(order["couponDiscountUsd"], 0.0);
+        assert_eq!(order["totalUsd"], expected);
+    }
+
+    let (status, guest, _) = send(
+        &app,
+        Method::GET,
+        &format!("/api/v1/marketers/code/{code}"),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{guest}");
+
+    cleanup_phone(&app, &half_phone).await;
+    cleanup_phone(&app, &wholesale_phone).await;
+    cleanup_phone(&app, &marketer_phone).await;
+}
+
+#[tokio::test]
 async fn marketer_cannot_send_a_discount_code() {
     let app = setup().await;
     let phone = test_phone();
@@ -204,6 +295,17 @@ async fn marketer_cannot_send_a_discount_code() {
     let cookie = active_marketer(&app, &phone, &code, 10.0, true, None).await;
     let _other = active_marketer(&app, &other_phone, &other_code, 0.0, false, None).await;
     let product = insert_product(&app, "available", 20.0).await;
+
+    let (status, lookup, _) = send(
+        &app,
+        Method::GET,
+        &format!("/api/v1/marketers/code/{other_code}"),
+        None,
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{lookup}");
+    assert_eq!(lookup["code"], "invalid_coupon");
 
     let mut body = order_body(&product.to_string(), &phone, 18.0);
     body["discount_code"] = json!(other_code);

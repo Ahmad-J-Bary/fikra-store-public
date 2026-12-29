@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { SocialGlyph } from "@/modules/storefront/components/SocialIcons";
+import { SocialGlyph } from "@/shared/brand/SocialIcons";
 import { channelHref, channelLinkEntries, parseProfileLinks } from "@/shared/lib/marketer-channels";
 
 function ChannelMark({ id }: { id: string }) {

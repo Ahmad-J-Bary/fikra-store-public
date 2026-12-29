@@ -9,6 +9,9 @@ node_modules/
 **/node_modules/
 target/
 **/target/
+# Alternate Cargo output, including target-session used when target/ is locked.
+target-*/
+**/target-*/
 dist/
 .output/
 .vinxi/
@@ -21,3 +24,13 @@ uploads/
 
 # Local agent session scratch logs
 .superpowers/
+
+# Tooling leftovers that are rebuilt locally
+coverage/
+**/coverage/
+*.tsbuildinfo
+**/.vite/
+*.pdb
+.DS_Store
+Thumbs.db
+*.log

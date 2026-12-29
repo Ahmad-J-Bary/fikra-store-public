@@ -159,8 +159,14 @@ fn openapi_declares_pagination_and_idempotency_and_health_503() {
         let params = document["paths"][path]["get"]["parameters"]
             .as_array()
             .unwrap_or_else(|| panic!("{path} missing query parameters"));
-        assert!(params.iter().any(|p| p["name"] == "limit"), "{path} missing limit");
-        assert!(params.iter().any(|p| p["name"] == "offset"), "{path} missing offset");
+        assert!(
+            params.iter().any(|p| p["name"] == "limit"),
+            "{path} missing limit"
+        );
+        assert!(
+            params.iter().any(|p| p["name"] == "offset"),
+            "{path} missing offset"
+        );
     }
     let post_params = document["paths"]["/api/v1/orders"]["post"]["parameters"]
         .as_array()
@@ -176,10 +182,8 @@ fn openapi_declares_pagination_and_idempotency_and_health_503() {
 
 #[tokio::test]
 async fn health_returns_503_when_database_is_missing() {
-    let state = mvp_store_rust::state::AppState::new(
-        None,
-        mvp_store_rust::config::AppConfig::default(),
-    );
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
     let app = mvp_store_rust::adapters::http::router::router(state);
     for uri in ["/health", "/api/health"] {
         let request = axum::http::Request::builder()
@@ -196,10 +200,8 @@ async fn health_returns_503_when_database_is_missing() {
 
 #[tokio::test]
 async fn origin_check_blocks_cross_site_cookie_mutation() {
-    let state = mvp_store_rust::state::AppState::new(
-        None,
-        mvp_store_rust::config::AppConfig::default(),
-    );
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
     let app = mvp_store_rust::adapters::http::router::router(state);
     let request = axum::http::Request::builder()
         .method(Method::POST)
@@ -211,6 +213,39 @@ async fn origin_check_blocks_cross_site_cookie_mutation() {
         .unwrap();
     let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn origin_check_blocks_cross_site_admin_cookie_mutation() {
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
+    let app = mvp_store_rust::adapters::http::router::router(state);
+    let request = axum::http::Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/admin/orders")
+        .header("cookie", "admin_session=fake-token")
+        .header("origin", "https://evil.example")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::from("{}"))
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn origin_check_allows_admin_app_origin() {
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
+    let app = mvp_store_rust::adapters::http::router::router(state);
+    let request = axum::http::Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/auth/admin/logout")
+        .header("cookie", "admin_session=fake-token")
+        .header("origin", "http://127.0.0.1:8091")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
+    assert_ne!(response.status(), StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]

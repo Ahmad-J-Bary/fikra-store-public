@@ -15,11 +15,11 @@ import {
 } from "@/shared/lib/store-config";
 import { formatAmount } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { AppearanceContent } from "@/routes/admin/appearance";
-import { BannersContent } from "@/routes/admin/banners";
+import { AppearanceContent } from "@/modules/admin/appearance-content";
+import { BannersContent } from "@/modules/admin/banners-content";
 import { Field } from "@/shared/kit";
-import { SocialMark } from "@/modules/storefront/components/SocialIcons";
-import { LOGO_SRC } from "@/modules/storefront/components/Chrome";
+import { SocialMark } from "@/shared/brand/SocialIcons";
+import { LOGO_SRC } from "@/shared/brand/BrandMark";
 import { socialLabelKey, type SocialLink } from "@/shared/lib/socials";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

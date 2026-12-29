@@ -1,23 +1,12 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/shared/lib/app-state";
-import { BannerArt } from "@/modules/storefront/components/ProductArt";
+import { BannerArt } from "@/shared/brand/ProductArt";
 import { ImageField } from "@/modules/admin/ImageField";
-import { mediaUrl } from "@/shared/lib/api";
-import { AdminShell } from "@/modules/admin/AdminShell";
 import { Switch } from "@/shared/ui/switch";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
-
-export const Route = createFileRoute("/admin/banners")({
-  beforeLoad: () => {
-    throw redirect({ to: "/admin/settings/$section", params: { section: "banners" } });
-  },
-  head: () => ({ meta: [{ title: "البانرات والأقسام | إدارة المتجر" }] }),
-  component: BannersPage,
-});
 
 export function BannersContent() {
   const app = useApp();
@@ -169,31 +158,5 @@ export function BannersContent() {
         </ul>
       </div>
     </div>
-  );
-}
-
-function BannersPage() {
-  const app = useApp();
-  const { t } = app;
-  return (
-    <AdminShell
-      title={t("banners.title")}
-      description={t("banners.body")}
-      breadcrumb={
-        <nav
-          aria-label={t("admin.area")}
-          className="flex items-center gap-1 text-xs text-muted-foreground"
-        >
-          <Link to="/admin" className="hover:text-foreground">
-            {t("admin.navHome")}
-          </Link>
-          <span aria-hidden>›</span>
-          <span className="font-bold text-foreground">{t("banners.title")}</span>
-        </nav>
-      }
-      navCollapsed={false}
-    >
-      <BannersContent />
-    </AdminShell>
   );
 }

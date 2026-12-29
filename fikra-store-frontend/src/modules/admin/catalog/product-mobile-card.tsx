@@ -2,7 +2,7 @@
 import { MoreHorizontal } from "lucide-react";
 import { Money } from "@/shared/kit";
 import { discountPct, finalUsd, hasDiscount } from "@/shared/lib/mock";
-import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductArt } from "@/shared/brand/ProductArt";
 import {
   DropdownMenu,
   DropdownMenuContent,

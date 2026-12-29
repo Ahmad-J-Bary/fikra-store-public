@@ -26,7 +26,7 @@ import {
 } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { InvoiceBadge, StatusBadge } from "@/shared/kit";
-import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductArt } from "@/shared/brand/ProductArt";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";

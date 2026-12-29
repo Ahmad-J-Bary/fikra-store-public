@@ -26,10 +26,7 @@ pub async fn list(pool: &DbPool, active_only: bool) -> Result<Vec<DeliveryCityRo
     .await
 }
 
-pub async fn find_shipping_by_name(
-    pool: &DbPool,
-    name: &str,
-) -> Result<Option<f64>, sqlx::Error> {
+pub async fn find_shipping_by_name(pool: &DbPool, name: &str) -> Result<Option<f64>, sqlx::Error> {
     sqlx::query_scalar("SELECT shipping_usd FROM delivery_cities WHERE name = $1")
         .bind(name)
         .fetch_optional(pool)

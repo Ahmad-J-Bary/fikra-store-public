@@ -1,4 +1,4 @@
-use crate::adapters::http::auth::{bearer_token, cookie_token};
+use crate::adapters::http::auth::{admin_cookie_token, bearer_token, cookie_token};
 use crate::adapters::http::{
     catalog, cities, customers, home, identity, marketers, media, notifications, orders, rate,
     settings,
@@ -34,11 +34,12 @@ fn origin_allowed(state: &AppState, candidate: &str) -> bool {
     {
         return true;
     }
-    state
-        .config
-        .cors_origins
-        .iter()
-        .any(|origin| origin.trim().trim_end_matches('/').eq_ignore_ascii_case(normalized))
+    state.config.cors_origins.iter().any(|origin| {
+        origin
+            .trim()
+            .trim_end_matches('/')
+            .eq_ignore_ascii_case(normalized)
+    })
 }
 
 fn referer_origin(value: &str) -> Option<String> {
@@ -59,7 +60,9 @@ async fn origin_check(State(state): State<AppState>, req: Request, next: Next) -
     );
     if is_mutating {
         let headers = req.headers();
-        let uses_cookie = cookie_token(headers).is_some() && bearer_token(headers).is_none();
+        let uses_cookie = (cookie_token(headers).is_some()
+            || admin_cookie_token(headers).is_some())
+            && bearer_token(headers).is_none();
         if uses_cookie {
             if let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
                 if !origin_allowed(&state, origin) {

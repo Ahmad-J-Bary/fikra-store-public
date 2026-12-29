@@ -26,6 +26,11 @@ impl PriceTier {
     }
 }
 
+/// Marketers and half/wholesale customers already have their own prices.
+pub fn coupon_allowed(role: &str, price_tier: &str) -> bool {
+    role == "customer" && matches!(PriceTier::parse(price_tier), PriceTier::Retail)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiscountKind {
     Percent,
@@ -224,6 +229,16 @@ mod tests {
     fn line_discount_percentage_is_vs_list_price() {
         assert_eq!(discount_pct(dec!(100), dec!(90)), 10);
         assert_eq!(discount_pct(dec!(0), dec!(10)), 0);
+    }
+
+    #[test]
+    fn only_retail_customers_may_use_a_coupon() {
+        assert!(coupon_allowed("customer", "retail"));
+        assert!(coupon_allowed("customer", ""));
+        assert!(!coupon_allowed("customer", "half"));
+        assert!(!coupon_allowed("customer", "wholesale"));
+        assert!(!coupon_allowed("marketer", "retail"));
+        assert!(!coupon_allowed("admin", "retail"));
     }
 
     #[test]

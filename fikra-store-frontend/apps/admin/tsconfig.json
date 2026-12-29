@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "../../src/app/**/*.ts",
+    "../../src/app/**/*.tsx",
+    "../../src/modules/admin/**/*.ts",
+    "../../src/modules/admin/**/*.tsx",
+    "../../src/modules/invoice/**/*.ts",
+    "../../src/modules/invoice/**/*.tsx",
+    "../../src/modules/auth/**/*.ts",
+    "../../src/modules/auth/**/*.tsx",
+    "../../src/shared/**/*.ts",
+    "../../src/shared/**/*.tsx",
+    "../../packages/**/*.ts",
+    "../../packages/**/*.tsx",
+    "vite.config.ts"
+  ],
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*", "../../src/*"]
+    }
+  }
+}

@@ -186,6 +186,26 @@ pub fn openapi_document() -> Value {
     );
     add_ops(
         &mut paths,
+        "/api/v1/auth/admin/me",
+        &[json_op(
+            "get",
+            "Current admin session user",
+            "cookie_or_bearer",
+            schema_ref("AuthResponse"),
+        )],
+    );
+    add_ops(
+        &mut paths,
+        "/api/v1/auth/admin/logout",
+        &[json_op(
+            "post",
+            "End the current admin session",
+            "cookie_or_bearer",
+            schema_ref("SuccessFlag"),
+        )],
+    );
+    add_ops(
+        &mut paths,
         "/api/v1/auth/password/forgot",
         &[Op {
             body: Some(schema_ref("ForgotPasswordRequest")),
@@ -194,6 +214,19 @@ pub fn openapi_document() -> Value {
                 "Start a password reset",
                 "public",
                 schema_ref("ForgotPasswordResponse"),
+            )
+        }],
+    );
+    add_ops(
+        &mut paths,
+        "/api/v1/auth/admin/password/change",
+        &[Op {
+            body: Some(schema_ref("ChangePasswordRequest")),
+            ..json_op(
+                "post",
+                "Change the signed-in admin password",
+                "cookie_or_bearer",
+                schema_ref("SuccessFlag"),
             )
         }],
     );

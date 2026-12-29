@@ -106,7 +106,7 @@ function toStoreBanner(banner: HomeBanner): Banner {
   return next;
 }
 
-export function useBaseStore() {
+export function useBaseStore(surface: "store" | "admin" = "store") {
   const [state, setState] = useState<PersistedState>(initialState);
   const [device, setDevice] = useState<DeviceWidth>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -215,7 +215,7 @@ export function useBaseStore() {
   // and a merchant or pending merchant application cannot join as a marketer.
   const refreshProgramSession = useCallback(async () => {
     try {
-      const result = await api.me();
+      const result = surface === "admin" ? await api.adminMe() : await api.me();
       if (result.user.role === "marketer") {
         setMarketerSignedIn(true);
         setBlocksMarketerJoin(false);
@@ -244,13 +244,22 @@ export function useBaseStore() {
       setMarketerMe(null);
       if (result.user.role === "admin") {
         setBlocksMarketerJoin(false);
-        setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
+        if (surface === "admin") {
+          setState((prev) => (prev.role === "admin" ? prev : { ...prev, role: "admin" }));
+        }
         return;
       }
       if (result.user.role === "customer") {
+        let tier: PriceTier =
+          result.user.priceTier === "half" || result.user.priceTier === "wholesale"
+            ? result.user.priceTier
+            : "retail";
         try {
           const merchant = await api.merchantApplication();
           const status = merchant.application?.status ?? null;
+          if (merchant.priceTier === "half" || merchant.priceTier === "wholesale") {
+            tier = merchant.priceTier;
+          }
           setBlocksMarketerJoin(
             merchant.priceTier === "half" ||
               merchant.priceTier === "wholesale" ||
@@ -258,9 +267,15 @@ export function useBaseStore() {
               status === "approved",
           );
         } catch {
-          setBlocksMarketerJoin(
-            result.user.priceTier === "half" || result.user.priceTier === "wholesale",
-          );
+          setBlocksMarketerJoin(tier === "half" || tier === "wholesale");
+        }
+        const digits = phoneDigits(result.user.phone);
+        if (digits) {
+          setState((prev) => ({
+            ...prev,
+            priceTiers: { ...prev.priceTiers, [digits]: tier },
+            coupon: tier === "retail" ? prev.coupon : null,
+          }));
         }
         // A guest local role still ignores a customer cookie until login writes the customer.
         setState((prev) =>
@@ -299,7 +314,7 @@ export function useBaseStore() {
     } finally {
       setSessionChecked(true);
     }
-  }, []);
+  }, [surface]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -320,7 +335,7 @@ export function useBaseStore() {
   // Customer pages used to keep the checkout snapshot. Admin status and payment live on the API.
   useEffect(() => {
     if (!hydrated || !sessionChecked) return;
-    if (state.role === "admin" || !shopperSignedIn) {
+    if (surface === "admin" || state.role === "admin" || !shopperSignedIn) {
       setCustomerOrdersReady(true);
       return;
     }
@@ -348,7 +363,7 @@ export function useBaseStore() {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("focus", tick);
     };
-  }, [hydrated, sessionChecked, shopperSignedIn, state.role, reloadCustomerOrders]);
+  }, [hydrated, sessionChecked, shopperSignedIn, state.role, reloadCustomerOrders, surface]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -470,7 +485,7 @@ export function useBaseStore() {
     let cancelled = false;
     const load = async () => {
       try {
-        if (state.role === "admin") {
+        if (surface === "admin" && state.role === "admin") {
           const pending = pendingHomeImportRef.current;
           try {
             await importLocalHome(pending?.banners, pending?.sections);
@@ -479,7 +494,8 @@ export function useBaseStore() {
           }
           pendingHomeImportRef.current = null;
         }
-        const home = state.role === "admin" ? await getAdminHome() : await getHome();
+        const home =
+          surface === "admin" && state.role === "admin" ? await getAdminHome() : await getHome();
         if (cancelled) return;
         setState((prev) => ({
           ...prev,
@@ -487,7 +503,7 @@ export function useBaseStore() {
           sections: home.sections,
         }));
       } catch {
-        if (state.role === "admin") {
+        if (surface === "admin" && state.role === "admin") {
           try {
             const home = await getHome();
             if (cancelled) return;
@@ -507,7 +523,7 @@ export function useBaseStore() {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, state.role]);
+  }, [hydrated, state.role, surface]);
 
   // Branding lives on the API, so every visitor sees the same logo and tab icon.
   useEffect(() => {
