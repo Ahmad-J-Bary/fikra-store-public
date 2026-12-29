@@ -63,7 +63,7 @@ function HomePage() {
       {sections.hero && <HeroCarousel banners={banners} />}
 
       <div className="mx-auto max-w-7xl px-4 pt-4 md:pt-6">
-        <div className="rounded-3xl border bg-surface-muted/60 p-2.5">
+        <div className="md:rounded-3xl md:border md:bg-surface-muted/60 md:p-2.5">
           <SocialLinks variant="strip" />
         </div>
 
