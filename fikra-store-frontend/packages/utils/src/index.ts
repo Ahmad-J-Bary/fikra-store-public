@@ -1,5 +1,10 @@
 export { cn } from "./cn.ts";
-export { phoneDigits } from "./phone.ts";
+export {
+  isValidIntlPhone,
+  normalizeIntlPhone,
+  phoneDigits,
+  sanitizeIntlPhoneInput,
+} from "./phone.ts";
 export {
   currencySymbol,
   formatAmount,

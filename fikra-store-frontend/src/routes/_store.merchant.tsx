@@ -17,8 +17,10 @@ import {
   ProgramPage,
   programPrimaryLinkClass,
 } from "@/modules/storefront/program-page";
+import { DeliveryAddressFields } from "@/modules/storefront/components/delivery-address-fields";
 import { api, type MerchantApplicationState } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
+import { loadCartContact, saveCartContact } from "@/shared/lib/cart-contact";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -27,6 +29,10 @@ export const Route = createFileRoute("/_store/merchant")({
   head: () => ({ meta: [{ title: "انضم كتاجر | متجر فكرة" }] }),
   component: MerchantPage,
 });
+
+function deliveryLine(city: string, address: string) {
+  return `${city.trim()} — ${address.trim()}`;
+}
 
 function tierLabel(t: (key: string) => string, tier: string) {
   return tier === "wholesale"
@@ -49,9 +55,18 @@ function MerchantPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [storeName, setStoreName] = useState("");
-  const [address, setAddress] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
+  const [merchantCity, setMerchantCity] = useState("");
+  const [merchantAddress, setMerchantAddress] = useState("");
+  const [deliveryErrors, setDeliveryErrors] = useState<{
+    city?: string;
+    address?: string;
+  }>({});
   const [note, setNote] = useState("");
+
+  const savedDelivery = app.addresses[0];
+  const hasSavedDelivery = Boolean(
+    savedDelivery?.city?.trim() && savedDelivery?.address?.trim(),
+  );
 
   useEffect(() => {
     if (!phone) {
@@ -68,16 +83,14 @@ function MerchantPage() {
         const application = res.application;
         if (application) {
           setStoreName(application.storeName);
-          setAddress(application.city);
-          setWhatsapp(application.whatsapp || phone);
           setNote(application.note);
         } else {
-          setWhatsapp((prev) => prev || phone);
+          const saved = app.addresses[0];
+          setMerchantCity(saved?.city ?? "");
+          setMerchantAddress(saved?.address ?? "");
         }
       })
-      .catch(() => {
-        if (!cancelled) setWhatsapp((prev) => prev || phone);
-      })
+      .catch(() => {})
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -92,6 +105,27 @@ function MerchantPage() {
       setError(t("merchant.required"));
       return;
     }
+
+    let cityForApi: string;
+    if (hasSavedDelivery && savedDelivery) {
+      cityForApi = deliveryLine(savedDelivery.city, savedDelivery.address);
+    } else {
+      const city = merchantCity.trim();
+      const address = merchantAddress.trim();
+      const missing: { city?: string; address?: string } = {};
+      if (!city) missing.city = t("checkout.requiredField");
+      if (!address) missing.address = t("checkout.requiredField");
+      if (missing.city || missing.address) {
+        setDeliveryErrors(missing);
+        return;
+      }
+      setDeliveryErrors({});
+      cityForApi = deliveryLine(city, address);
+      app.setDeliveryAddress({ city, address });
+      const contact = loadCartContact();
+      saveCartContact({ ...contact, city, address });
+    }
+
     setBusy(true);
     setError(null);
     void api
@@ -100,9 +134,9 @@ function MerchantPage() {
         fullName: customer.name,
         storeName,
         businessType: "",
-        city: address,
+        city: cityForApi,
         expectedQuantity: "",
-        whatsapp,
+        whatsapp: customer.phone,
         note,
       })
       .then((res) => {
@@ -245,23 +279,48 @@ function MerchantPage() {
               placeholder={t("merchant.storePlaceholder")}
             />
           </AuthField>
-          <AuthField id="merchant-address" label={t("merchant.address")}>
-            <Input
-              id="merchant-address"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              className={authInputClass(false)}
-              autoComplete="street-address"
-              placeholder={t("merchant.addressPlaceholder")}
-            />
-          </AuthField>
+          {hasSavedDelivery && savedDelivery ? (
+            <AuthField id="merchant-address" label={t("merchant.address")}>
+              <Input
+                id="merchant-address"
+                value={deliveryLine(savedDelivery.city, savedDelivery.address)}
+                readOnly
+                className={authInputClass(false)}
+                autoComplete="street-address"
+              />
+            </AuthField>
+          ) : (
+            <div className="grid gap-3">
+              <DeliveryAddressFields
+                idPrefix="merchant"
+                city={merchantCity}
+                address={merchantAddress}
+                onCityChange={(city) => {
+                  setMerchantCity(city);
+                  if (deliveryErrors.city) {
+                    setDeliveryErrors(({ city: _omit, ...rest }) => rest);
+                  }
+                }}
+                onAddressChange={(address) => {
+                  setMerchantAddress(address);
+                  if (deliveryErrors.address) {
+                    setDeliveryErrors(({ address: _omit, ...rest }) => rest);
+                  }
+                }}
+                showShipping={false}
+                errors={deliveryErrors}
+              />
+            </div>
+          )}
           <AuthField id="merchant-wa" label={t("merchant.whatsapp")}>
             <Input
               id="merchant-wa"
-              value={whatsapp}
-              onChange={(event) => setWhatsapp(event.target.value)}
+              value={customer.phone}
+              readOnly
+              disabled
               inputMode="tel"
               className={authInputClass(false, "ltr-iso")}
+              autoComplete="tel"
             />
           </AuthField>
           <AuthField id="merchant-note" label={t("merchant.note")}>

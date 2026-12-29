@@ -4,7 +4,7 @@ export const checkout = {
   "auth.loginHint": "ادخل ببريدك وكلمة المرور.",
   "auth.email": "البريد الإلكتروني",
   "auth.emailPlaceholder": "ادخل بريدك الإلكتروني",
-  "auth.phonePlaceholder": "ادخل رقم هاتفك",
+  "auth.phonePlaceholder": "+9639XXXXXXXX",
   "auth.passwordPlaceholder": "ادخل كلمة المرور",
   "auth.newPasswordPlaceholder": "إنشاء كلمة مرور",
   "auth.confirmPasswordPlaceholder": "تأكيد كلمة المرور",

@@ -27,6 +27,7 @@ import {
 } from "@/shared/lib/cart-contact";
 import { draftOrderFromCart } from "@/shared/lib/draft-order";
 import { buildOrderWhatsAppMessage } from "@/shared/lib/order-whatsapp-message";
+import { isValidIntlPhone, sanitizeIntlPhoneInput } from "@/shared/lib/phone";
 import { STORE } from "@/shared/lib/store-config";
 import { authTitleClass } from "@/modules/storefront/auth/auth-form";
 import { SocialGlyph } from "@/modules/storefront/components/SocialIcons";
@@ -203,7 +204,7 @@ export function CartOrderPanel({
   const validate = () => {
     const next: Errors = {};
     if (!contact.name.trim()) next.name = t("checkout.requiredField");
-    if (!/^\+?\d{8,15}$/.test(contact.phone.replace(/[\s-]/g, ""))) {
+    if (!isValidIntlPhone(contact.phone)) {
       next.phone = t("checkout.phoneInvalid");
     }
     if (!contact.city.trim()) next.city = t("checkout.requiredField");
@@ -346,7 +347,7 @@ export function CartOrderPanel({
           <Input
             id="cart-phone"
             value={contact.phone}
-            onChange={(event) => patch({ phone: event.target.value })}
+            onChange={(event) => patch({ phone: sanitizeIntlPhoneInput(event.target.value) })}
             readOnly={phoneLocked}
             disabled={phoneLocked}
             inputMode="tel"

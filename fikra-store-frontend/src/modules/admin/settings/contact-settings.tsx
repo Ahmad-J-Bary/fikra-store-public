@@ -18,6 +18,7 @@ import { cn } from "@/shared/lib/utils";
 import { AppearanceContent } from "@/routes/admin/appearance";
 import { BannersContent } from "@/routes/admin/banners";
 import { Field } from "@/shared/kit";
+import { sanitizeIntlPhoneInput } from "@/shared/lib/phone";
 import { SocialMark } from "@/modules/storefront/components/SocialIcons";
 import { LOGO_SRC } from "@/modules/storefront/components/Chrome";
 import { socialLabelKey, type SocialLink } from "@/shared/lib/socials";
@@ -62,7 +63,9 @@ export function ContactSettings(props: Record<string, any>) {
             <Input
               id="settings-whatsapp"
               value={draft.whatsapp}
-              onChange={(event) => patch({ whatsapp: event.target.value.replace(/[^\d]/g, "") })}
+              onChange={(event) =>
+                patch({ whatsapp: sanitizeIntlPhoneInput(event.target.value) })
+              }
               className="ltr-iso h-11"
               inputMode="tel"
             />
@@ -71,8 +74,9 @@ export function ContactSettings(props: Record<string, any>) {
             <Input
               id="settings-phone"
               value={draft.phone}
-              onChange={(event) => patch({ phone: event.target.value })}
+              onChange={(event) => patch({ phone: sanitizeIntlPhoneInput(event.target.value) })}
               className="ltr-iso h-11"
+              inputMode="tel"
             />
           </Field>
           <Field label={t("settings.address")} htmlFor="settings-address">

@@ -165,7 +165,7 @@ export const store = {
   "cart.yourPhone": "رقمك",
   "cart.yourAddress": "عنوانك بالتفصيل",
   "cart.namePlaceholder": "اكتب",
-  "cart.phonePlaceholder": "9639XXXXXXXX",
+  "cart.phonePlaceholder": "+9639XXXXXXXX",
   "cart.phoneEditInProfile": "تعديل الرقم من الملف الشخصي",
   "cart.addressPlaceholder": "اكتب",
   "cart.chooseCity": "اختر المدينة",

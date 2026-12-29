@@ -1,4 +1,5 @@
 import { ApiError } from "@/shared/lib/http";
+import { isValidIntlPhone } from "@/shared/lib/phone";
 import { cn } from "@/shared/lib/utils";
 
 export type AuthFieldName = "name" | "email" | "phone" | "password" | "confirm" | "form";
@@ -16,9 +17,9 @@ export function emailProblem(email: string): "empty" | "invalid" | null {
 }
 
 export function phoneProblem(phone: string): "empty" | "invalid" | null {
-  const digits = phone.replace(/\D/g, "");
-  if (!digits || digits === "963") return "empty";
-  if (digits.length < 8 || digits.length > 15) return "invalid";
+  const normalized = phone.replace(/[\s-]/g, "");
+  if (!normalized || normalized === "+") return "empty";
+  if (!isValidIntlPhone(normalized)) return "invalid";
   return null;
 }
 

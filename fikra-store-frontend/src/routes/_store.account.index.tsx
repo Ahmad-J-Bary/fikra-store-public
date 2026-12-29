@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { AccountDeliveryAddress } from "@/modules/storefront/account/account-delivery-address";
-import { phoneDigits } from "@/shared/lib/phone";
+import { isValidIntlPhone, phoneDigits, sanitizeIntlPhoneInput } from "@/shared/lib/phone";
+import { phoneMessage } from "@/modules/storefront/auth/auth-fields";
 import { orderGrandUsd } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState, Field, Money, Skeleton, StatusBadge } from "@/shared/kit";
@@ -44,6 +45,7 @@ function ProfileTab() {
   const customer = app.customer!;
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   useEffect(() => {
     setName(customer.name);
@@ -78,19 +80,36 @@ function ProfileTab() {
             autoComplete="name"
           />
         </Field>
-        <Field label={t("cart.yourPhone")} htmlFor="profile-phone" inline>
+        <Field
+          label={t("cart.yourPhone")}
+          htmlFor="profile-phone"
+          inline
+          error={phoneError ?? undefined}
+        >
           <Input
             id="profile-phone"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={(event) => {
+              const value = sanitizeIntlPhoneInput(event.target.value);
+              setPhone(value);
+              if (phoneError) setPhoneError(phoneMessage(value, t));
+            }}
             onBlur={() => {
               const trimmed = phone.replace(/[\s-]/g, "");
+              const invalid = phoneMessage(phone, t);
+              if (invalid) {
+                setPhoneError(invalid);
+                return;
+              }
+              setPhoneError(null);
               if (!trimmed || trimmed === customer.phone.replace(/[\s-]/g, "")) return;
+              if (!isValidIntlPhone(trimmed)) return;
               saveProfile({ phone: trimmed });
             }}
             inputMode="tel"
             className="ltr-iso h-11 min-w-0 flex-1 basis-0"
             autoComplete="tel"
+            placeholder={t("cart.phonePlaceholder")}
           />
         </Field>
         <Field label={t("cart.chooseCurrency")} htmlFor="profile-currency" inline>

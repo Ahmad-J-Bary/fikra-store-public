@@ -1,1 +1,6 @@
-export { phoneDigits } from "@fikra/utils";
+export {
+  isValidIntlPhone,
+  normalizeIntlPhone,
+  phoneDigits,
+  sanitizeIntlPhoneInput,
+} from "@fikra/utils";

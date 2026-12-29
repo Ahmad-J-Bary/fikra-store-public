@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthField } from "@/modules/storefront/auth/auth-form";
 import { authInputClass } from "@/modules/storefront/auth/auth-fields";
+import { sanitizeIntlPhoneInput } from "@/shared/lib/phone";
 import { SocialGlyph } from "@/modules/storefront/components/SocialIcons";
 import {
   ProgramBlockedCard,
@@ -421,7 +422,10 @@ function MarketerPage() {
                           id={`marketer-wallet-${payout.id}`}
                           value={wallets[payout.id] ?? ""}
                           onChange={(event) =>
-                            setWallets((prev) => ({ ...prev, [payout.id]: event.target.value }))
+                            setWallets((prev) => ({
+                              ...prev,
+                              [payout.id]: sanitizeIntlPhoneInput(event.target.value),
+                            }))
                           }
                           inputMode="tel"
                           className={authInputClass(false, "mt-2 h-10 text-sm ltr-iso md:text-sm")}

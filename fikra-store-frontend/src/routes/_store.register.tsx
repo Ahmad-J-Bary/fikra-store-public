@@ -26,6 +26,7 @@ import {
   authTitleClass,
 } from "@/modules/storefront/auth/auth-form";
 import { api } from "@/shared/lib/api";
+import { sanitizeIntlPhoneInput } from "@/shared/lib/phone";
 import { useApp } from "@/shared/lib/app-state";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -176,7 +177,7 @@ function RegisterPage() {
             id="register-phone"
             value={phone}
             onChange={(event) => {
-              const value = event.target.value;
+              const value = sanitizeIntlPhoneInput(event.target.value);
               setPhone(value);
               if (errors.phone)
                 setErrors((prev) => setFieldError(prev, "phone", phoneMessage(value, t)));
