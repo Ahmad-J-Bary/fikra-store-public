@@ -148,6 +148,7 @@ export const adminSettings = {
 
   // ---------- settings ----------
   "settings.title": "الإعدادات",
+  "settings.signOutTitle": "تسجيل الخروج من لوحة الإدارة؟",
   "settings.tabProfile": "بيانات المتجر",
   "settings.tabCurrencies": "العملات",
   "settings.tabCities": "المدن والتوصيل",
