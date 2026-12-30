@@ -12,7 +12,7 @@ import type {
   PriceTier,
 } from "@/shared/lib/mock";
 import type { Lang } from "@/shared/lib/i18n";
-import { HERO_BANNERS, STORE } from "@/shared/lib/store-config";
+import { STORE } from "@/shared/lib/store-config";
 import type { MapProvider } from "@/shared/lib/store-config";
 import { defaultSocials, type SocialLink } from "@/shared/lib/socials";
 import { DEFAULT_THEME } from "@/shared/lib/app-types";
@@ -187,7 +187,7 @@ export const initialState: PersistedState = {
   orders: [],
   customers: [],
   media: [],
-  banners: HERO_BANNERS,
+  banners: [],
   sections: DEFAULT_SECTIONS,
   cart: [],
   cartNote: "",

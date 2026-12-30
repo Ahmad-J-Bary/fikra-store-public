@@ -18,7 +18,7 @@ function fallbackHome(): HomePayload {
   return { banners: DEFAULT_HOME_BANNERS, sections: DEFAULT_HOME_SECTIONS };
 }
 
-/** Public homepage payload. Falls back to the seed slides if the API is down. */
+/** Public homepage payload. Falls back to an empty home if the API is down. */
 export async function getHome(): Promise<HomePayload> {
   try {
     return parseHome(await request<unknown>("/home"));

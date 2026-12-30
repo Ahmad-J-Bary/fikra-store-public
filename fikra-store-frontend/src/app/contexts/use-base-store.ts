@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Currency, PriceTier } from "@/shared/lib/mock";
-import { HERO_BANNERS, STORE, setDemoUsdToSyp, setUsdToSyp } from "@/shared/lib/store-config";
+import { STORE, setDemoUsdToSyp, setUsdToSyp } from "@/shared/lib/store-config";
 import { getHome } from "@fikra/services/public";
 import { createBanner, getAdminHome, saveHomeSections, updateBanner } from "@fikra/services/admin";
 import type { Banner as HomeBanner, BannerWrite, HomeSections } from "@fikra/types";
@@ -51,21 +51,17 @@ function toBannerWrite(banner: Banner): BannerWrite {
   return write;
 }
 
+const LEGACY_SEED_BANNER_IDS = new Set(["b1", "b2", "b3"]);
+
 function bannersLookCustom(banners: Banner[] | undefined): banners is Banner[] {
   if (!banners?.length) return false;
-  if (banners.length !== HERO_BANNERS.length) return true;
-  return banners.some((banner, index) => {
-    const seed = HERO_BANNERS[index];
-    if (!seed) return true;
-    return (
-      banner.id !== seed.id ||
-      banner.href !== seed.href ||
-      banner.active !== seed.active ||
+  return banners.some(
+    (banner) =>
+      !LEGACY_SEED_BANNER_IDS.has(banner.id) ||
       Boolean(banner.image) ||
       Boolean(banner.title) ||
-      Boolean(banner.body)
-    );
-  });
+      Boolean(banner.body),
+  );
 }
 
 async function importLocalHome(
@@ -199,8 +195,8 @@ export function useBaseStore(surface: "store" | "admin" = "store") {
       theme,
       // Collections always come from the API, never from an old local snapshot.
       products: [],
-      // Category edits (name, order, image) and custom categories live in the browser.
-      categories: stored.categories ?? [],
+      // Catalog rows always come from the API, never from an old local snapshot.
+      categories: [],
       orders: loadPlacedOrders(),
       customers: [],
       media: [],
@@ -514,7 +510,7 @@ export function useBaseStore(surface: "store" | "admin" = "store") {
             }));
             return;
           } catch {
-            /* keep the seed slides already in memory */
+            /* keep the current home state if the API is unreachable */
           }
         }
       }

@@ -33,7 +33,7 @@ async fn main() {
                 )
                 .await
                 {
-                    Ok(()) => tracing::info!("Seed data is ready"),
+                    Ok(()) => tracing::info!("Admin account is ready"),
                     Err(err) => tracing::error!("Seed failed: {err}"),
                 }
                 pool = Some(candidate);

@@ -68,29 +68,4 @@ export const DEFAULT_HOME_SECTIONS: HomeSections = {
   about: true,
 };
 
-export const DEFAULT_HOME_BANNERS: Banner[] = [
-  {
-    id: "b1",
-    titleKey: "home.hero1Title",
-    bodyKey: "home.hero1Body",
-    hue: 142,
-    active: true,
-    href: "/shop",
-  },
-  {
-    id: "b2",
-    titleKey: "home.hero2Title",
-    bodyKey: "home.hero2Body",
-    hue: 28,
-    active: true,
-    href: "/shop?offers=1",
-  },
-  {
-    id: "b3",
-    titleKey: "home.hero3Title",
-    bodyKey: "home.hero3Body",
-    hue: 210,
-    active: true,
-    href: "/shop?cat=home",
-  },
-];
+export const DEFAULT_HOME_BANNERS: Banner[] = [];

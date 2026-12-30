@@ -1,5 +1,3 @@
-import type { Banner } from "./mock";
-
 /** Which map the contact page shows. The admin picks it in the settings. */
 export type MapProvider = "google" | "openstreetmap";
 
@@ -72,38 +70,4 @@ export function setDemoUsdToSyp(value: number) {
 }
 export const DEMO_RATE_SOURCE = RATE_SOURCE;
 export const DEMO_RATE_UPDATED = RATE_UPDATED;
-/**
- * Admin account created by the API seed. The prototype role switch runs in the
- * browser only, so the app signs in with this account to get a real session
- * cookie for the media endpoints.
- */
-export const DEMO_ADMIN = { email: "admin@fikra.store", password: "admin12345" } as const;
 export const DEMO_QUOTA = { usedGb: 0, totalGb: 5 };
-
-/** Home page banner content. */
-export const HERO_BANNERS: Banner[] = [
-  {
-    id: "b1",
-    titleKey: "home.hero1Title",
-    bodyKey: "home.hero1Body",
-    hue: 142,
-    active: true,
-    href: "/shop",
-  },
-  {
-    id: "b2",
-    titleKey: "home.hero2Title",
-    bodyKey: "home.hero2Body",
-    hue: 28,
-    active: true,
-    href: "/shop?offers=1",
-  },
-  {
-    id: "b3",
-    titleKey: "home.hero3Title",
-    bodyKey: "home.hero3Body",
-    hue: 210,
-    active: true,
-    href: "/shop?cat=home",
-  },
-];

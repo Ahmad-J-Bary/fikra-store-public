@@ -5,16 +5,12 @@ import { mediaUrl } from "@/shared/lib/api";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
 import type { Banner } from "@/shared/lib/mock";
-import { DEFAULT_HOME_BANNERS } from "@fikra/types";
 
 export function HeroCarousel({ banners }: { banners?: Banner[] }) {
   const app = useApp();
   const { t } = app;
   const source = banners ?? app.banners;
-  const slides =
-    source.length > 0
-      ? source.filter((banner) => banner.active)
-      : DEFAULT_HOME_BANNERS.filter((banner) => banner.active);
+  const slides = source.filter((banner) => banner.active);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, true>>({});

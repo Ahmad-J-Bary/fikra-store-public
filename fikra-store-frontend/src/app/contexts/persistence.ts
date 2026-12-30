@@ -141,17 +141,18 @@ export function saveCart(cart: SavedCart) {
  * and categories added in the admin are kept after it.
  */
 export function mergeCategories(fromApi: Category[], saved: Category[]): Category[] {
-  // Keep the order already shown in this browser, including a category the API does not know.
-  // API values still replace the saved copy of a category the database owns.
+  // The API owns the catalog. Keep a saved order only for categories the database still has.
+  if (fromApi.length === 0) return [];
   if (saved.length === 0) return fromApi;
   const apiBySlug = new Map(fromApi.map((category) => [category.slug, category]));
   const ordered: Category[] = [];
   const used = new Set<string>();
   const savedSorted = [...saved].sort((a, b) => a.order - b.order);
   for (const category of savedSorted) {
-    if (used.has(category.slug)) continue;
+    const current = apiBySlug.get(category.slug);
+    if (!current || used.has(category.slug)) continue;
     used.add(category.slug);
-    ordered.push(apiBySlug.get(category.slug) ?? category);
+    ordered.push(current);
   }
   for (const category of fromApi) {
     if (used.has(category.slug)) continue;
