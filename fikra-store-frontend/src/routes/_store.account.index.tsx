@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, Handshake, LogOut, MapPin, Package, Search, User } from "lucide-react";
+import { ChevronLeft, Handshake, LogOut, MapPin, Package, Search, Store, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
@@ -16,16 +16,18 @@ import { Input } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { AccountMarketerTab } from "@/modules/storefront/account/account-marketer-tab";
 import { hasStoreAccount } from "@/shared/lib/store-session";
+import type { PriceTier } from "@/shared/lib/mock";
+
+function isMerchantTier(tier: PriceTier) {
+  return tier === "half" || tier === "wholesale";
+}
 
 type Tab = "profile" | "marketer" | "addresses" | "orders";
 
 export const Route = createFileRoute("/_store/account/")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
-    return tab === "addresses" ||
-      tab === "orders" ||
-      tab === "profile" ||
-      tab === "marketer"
+    return tab === "addresses" || tab === "orders" || tab === "profile" || tab === "marketer"
       ? { tab }
       : {};
   },
@@ -39,18 +41,33 @@ const staticTabs: { key: Exclude<Tab, "marketer">; labelKey: string; Icon: typeo
   { key: "orders", labelKey: "account.orders", Icon: Package },
 ];
 
-function ProfileTab() {
+function ProfileTab({ merchant }: { merchant: boolean }) {
   const app = useApp();
   const { t } = app;
   const customer = app.customer!;
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone);
+  const [storeName, setStoreName] = useState("");
+  const [savedStoreName, setSavedStoreName] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
 
   useEffect(() => {
     setName(customer.name);
     setPhone(customer.phone);
   }, [customer.name, customer.phone]);
+
+  useEffect(() => {
+    if (!merchant) {
+      setStoreName("");
+      setSavedStoreName("");
+      return;
+    }
+    void api.merchantApplication().then((state) => {
+      const next = state.application?.storeName?.trim() ?? "";
+      setStoreName(next);
+      setSavedStoreName(next);
+    });
+  }, [merchant, customer.phone]);
 
   const saveProfile = (patch: { fullName?: string; phone?: string }) => {
     void api
@@ -62,10 +79,55 @@ function ProfileTab() {
       .catch(() => toast.error(t("common.error")));
   };
 
+  const saveStoreName = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      toast.error(t("merchant.required"));
+      setStoreName(savedStoreName);
+      return;
+    }
+    if (trimmed === savedStoreName) return;
+    void api
+      .saveMerchantStoreName(trimmed)
+      .then((state) => {
+        const next = state.application?.storeName?.trim() ?? trimmed;
+        setStoreName(next);
+        setSavedStoreName(next);
+        toast.success(t("common.done"));
+      })
+      .catch(() => {
+        setStoreName(savedStoreName);
+        toast.error(t("common.error"));
+      });
+  };
+
   return (
     <section className="rounded-3xl border bg-card p-5 sm:p-6">
-      <h2 className="text-lg font-extrabold">{t("account.profile")}</h2>
+      <div className="flex items-center gap-3">
+        {merchant ? (
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-ink-foreground"
+            aria-hidden
+          >
+            <Store className="size-4" strokeWidth={1.75} />
+          </span>
+        ) : null}
+        <h2 className="text-lg font-extrabold">{t("account.profile")}</h2>
+      </div>
       <div className="mt-4 grid gap-3">
+        {merchant ? (
+          <Field label={t("merchant.storeName")} htmlFor="profile-store" inline>
+            <Input
+              id="profile-store"
+              value={storeName}
+              onChange={(event) => setStoreName(event.target.value)}
+              onBlur={() => saveStoreName(storeName)}
+              placeholder={t("merchant.storePlaceholder")}
+              className="h-11 min-w-0 flex-1 basis-0"
+              autoComplete="organization"
+            />
+          </Field>
+        ) : null}
         <Field label={t("cart.yourName")} htmlFor="profile-name" inline>
           <Input
             id="profile-name"
@@ -160,7 +222,8 @@ function AccountPage() {
 
   useEffect(() => {
     if (!app.hydrated || !signedIn) return;
-    if (tab === "marketer" && !app.marketerSignedIn) void navigate({ to: "/account", search: { tab: "profile" } });
+    if (tab === "marketer" && !app.marketerSignedIn)
+      void navigate({ to: "/account", search: { tab: "profile" } });
   }, [app.hydrated, app.marketerSignedIn, signedIn, tab, navigate]);
 
   const tabs: { key: Tab; labelKey: string; Icon: typeof User }[] = app.marketerSignedIn
@@ -195,6 +258,7 @@ function AccountPage() {
     : myOrders;
 
   const setTab = (next: Tab) => void navigate({ to: "/account", search: { tab: next } });
+  const merchantTier = isMerchantTier(app.customerTier);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5">
@@ -251,7 +315,7 @@ function AccountPage() {
         </aside>
 
         <div className="min-w-0">
-          {tab === "profile" && <ProfileTab />}
+          {tab === "profile" && <ProfileTab merchant={merchantTier} />}
 
           {tab === "marketer" && app.marketerSignedIn && <AccountMarketerTab />}
 
@@ -335,7 +399,6 @@ function AccountPage() {
           )}
         </div>
       </div>
-
     </div>
   );
 }

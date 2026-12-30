@@ -1,4 +1,4 @@
-import { passwordMessage } from "@/modules/storefront/auth/auth-fields";
+import { passwordMessage } from "@/shared/lib/auth-fields";
 import { ApiError } from "@/shared/lib/http";
 
 type Copy = (key: string) => string;

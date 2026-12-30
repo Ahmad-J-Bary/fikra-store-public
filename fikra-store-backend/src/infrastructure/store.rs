@@ -549,6 +549,7 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn list_products(
         &self,
         all_rows: bool,
@@ -866,6 +867,17 @@ impl Store for PgStore {
             note: body.note,
         };
         db::customers::upsert_application(self.pool()?, &db_body)
+            .await
+            .map_err(db_err)
+    }
+
+    async fn update_application_store_name(
+        &self,
+        phone: &str,
+        full_name: &str,
+        store_name: &str,
+    ) -> Result<(), AppError> {
+        db::customers::update_application_store_name(self.pool()?, phone, full_name, store_name)
             .await
             .map_err(db_err)
     }

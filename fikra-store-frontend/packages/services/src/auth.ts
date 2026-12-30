@@ -28,9 +28,19 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
     }),
+  adminChangePassword: (currentPassword: string, newPassword: string) =>
+    request<{ success: boolean }>("/auth/admin/password/change", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
   logout: () => {
     resetAdminSession();
     return request<{ success: boolean }>("/auth/logout", { method: "POST" });
   },
+  adminLogout: () => {
+    resetAdminSession();
+    return request<{ success: boolean }>("/auth/admin/logout", { method: "POST" });
+  },
   me: () => request<{ success: boolean; user: ApiUser }>("/auth/me"),
+  adminMe: () => request<{ success: boolean; user: ApiUser }>("/auth/admin/me"),
 };

@@ -157,6 +157,13 @@ pub fn component_schemas() -> Map<String, Value> {
             ),
         ),
         (
+            "ChangePasswordRequest",
+            object(
+                &["current_password", "new_password"],
+                &[("current_password", string()), ("new_password", string())],
+            ),
+        ),
+        (
             "AdminUser",
             object(
                 &[

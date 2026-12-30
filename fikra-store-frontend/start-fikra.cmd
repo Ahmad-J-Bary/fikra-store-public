@@ -10,7 +10,7 @@ set "BACKEND_DIR=%PARENT_DIR%\fikra-store-backend"
 set "BACKEND_EXE=%BACKEND_DIR%\target\debug\mvp-store-rust.exe"
 set "DOCKER_EXE=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
 
-echo [1/4] Checking Docker...
+echo [1/5] Checking Docker...
 where docker >nul 2>&1
 if errorlevel 1 goto no_docker
 docker info >nul 2>&1
@@ -29,14 +29,14 @@ if !TRIES! GEQ 90 goto docker_timeout
 goto wait_docker
 
 :docker_ready
-echo [2/4] Starting database...
+echo [2/5] Starting database...
 if not exist "%BACKEND_DIR%\docker-compose.yml" goto no_backend
 pushd "%BACKEND_DIR%"
 docker compose up -d --wait
 if errorlevel 1 goto db_failed
 popd
 
-echo [3/4] Starting backend on http://127.0.0.1:3000 ...
+echo [3/5] Starting backend on http://127.0.0.1:3000 ...
 call :port_open 3000
 if not errorlevel 1 goto backend_already
 if exist "%BACKEND_EXE%" goto run_backend
@@ -59,8 +59,8 @@ goto wait_backend
 echo Backend is already running.
 :backend_ready
 
-echo [4/4] Starting frontend on http://127.0.0.1:8080 ...
-call :port_open 8080
+echo [4/5] Starting storefront on http://127.0.0.1:8090 ...
+call :port_open 8090
 if not errorlevel 1 goto frontend_already
 if exist "%FRONTEND_DIR%\node_modules" goto run_frontend
 echo Installing frontend packages...
@@ -69,22 +69,39 @@ call pnpm install
 if errorlevel 1 goto install_failed
 popd
 :run_frontend
-start "Fikra Frontend" /D "%FRONTEND_DIR%" cmd /k pnpm dev
+start "Fikra Storefront" /D "%FRONTEND_DIR%" cmd /k "set FIKRA_DEV_PORT=8090&& set FIKRA_API_PROXY=http://127.0.0.1:3000&& pnpm dev"
 set /a TRIES=0
 :wait_frontend
-call :port_open 8080
+call :port_open 8090
 if not errorlevel 1 goto frontend_ready
 set /a TRIES+=1
 if !TRIES! GEQ 30 goto frontend_timeout
 "%SystemRoot%\System32\ping.exe" -n 2 127.0.0.1 >nul
 goto wait_frontend
 :frontend_already
-echo Frontend is already running.
+echo Storefront is already running.
 :frontend_ready
+
+echo [5/5] Starting admin on http://127.0.0.1:8091 ...
+call :port_open 8091
+if not errorlevel 1 goto admin_already
+start "Fikra Admin" /D "%FRONTEND_DIR%" cmd /k "set FIKRA_ADMIN_PORT=8091&& set FIKRA_API_PROXY=http://127.0.0.1:3000&& set VITE_STORE_ORIGIN=http://127.0.0.1:8090&& pnpm dev:admin"
+set /a TRIES=0
+:wait_admin
+call :port_open 8091
+if not errorlevel 1 goto admin_ready
+set /a TRIES+=1
+if !TRIES! GEQ 30 goto admin_timeout
+"%SystemRoot%\System32\ping.exe" -n 2 127.0.0.1 >nul
+goto wait_admin
+:admin_already
+echo Admin is already running.
+:admin_ready
 
 echo.
 echo All parts are running:
-echo   Store and admin : http://127.0.0.1:8080
+echo   Storefront      : http://127.0.0.1:8090
+echo   Admin           : http://127.0.0.1:8091/admin
 echo   Backend API     : http://127.0.0.1:3000/api/v1
 echo   Database        : 127.0.0.1:5433
 echo.
@@ -122,5 +139,8 @@ popd
 echo ERROR: pnpm install failed.
 exit /b 1
 :frontend_timeout
-echo ERROR: Frontend did not start. Check the "Fikra Frontend" window.
+echo ERROR: Storefront did not start. Check the "Fikra Storefront" window.
+exit /b 1
+:admin_timeout
+echo ERROR: Admin did not start. Check the "Fikra Admin" window.
 exit /b 1

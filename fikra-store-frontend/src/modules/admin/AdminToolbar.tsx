@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
@@ -89,5 +89,64 @@ export function AdminSearch({
         </button>
       ) : null}
     </label>
+  );
+}
+
+export function AdminFiltersToggle({
+  open,
+  onToggle,
+  activeCount,
+  controlsId,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  activeCount: number;
+  controlsId: string;
+}) {
+  const { t } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controlsId}
+      aria-label={t("shop.filtersTitle")}
+      className={cn(
+        "relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-border/70 bg-card text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40",
+        (open || activeCount > 0) &&
+          "border-ring/40 bg-accent text-accent-foreground hover:bg-accent/85",
+      )}
+    >
+      <SlidersHorizontal className="size-5" aria-hidden />
+      {activeCount > 0 ? (
+        <span className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground shadow-sm">
+          {activeCount}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+export function AdminFiltersClear({
+  onClear,
+  className,
+}: {
+  onClear: () => void;
+  className?: string;
+}) {
+  const { t } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label={t("shop.clearFilters")}
+      title={t("shop.clearFilters")}
+      className={cn(
+        "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40",
+        className,
+      )}
+    >
+      <X className="size-4" aria-hidden />
+    </button>
   );
 }

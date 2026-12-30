@@ -107,6 +107,80 @@ async fn merchant_application_and_tier_require_a_customer_session() {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, _, _) = send(
+        &app,
+        Method::PATCH,
+        "/api/v1/customers/merchant-application",
+        Some(json!({ "store_name": "متجر محدّث" })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn merchant_can_update_store_name_on_approved_application() {
+    let app = setup().await;
+    let phone = test_phone();
+    let cookie = customer_cookie(&app, &phone).await;
+    let admin = admin_cookie(&app).await;
+    let apply = json!({
+        "phone": phone,
+        "store_name": "متجر أول",
+        "business_type": "retail",
+        "city": "دمشق",
+        "expected_quantity": "10"
+    });
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/customers/merchant-application",
+        Some(apply),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _, _) = send(
+        &app,
+        Method::POST,
+        "/api/v1/admin/customers/tiers",
+        Some(json!({ "phone": phone, "tier": "half" })),
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body, _) = send(
+        &app,
+        Method::PATCH,
+        "/api/v1/customers/merchant-application",
+        Some(json!({ "store_name": "متجر بريميوم" })),
+        Some(&cookie),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["application"]["storeName"], "متجر بريميوم");
+
+    let (status, apps, _) = send(
+        &app,
+        Method::GET,
+        "/api/v1/admin/customers/applications",
+        None,
+        Some(&admin),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{apps}");
+    assert!(
+        apps.as_array()
+            .unwrap()
+            .iter()
+            .any(|row| { row["storeName"].as_str() == Some("متجر بريميوم") }),
+        "{apps}"
+    );
+
+    cleanup_program_phone(&app, &phone).await;
 }
 
 async fn cleanup_program_phone(app: &common::TestApp, phone: &str) {

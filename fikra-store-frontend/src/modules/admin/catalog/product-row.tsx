@@ -24,7 +24,8 @@ import {
 } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
-import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductArt } from "@/shared/brand/ProductArt";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Switch } from "@/shared/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -309,9 +310,9 @@ export function ProductRow(props: Record<string, any>) {
               {t("adminProducts.duplicate")}
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <AppLink href={`/product/${product.slug }`}>
+              <a href={storefrontUrl(`/product/${product.slug}`)}>
                 {t("adminProducts.previewStore")}
-              </AppLink>
+              </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

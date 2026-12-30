@@ -16,6 +16,7 @@ export function useAdminData({
   setMerchantApplications,
   mediaQuota,
   setMediaQuota,
+  enabled = true,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
@@ -26,6 +27,7 @@ export function useAdminData({
   setMerchantApplications: React.Dispatch<React.SetStateAction<MerchantApplication[]>>;
   mediaQuota: MediaQuota;
   setMediaQuota: React.Dispatch<React.SetStateAction<MediaQuota>>;
+  enabled?: boolean;
 }) {
   // The media library lives on the API. Only admins may read it.
   const refreshMedia = useCallback(async () => {
@@ -61,11 +63,11 @@ export function useAdminData({
   );
 
   useEffect(() => {
-    if (state.role !== "admin") return;
+    if (!enabled || state.role !== "admin") return;
     refreshMedia().catch(() => {
       /* not signed in or API offline */
     });
-  }, [state.role, refreshMedia]);
+  }, [enabled, state.role, refreshMedia]);
 
   // Orders and customers come from the API. This can run again on a timer, so a
   // new order shows up without reloading the whole admin page.
@@ -145,7 +147,7 @@ export function useAdminData({
   }, []);
 
   useEffect(() => {
-    if (state.role !== "admin") {
+    if (!enabled || state.role !== "admin") {
       setNotifications([]);
       setNotificationsUnread(0);
       return;
@@ -167,7 +169,7 @@ export function useAdminData({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [state.role, reloadAdminOrders, refreshNotifications]);
+  }, [enabled, state.role, reloadAdminOrders, refreshNotifications]);
 
   // The API owns the product record; the local list mirrors the answer.
   const persistProduct = useCallback(async (product: Product): Promise<Product> => {

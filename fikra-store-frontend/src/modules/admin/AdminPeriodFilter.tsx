@@ -81,32 +81,34 @@ export function AdminPeriodHeader({
   }
 
   return (
-    <FilterPopover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <FilterButton
-          label={shown}
-          active={value.period !== "all"}
-          aria-label={t("adminOrders.period")}
-          className="max-w-36 lg:w-auto"
-        >
-          <span className="truncate">{shown}</span>
-        </FilterButton>
-      </PopoverTrigger>
-      <FilterPopoverContent className="w-52">
-        <PeriodMenu
-          value={value}
-          onChoose={(period) => {
-            if (period === "custom") {
-              onChange({ period: "custom", from: "", to: "" });
+    <div className="w-full min-w-0 lg:w-auto">
+      <FilterPopover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <FilterButton
+            label={shown}
+            active={value.period !== "all"}
+            aria-label={t("adminOrders.period")}
+            className="w-full max-lg:max-w-none lg:w-auto lg:max-w-36"
+          >
+            <span className="truncate">{shown}</span>
+          </FilterButton>
+        </PopoverTrigger>
+        <FilterPopoverContent className="w-52">
+          <PeriodMenu
+            value={value}
+            onChoose={(period) => {
+              if (period === "custom") {
+                onChange({ period: "custom", from: "", to: "" });
+                setOpen(false);
+                return;
+              }
+              onChange({ period, from: "", to: "" });
               setOpen(false);
-              return;
-            }
-            onChange({ period, from: "", to: "" });
-            setOpen(false);
-          }}
-        />
-      </FilterPopoverContent>
-    </FilterPopover>
+            }}
+          />
+        </FilterPopoverContent>
+      </FilterPopover>
+    </div>
   );
 }
 

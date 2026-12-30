@@ -104,6 +104,7 @@ pub trait Store: Send + Sync {
     async fn delete_user_sessions(&self, user_id: Uuid) -> Result<(), AppError>;
     async fn invalidate_reset_tokens(&self, user_id: Uuid) -> Result<(), AppError>;
 
+    #[allow(clippy::too_many_arguments)]
     async fn list_products(
         &self,
         all_rows: bool,
@@ -166,6 +167,12 @@ pub trait Store: Send + Sync {
         phone: &str,
     ) -> Result<Option<MerchantApplicationRow>, AppError>;
     async fn upsert_application(&self, body: &NewApplication<'_>) -> Result<Uuid, AppError>;
+    async fn update_application_store_name(
+        &self,
+        phone: &str,
+        full_name: &str,
+        store_name: &str,
+    ) -> Result<(), AppError>;
     async fn fetch_application(&self, id: Uuid)
     -> Result<Option<MerchantApplicationRow>, AppError>;
     async fn update_profile(
@@ -228,7 +235,10 @@ pub trait Store: Send + Sync {
     async fn read_sections(&self) -> Result<HomeSectionsDto, AppError>;
     async fn save_sections(&self, sections: &HomeSectionsDto) -> Result<(), AppError>;
 
-    async fn list_delivery_cities(&self, active_only: bool) -> Result<Vec<DeliveryCityDto>, AppError>;
+    async fn list_delivery_cities(
+        &self,
+        active_only: bool,
+    ) -> Result<Vec<DeliveryCityDto>, AppError>;
     async fn save_delivery_city(
         &self,
         id: Option<Uuid>,

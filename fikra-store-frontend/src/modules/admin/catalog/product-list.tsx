@@ -25,7 +25,8 @@ import { cn } from "@/shared/lib/utils";
 import { AdminPage } from "@/modules/admin/AdminPage";
 import { AdminSearch } from "@/modules/admin/AdminToolbar";
 import { ConfirmDialog, EmptyState, PriceBlock, ProductStatusBadge } from "@/shared/kit";
-import { ProductArt } from "@/modules/storefront/components/ProductArt";
+import { ProductArt } from "@/shared/brand/ProductArt";
+import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { ProductPanel } from "@/modules/admin/ProductPanel";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -183,9 +184,9 @@ export function ProductList(props: Record<string, any>) {
                     {t("adminProducts.duplicate")}
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <AppLink href={`/product/${product.slug }`}>
+                    <a href={storefrontUrl(`/product/${product.slug}`)}>
                       {t("adminProducts.previewStore")}
-                    </AppLink>
+                    </a>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

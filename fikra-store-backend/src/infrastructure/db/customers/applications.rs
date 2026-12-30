@@ -91,6 +91,43 @@ pub async fn list_applications(pool: &DbPool) -> Result<Vec<MerchantApplicationR
     .await
 }
 
+/// Merchant-tier customers edit the store name on an approved or pending row.
+pub async fn update_application_store_name(
+    pool: &DbPool,
+    phone: &str,
+    full_name: &str,
+    store_name: &str,
+) -> Result<(), sqlx::Error> {
+    use crate::domain::digits_only;
+    let digits = digits_only(phone);
+    let updated = sqlx::query(
+        "UPDATE merchant_applications
+         SET store_name = $2, updated_at = now()
+         WHERE phone = $1 AND status IN ('approved', 'pending')",
+    )
+    .bind(&digits)
+    .bind(store_name)
+    .execute(pool)
+    .await?
+    .rows_affected();
+    if updated > 0 {
+        return Ok(());
+    }
+    let id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO merchant_applications
+            (id, phone, full_name, store_name, business_type, city, expected_quantity, whatsapp, note, status, rejection_reason, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,'','','','','','approved','',now(),now())",
+    )
+    .bind(id)
+    .bind(&digits)
+    .bind(full_name)
+    .bind(store_name)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 pub async fn reject_application(
     pool: &DbPool,
     id: Uuid,

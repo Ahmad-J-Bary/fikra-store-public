@@ -5,7 +5,10 @@ use crate::errors::AppError;
 use crate::state::AppState;
 use uuid::Uuid;
 
-pub async fn list_cities(state: &AppState, active_only: bool) -> Result<Vec<DeliveryCityDto>, AppError> {
+pub async fn list_cities(
+    state: &AppState,
+    active_only: bool,
+) -> Result<Vec<DeliveryCityDto>, AppError> {
     state.store.list_delivery_cities(active_only).await
 }
 

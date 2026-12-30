@@ -28,29 +28,11 @@ import { Route as StoreSearchRouteImport } from './routes/_store.search'
 import { Route as StoreShopRouteImport } from './routes/_store.shop'
 import { Route as StoreStoreUnavailableRouteImport } from './routes/_store.store-unavailable'
 import { Route as StoreTermsRouteImport } from './routes/_store.terms'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminAppearanceRouteImport } from './routes/admin/appearance'
-import { Route as AdminBannersRouteImport } from './routes/admin/banners'
-import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
-import { Route as AdminLoginRouteImport } from './routes/admin/login'
-import { Route as AdminSecurityRouteImport } from './routes/admin/security'
 import { Route as WebhooksAgentmailRouteImport } from './routes/webhooks.agentmail'
 import { Route as StoreAccountIndexRouteImport } from './routes/_store.account.index'
 import { Route as StoreInvoiceOrderNoRouteImport } from './routes/_store.invoice.$orderNo'
 import { Route as StoreOrderConfirmationOrderNoRouteImport } from './routes/_store.order-confirmation.$orderNo'
 import { Route as StoreProductSplatRouteImport } from './routes/_store.product.$'
-import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
-import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
-import { Route as AdminInvoicesOrderNoRouteImport } from './routes/admin/invoices/$orderNo'
-import { Route as AdminMarketersIndexRouteImport } from './routes/admin/marketers/index'
-import { Route as AdminMerchantsIndexRouteImport } from './routes/admin/merchants/index'
-import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
-import { Route as AdminOrdersOrderNoRouteImport } from './routes/admin/orders/$orderNo'
-import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
-import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
-import { Route as AdminProductsNewRouteImport } from './routes/admin/products/new'
-import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
-import { Route as AdminSettingsSectionRouteImport } from './routes/admin/settings/$section'
 import { Route as StoreAccountOrdersOrderNoRouteImport } from './routes/_store.account.orders.$orderNo'
 
 const StoreRoute = StoreRouteImport.update({
@@ -147,36 +129,6 @@ const StoreTermsRoute = StoreTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => StoreRoute,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
-  id: '/admin/appearance',
-  path: '/admin/appearance',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminBannersRoute = AdminBannersRouteImport.update({
-  id: '/admin/banners',
-  path: '/admin/banners',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
-  id: '/admin/categories',
-  path: '/admin/categories',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin/login',
-  path: '/admin/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminSecurityRoute = AdminSecurityRouteImport.update({
-  id: '/admin/security',
-  path: '/admin/security',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WebhooksAgentmailRoute = WebhooksAgentmailRouteImport.update({
   id: '/webhooks/agentmail',
   path: '/webhooks/agentmail',
@@ -202,66 +154,6 @@ const StoreProductSplatRoute = StoreProductSplatRouteImport.update({
   id: '/product/$',
   path: '/product/$',
   getParentRoute: () => StoreRoute,
-} as any)
-const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
-  id: '/admin/customers/',
-  path: '/admin/customers/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminCustomersIdRoute = AdminCustomersIdRouteImport.update({
-  id: '/admin/customers/$id',
-  path: '/admin/customers/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminInvoicesOrderNoRoute = AdminInvoicesOrderNoRouteImport.update({
-  id: '/admin/invoices/$orderNo',
-  path: '/admin/invoices/$orderNo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminMarketersIndexRoute = AdminMarketersIndexRouteImport.update({
-  id: '/admin/marketers/',
-  path: '/admin/marketers/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminMerchantsIndexRoute = AdminMerchantsIndexRouteImport.update({
-  id: '/admin/merchants/',
-  path: '/admin/merchants/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
-  id: '/admin/orders/',
-  path: '/admin/orders/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminOrdersOrderNoRoute = AdminOrdersOrderNoRouteImport.update({
-  id: '/admin/orders/$orderNo',
-  path: '/admin/orders/$orderNo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
-  id: '/admin/products/',
-  path: '/admin/products/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminProductsIdRoute = AdminProductsIdRouteImport.update({
-  id: '/admin/products/$id',
-  path: '/admin/products/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
-  id: '/admin/products/new',
-  path: '/admin/products/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
-  id: '/admin/settings/',
-  path: '/admin/settings/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminSettingsSectionRoute = AdminSettingsSectionRouteImport.update({
-  id: '/admin/settings/$section',
-  path: '/admin/settings/$section',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const StoreAccountOrdersOrderNoRoute =
   StoreAccountOrdersOrderNoRouteImport.update({
@@ -289,29 +181,11 @@ export interface FileRoutesByFullPath {
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
   '/terms': typeof StoreTermsRoute
-  '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/banners': typeof AdminBannersRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/security': typeof AdminSecurityRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
-  '/admin/': typeof AdminIndexRoute
   '/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
   '/order-confirmation/$orderNo': typeof StoreOrderConfirmationOrderNoRoute
   '/product/$': typeof StoreProductSplatRoute
-  '/admin/customers/$id': typeof AdminCustomersIdRoute
-  '/admin/invoices/$orderNo': typeof AdminInvoicesOrderNoRoute
-  '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
-  '/admin/products/$id': typeof AdminProductsIdRoute
-  '/admin/products/new': typeof AdminProductsNewRoute
-  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/account/': typeof StoreAccountIndexRoute
-  '/admin/customers/': typeof AdminCustomersIndexRoute
-  '/admin/marketers/': typeof AdminMarketersIndexRoute
-  '/admin/merchants/': typeof AdminMerchantsIndexRoute
-  '/admin/orders/': typeof AdminOrdersIndexRoute
-  '/admin/products/': typeof AdminProductsIndexRoute
-  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRoutesByTo {
@@ -332,30 +206,12 @@ export interface FileRoutesByTo {
   '/shop': typeof StoreShopRoute
   '/store-unavailable': typeof StoreStoreUnavailableRoute
   '/terms': typeof StoreTermsRoute
-  '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/banners': typeof AdminBannersRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/security': typeof AdminSecurityRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/': typeof StoreIndexRoute
-  '/admin': typeof AdminIndexRoute
   '/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
   '/order-confirmation/$orderNo': typeof StoreOrderConfirmationOrderNoRoute
   '/product/$': typeof StoreProductSplatRoute
-  '/admin/customers/$id': typeof AdminCustomersIdRoute
-  '/admin/invoices/$orderNo': typeof AdminInvoicesOrderNoRoute
-  '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
-  '/admin/products/$id': typeof AdminProductsIdRoute
-  '/admin/products/new': typeof AdminProductsNewRoute
-  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/account': typeof StoreAccountIndexRoute
-  '/admin/customers': typeof AdminCustomersIndexRoute
-  '/admin/marketers': typeof AdminMarketersIndexRoute
-  '/admin/merchants': typeof AdminMerchantsIndexRoute
-  '/admin/orders': typeof AdminOrdersIndexRoute
-  '/admin/products': typeof AdminProductsIndexRoute
-  '/admin/settings': typeof AdminSettingsIndexRoute
   '/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRoutesById {
@@ -378,30 +234,12 @@ export interface FileRoutesById {
   '/_store/shop': typeof StoreShopRoute
   '/_store/store-unavailable': typeof StoreStoreUnavailableRoute
   '/_store/terms': typeof StoreTermsRoute
-  '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/banners': typeof AdminBannersRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/security': typeof AdminSecurityRoute
   '/webhooks/agentmail': typeof WebhooksAgentmailRoute
   '/_store/': typeof StoreIndexRoute
-  '/admin/': typeof AdminIndexRoute
   '/_store/invoice/$orderNo': typeof StoreInvoiceOrderNoRoute
   '/_store/order-confirmation/$orderNo': typeof StoreOrderConfirmationOrderNoRoute
   '/_store/product/$': typeof StoreProductSplatRoute
-  '/admin/customers/$id': typeof AdminCustomersIdRoute
-  '/admin/invoices/$orderNo': typeof AdminInvoicesOrderNoRoute
-  '/admin/orders/$orderNo': typeof AdminOrdersOrderNoRoute
-  '/admin/products/$id': typeof AdminProductsIdRoute
-  '/admin/products/new': typeof AdminProductsNewRoute
-  '/admin/settings/$section': typeof AdminSettingsSectionRoute
   '/_store/account/': typeof StoreAccountIndexRoute
-  '/admin/customers/': typeof AdminCustomersIndexRoute
-  '/admin/marketers/': typeof AdminMarketersIndexRoute
-  '/admin/merchants/': typeof AdminMerchantsIndexRoute
-  '/admin/orders/': typeof AdminOrdersIndexRoute
-  '/admin/products/': typeof AdminProductsIndexRoute
-  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/_store/account/orders/$orderNo': typeof StoreAccountOrdersOrderNoRoute
 }
 export interface FileRouteTypes {
@@ -425,29 +263,11 @@ export interface FileRouteTypes {
     | '/shop'
     | '/store-unavailable'
     | '/terms'
-    | '/admin/appearance'
-    | '/admin/banners'
-    | '/admin/categories'
-    | '/admin/login'
-    | '/admin/security'
     | '/webhooks/agentmail'
-    | '/admin/'
     | '/invoice/$orderNo'
     | '/order-confirmation/$orderNo'
     | '/product/$'
-    | '/admin/customers/$id'
-    | '/admin/invoices/$orderNo'
-    | '/admin/orders/$orderNo'
-    | '/admin/products/$id'
-    | '/admin/products/new'
-    | '/admin/settings/$section'
     | '/account/'
-    | '/admin/customers/'
-    | '/admin/marketers/'
-    | '/admin/merchants/'
-    | '/admin/orders/'
-    | '/admin/products/'
-    | '/admin/settings/'
     | '/account/orders/$orderNo'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -468,30 +288,12 @@ export interface FileRouteTypes {
     | '/shop'
     | '/store-unavailable'
     | '/terms'
-    | '/admin/appearance'
-    | '/admin/banners'
-    | '/admin/categories'
-    | '/admin/login'
-    | '/admin/security'
     | '/webhooks/agentmail'
     | '/'
-    | '/admin'
     | '/invoice/$orderNo'
     | '/order-confirmation/$orderNo'
     | '/product/$'
-    | '/admin/customers/$id'
-    | '/admin/invoices/$orderNo'
-    | '/admin/orders/$orderNo'
-    | '/admin/products/$id'
-    | '/admin/products/new'
-    | '/admin/settings/$section'
     | '/account'
-    | '/admin/customers'
-    | '/admin/marketers'
-    | '/admin/merchants'
-    | '/admin/orders'
-    | '/admin/products'
-    | '/admin/settings'
     | '/account/orders/$orderNo'
   id:
     | '__root__'
@@ -513,54 +315,18 @@ export interface FileRouteTypes {
     | '/_store/shop'
     | '/_store/store-unavailable'
     | '/_store/terms'
-    | '/admin/appearance'
-    | '/admin/banners'
-    | '/admin/categories'
-    | '/admin/login'
-    | '/admin/security'
     | '/webhooks/agentmail'
     | '/_store/'
-    | '/admin/'
     | '/_store/invoice/$orderNo'
     | '/_store/order-confirmation/$orderNo'
     | '/_store/product/$'
-    | '/admin/customers/$id'
-    | '/admin/invoices/$orderNo'
-    | '/admin/orders/$orderNo'
-    | '/admin/products/$id'
-    | '/admin/products/new'
-    | '/admin/settings/$section'
     | '/_store/account/'
-    | '/admin/customers/'
-    | '/admin/marketers/'
-    | '/admin/merchants/'
-    | '/admin/orders/'
-    | '/admin/products/'
-    | '/admin/settings/'
     | '/_store/account/orders/$orderNo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   StoreRoute: typeof StoreRouteWithChildren
-  AdminAppearanceRoute: typeof AdminAppearanceRoute
-  AdminBannersRoute: typeof AdminBannersRoute
-  AdminCategoriesRoute: typeof AdminCategoriesRoute
-  AdminLoginRoute: typeof AdminLoginRoute
-  AdminSecurityRoute: typeof AdminSecurityRoute
   WebhooksAgentmailRoute: typeof WebhooksAgentmailRoute
-  AdminIndexRoute: typeof AdminIndexRoute
-  AdminCustomersIdRoute: typeof AdminCustomersIdRoute
-  AdminInvoicesOrderNoRoute: typeof AdminInvoicesOrderNoRoute
-  AdminOrdersOrderNoRoute: typeof AdminOrdersOrderNoRoute
-  AdminProductsIdRoute: typeof AdminProductsIdRoute
-  AdminProductsNewRoute: typeof AdminProductsNewRoute
-  AdminSettingsSectionRoute: typeof AdminSettingsSectionRoute
-  AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
-  AdminMarketersIndexRoute: typeof AdminMarketersIndexRoute
-  AdminMerchantsIndexRoute: typeof AdminMerchantsIndexRoute
-  AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
-  AdminProductsIndexRoute: typeof AdminProductsIndexRoute
-  AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -698,48 +464,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreTermsRouteImport
       parentRoute: typeof StoreRoute
     }
-    '/admin/': {
-      id: '/admin/'
-      path: '/admin'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/appearance': {
-      id: '/admin/appearance'
-      path: '/admin/appearance'
-      fullPath: '/admin/appearance'
-      preLoaderRoute: typeof AdminAppearanceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/banners': {
-      id: '/admin/banners'
-      path: '/admin/banners'
-      fullPath: '/admin/banners'
-      preLoaderRoute: typeof AdminBannersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/categories': {
-      id: '/admin/categories'
-      path: '/admin/categories'
-      fullPath: '/admin/categories'
-      preLoaderRoute: typeof AdminCategoriesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/login': {
-      id: '/admin/login'
-      path: '/admin/login'
-      fullPath: '/admin/login'
-      preLoaderRoute: typeof AdminLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/security': {
-      id: '/admin/security'
-      path: '/admin/security'
-      fullPath: '/admin/security'
-      preLoaderRoute: typeof AdminSecurityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/webhooks/agentmail': {
       id: '/webhooks/agentmail'
       path: '/webhooks/agentmail'
@@ -774,90 +498,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/product/$'
       preLoaderRoute: typeof StoreProductSplatRouteImport
       parentRoute: typeof StoreRoute
-    }
-    '/admin/customers/': {
-      id: '/admin/customers/'
-      path: '/admin/customers'
-      fullPath: '/admin/customers/'
-      preLoaderRoute: typeof AdminCustomersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/customers/$id': {
-      id: '/admin/customers/$id'
-      path: '/admin/customers/$id'
-      fullPath: '/admin/customers/$id'
-      preLoaderRoute: typeof AdminCustomersIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/invoices/$orderNo': {
-      id: '/admin/invoices/$orderNo'
-      path: '/admin/invoices/$orderNo'
-      fullPath: '/admin/invoices/$orderNo'
-      preLoaderRoute: typeof AdminInvoicesOrderNoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/marketers/': {
-      id: '/admin/marketers/'
-      path: '/admin/marketers'
-      fullPath: '/admin/marketers/'
-      preLoaderRoute: typeof AdminMarketersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/merchants/': {
-      id: '/admin/merchants/'
-      path: '/admin/merchants'
-      fullPath: '/admin/merchants/'
-      preLoaderRoute: typeof AdminMerchantsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/orders/': {
-      id: '/admin/orders/'
-      path: '/admin/orders'
-      fullPath: '/admin/orders/'
-      preLoaderRoute: typeof AdminOrdersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/orders/$orderNo': {
-      id: '/admin/orders/$orderNo'
-      path: '/admin/orders/$orderNo'
-      fullPath: '/admin/orders/$orderNo'
-      preLoaderRoute: typeof AdminOrdersOrderNoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/products/': {
-      id: '/admin/products/'
-      path: '/admin/products'
-      fullPath: '/admin/products/'
-      preLoaderRoute: typeof AdminProductsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/products/$id': {
-      id: '/admin/products/$id'
-      path: '/admin/products/$id'
-      fullPath: '/admin/products/$id'
-      preLoaderRoute: typeof AdminProductsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/products/new': {
-      id: '/admin/products/new'
-      path: '/admin/products/new'
-      fullPath: '/admin/products/new'
-      preLoaderRoute: typeof AdminProductsNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/settings/': {
-      id: '/admin/settings/'
-      path: '/admin/settings'
-      fullPath: '/admin/settings/'
-      preLoaderRoute: typeof AdminSettingsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/settings/$section': {
-      id: '/admin/settings/$section'
-      path: '/admin/settings/$section'
-      fullPath: '/admin/settings/$section'
-      preLoaderRoute: typeof AdminSettingsSectionRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/_store/account/orders/$orderNo': {
       id: '/_store/account/orders/$orderNo'
@@ -925,25 +565,7 @@ const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRouteWithChildren,
-  AdminAppearanceRoute: AdminAppearanceRoute,
-  AdminBannersRoute: AdminBannersRoute,
-  AdminCategoriesRoute: AdminCategoriesRoute,
-  AdminLoginRoute: AdminLoginRoute,
-  AdminSecurityRoute: AdminSecurityRoute,
   WebhooksAgentmailRoute: WebhooksAgentmailRoute,
-  AdminIndexRoute: AdminIndexRoute,
-  AdminCustomersIdRoute: AdminCustomersIdRoute,
-  AdminInvoicesOrderNoRoute: AdminInvoicesOrderNoRoute,
-  AdminOrdersOrderNoRoute: AdminOrdersOrderNoRoute,
-  AdminProductsIdRoute: AdminProductsIdRoute,
-  AdminProductsNewRoute: AdminProductsNewRoute,
-  AdminSettingsSectionRoute: AdminSettingsSectionRoute,
-  AdminCustomersIndexRoute: AdminCustomersIndexRoute,
-  AdminMarketersIndexRoute: AdminMarketersIndexRoute,
-  AdminMerchantsIndexRoute: AdminMerchantsIndexRoute,
-  AdminOrdersIndexRoute: AdminOrdersIndexRoute,
-  AdminProductsIndexRoute: AdminProductsIndexRoute,
-  AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

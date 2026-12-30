@@ -5,8 +5,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 const DEFAULT_MEDIA_QUOTA_BYTES: i64 = 5 * 1024 * 1024 * 1024;
-const DEFAULT_CORS_ORIGINS: &str =
-    "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5173,http://localhost:5173";
+const DEFAULT_CORS_ORIGINS: &str = "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:8090,http://localhost:8090,http://127.0.0.1:8091,http://localhost:8091,http://127.0.0.1:5173,http://localhost:5173";
 const DEFAULT_SMTP_HOST: &str = "smtp.gmail.com";
 const DEFAULT_SMTP_PORT: u16 = 587;
 const DEFAULT_PUBLIC_STORE_URL: &str = "http://127.0.0.1:8090";
@@ -148,7 +147,16 @@ fn env_value(name: &str) -> Option<String> {
 impl AppConfig {
     /// Load the config from `.env` and the process environment.
     pub fn load() -> Result<AppConfig, String> {
-        if let Err(err) = dotenvy::dotenv() {
+        // shortcut: override stale shell DATABASE_URL in dev, remove if you rely on exported env instead
+        let loaded = if env_value("APP_ENV")
+            .map(|v| v.eq_ignore_ascii_case("development"))
+            .unwrap_or(true)
+        {
+            dotenvy::dotenv_override()
+        } else {
+            dotenvy::dotenv()
+        };
+        if let Err(err) = loaded {
             tracing::debug!(".env not loaded ({err}). Using the process environment.");
         }
         let config = Self::from_env();

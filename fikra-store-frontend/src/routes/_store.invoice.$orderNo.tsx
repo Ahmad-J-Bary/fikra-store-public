@@ -41,11 +41,9 @@ function CustomerInvoicePage() {
       try {
         const next = k
           ? await api.publicInvoice(k)
-          : app.role === "admin"
-            ? (await api.adminOrders()).find((item) => item.no === orderNo)
-            : app.role === "customer" || app.marketerSignedIn
-              ? await api.myOrder(orderNo)
-              : undefined;
+          : app.role === "customer" || app.marketerSignedIn
+            ? await api.myOrder(orderNo)
+            : undefined;
         if (cancelled) return;
         if (next && next.no === orderNo) {
           persistPlacedOrder(next);

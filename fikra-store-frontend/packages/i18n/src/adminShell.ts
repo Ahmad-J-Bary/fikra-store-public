@@ -74,4 +74,6 @@ export const adminShell = {
 
   // ---------- coupon ----------
   "admin.navMarketers": "المسوقون",
+  "admin.navJoinRequests": "طلبات الانضمام",
+  "admin.joinTabMerchants": "التجار",
 } as const;

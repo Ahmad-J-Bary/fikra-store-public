@@ -5,6 +5,7 @@ use crate::errors::AppError;
 use crate::state::AppState;
 use uuid::Uuid;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn list_products(
     state: &AppState,
     all_rows: bool,

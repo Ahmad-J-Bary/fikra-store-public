@@ -12,7 +12,7 @@ import {
   orderTotalUsd,
   type Order,
 } from "@/shared/lib/mock";
-import { BrandMark } from "@/modules/storefront/components/Chrome";
+import { BrandMark } from "@/shared/brand/BrandMark";
 
 export function InvoiceSheet({
   order,

@@ -53,6 +53,11 @@ export const customersApi = {
         note: input.note ?? "",
       }),
     }),
+  saveMerchantStoreName: (storeName: string): Promise<MerchantApplicationState> =>
+    request<MerchantApplicationState>("/customers/merchant-application", {
+      method: "PATCH",
+      body: JSON.stringify({ store_name: storeName }),
+    }),
   adminMerchantApplications: async (): Promise<MerchantApplication[]> => {
     await ensureAdminSession();
     return request<MerchantApplication[]>("/admin/customers/applications");

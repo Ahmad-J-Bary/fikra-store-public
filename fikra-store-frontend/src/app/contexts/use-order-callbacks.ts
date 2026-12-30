@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import type { Currency, OrderStatus } from "@/shared/lib/mock";
+import type { Currency, OrderStatus, PriceTier } from "@/shared/lib/mock";
+import { blocksDiscountCoupon } from "@/shared/lib/store-session";
 import { api, ApiError, ITEM_UNAVAILABLE } from "@/shared/lib/api";
 import { phoneDigits } from "@/shared/lib/phone";
 import { persistPlacedOrder, uid } from "./persistence";
@@ -10,20 +11,26 @@ export function useOrderCallbacks({
   setState,
   patch,
   reloadCatalog,
+  customerTier,
+  marketerSignedIn,
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   patch: (next: Partial<PersistedState>) => void;
   reloadCatalog: () => Promise<void>;
+  customerTier: PriceTier;
+  marketerSignedIn: boolean;
 }) {
+  const couponBlocked = blocksDiscountCoupon(customerTier, marketerSignedIn);
   const applyCoupon = useCallback(
     async (raw: string) => {
+      if (couponBlocked) throw new Error("Coupon blocked");
       const code = raw.trim().toUpperCase();
       if (!code) throw new Error("Empty coupon code");
       const info = await api.lookupCoupon(code);
       patch({ coupon: { code: info.code, pct: info.customerDiscountPct } });
     },
-    [patch],
+    [couponBlocked, patch],
   );
 
   const removeCoupon = useCallback(() => patch({ coupon: null }), [patch]);
@@ -51,7 +58,7 @@ export function useOrderCallbacks({
           city: input.city,
           address: input.address,
           note: input.note,
-          discount_code: input.discountCode,
+          discount_code: couponBlocked ? undefined : input.discountCode,
           expected_total: input.expectedTotal,
           payment_currency: input.currency ?? state.checkoutCurrency ?? state.currency,
         })
@@ -97,7 +104,7 @@ export function useOrderCallbacks({
       }));
       return order;
     },
-    [state.cart, state.checkoutCurrency, state.currency, reloadCatalog],
+    [state.cart, state.checkoutCurrency, state.currency, reloadCatalog, couponBlocked],
   );
 
   const updateOrderStatus = useCallback(

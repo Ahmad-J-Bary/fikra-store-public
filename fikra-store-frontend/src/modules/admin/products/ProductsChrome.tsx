@@ -12,6 +12,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { finalUsd, type Availability, type Product, type ProductStatus } from "@/shared/lib/mock";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -58,7 +59,7 @@ export function ProductsActions(props: Record<string, any>) {
   } = props;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-nowrap items-center gap-1 lg:flex-wrap lg:gap-2">
         <div className="hidden items-center gap-2 lg:flex">
           <Button
             variant="outline"
@@ -117,7 +118,7 @@ export function ProductsActions(props: Record<string, any>) {
             setPanelOpen(true);
           }}
           aria-expanded={panelOpen}
-          className="h-11 rounded-xl font-extrabold"
+          className="h-11 max-md:hidden rounded-xl font-extrabold"
         >
           <Plus className="size-4" aria-hidden />
           {t("adminProducts.add")}
@@ -134,13 +135,11 @@ export function ProductsToolbar(props: Record<string, any>) {
     categoryFilter,
     featuredFilter,
     cols,
-    colsOpen,
     dense,
     setAvailability,
     setCategoryFilter,
     setFeaturedFilter,
     setCols,
-    setColsOpen,
     lockedCols,
     setDense,
     setStatusFilter,
@@ -175,6 +174,8 @@ export function ProductsToolbar(props: Record<string, any>) {
       : featuredFilter === "plain"
         ? t("adminProducts.featuredOff")
         : t("adminProducts.featuredFilter");
+  // Mobile and desktop each mount this toolbar; a shared open flag makes the two popovers close each other.
+  const [colsOpen, setColsOpen] = useState(false);
   return (
     <>
       <>
@@ -235,6 +236,7 @@ export function ProductsToolbar(props: Record<string, any>) {
             }
             label={featuredLabel}
             placeholder={t("adminProducts.featuredFilter")}
+            className="max-lg:w-full max-lg:min-w-full max-lg:flex-[1_1_100%]"
           >
             <SelectItem value="all">{t("adminProducts.featuredAll")}</SelectItem>
             <SelectItem value="featured">{t("adminProducts.featuredOnly")}</SelectItem>
@@ -245,6 +247,7 @@ export function ProductsToolbar(props: Record<string, any>) {
               <FilterButton
                 label={t("adminProducts.columns")}
                 aria-label={t("adminProducts.columns")}
+                className="max-lg:hidden"
               />
             </PopoverTrigger>
             <FilterPopoverContent>

@@ -11,12 +11,14 @@ export function useStorefrontActions({
   setState,
   patch,
   refreshProgramSession,
+  surface = "store",
 }: {
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   patch: (next: Partial<PersistedState>) => void;
   customerTier: PriceTier;
   refreshProgramSession: () => Promise<void>;
+  surface?: "store" | "admin";
 }): Pick<
   AppContextValue,
   | "setRole"
@@ -136,8 +138,7 @@ export function useStorefrontActions({
         currency: "USD",
         checkoutCurrency: null,
       }));
-      void authApi
-        .logout()
+      void (surface === "admin" ? authApi.adminLogout() : authApi.logout())
         .catch(() => {
           /* offline: clear the local session anyway */
         })

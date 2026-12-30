@@ -4,6 +4,7 @@ use super::rows::{COLUMNS, COLUMNS_P, ProductRow, category_tier_column, product_
 use crate::infrastructure::db::DbPool;
 use uuid::Uuid;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn list_products(
     pool: &DbPool,
     all_rows: bool,

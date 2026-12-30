@@ -1,8 +1,8 @@
 //! Sign in, registration, sessions, and password reset.
 
 use crate::adapters::http::auth::{
-    clear_cookie, create_session, current_user, delete_session, parse_client_mode, session_cookie,
-    session_token,
+    admin_session_token, clear_admin_cookie, clear_cookie, create_session, current_admin,
+    current_user, delete_session, parse_client_mode, session_cookie, session_token,
 };
 use crate::application::identity as identity_use_cases;
 use crate::application::records::UserRow;
@@ -72,9 +72,12 @@ pub fn router() -> Router<AppState> {
         .route("/login", post(login))
         .route("/logout", post(logout))
         .route("/me", get(me))
+        .route("/admin/me", get(admin_me))
+        .route("/admin/logout", post(admin_logout))
         .route("/password/forgot", post(forgot_password))
         .route("/password/reset", post(reset_password))
         .route("/password/change", post(change_password))
+        .route("/admin/password/change", post(admin_change_password))
 }
 
 /// Admin screens that list accounts.
@@ -158,6 +161,7 @@ fn auth_response(
     remember: bool,
     mode: ClientMode,
 ) -> axum::response::Response {
+    let admin = user.role == "admin";
     let body = Json(AuthResponse {
         success: true,
         user,
@@ -166,11 +170,12 @@ fn auth_response(
     if mode == ClientMode::Token {
         body.into_response()
     } else {
-        (
-            [(header::SET_COOKIE, session_cookie(state, &token, remember))],
-            body,
-        )
-            .into_response()
+        let cookie = if admin {
+            crate::adapters::http::auth::admin_session_cookie(state, &token, remember)
+        } else {
+            session_cookie(state, &token, remember)
+        };
+        ([(header::SET_COOKIE, cookie)], body).into_response()
     }
 }
 
@@ -197,6 +202,31 @@ async fn me(
         user,
         token: None,
     }))
+}
+
+async fn admin_me(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<AuthResponse>, AppError> {
+    let user = current_admin(&state, &headers).await?;
+    Ok(Json(AuthResponse {
+        success: true,
+        user,
+        token: None,
+    }))
+}
+
+async fn admin_logout(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, AppError> {
+    if let Some(token) = admin_session_token(&headers) {
+        delete_session(&state, &token).await?;
+    }
+    Ok((
+        [(header::SET_COOKIE, clear_admin_cookie(&state))],
+        Json(serde_json::json!({ "success": true })),
+    ))
 }
 
 async fn forgot_password(
@@ -235,6 +265,27 @@ async fn change_password(
     let user = current_user(&state, &headers).await?;
     let token =
         session_token(&headers).ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
+    identity_use_cases::change_password(
+        &state,
+        user.id,
+        &body.current_password,
+        &body.new_password,
+        &state.tokens.hash_token(&token),
+    )
+    .await?;
+    Ok(Json(serde_json::json!({ "success": true })))
+}
+
+async fn admin_change_password(
+    State(state): State<AppState>,
+    addr: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
+    Json(body): Json<ChangePasswordRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    limit_auth(&state, &client_ip(addr, &headers), "password-change")?;
+    let user = current_admin(&state, &headers).await?;
+    let token = admin_session_token(&headers)
+        .ok_or_else(|| AppError::Unauthorized("Not signed in".into()))?;
     identity_use_cases::change_password(
         &state,
         user.id,

@@ -24,6 +24,7 @@ impl Role {
 }
 
 pub const SESSION_COOKIE: &str = "session";
+pub const ADMIN_SESSION_COOKIE: &str = "admin_session";
 
 /// How a client carries the session. Missing values stay cookie so the current web login keeps working.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

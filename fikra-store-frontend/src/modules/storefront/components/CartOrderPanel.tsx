@@ -99,6 +99,8 @@ export function CartOrderPanel({
   const { t } = app;
   const navigate = useAppNavigate();
   const marketerShopping = app.marketerSignedIn && app.marketerMe?.status === "active";
+  const couponBlocked =
+    app.marketerSignedIn || app.customerTier === "half" || app.customerTier === "wholesale";
   const signedIn = (app.role === "customer" && app.customer !== null) || marketerShopping;
   const blocked = app.cartHasSoldOut || !app.canOrder;
   const [contact, setContact] = useState<CartContact>(() => loadCartContact());
@@ -149,8 +151,8 @@ export function CartOrderPanel({
       ...draftOrderFromCart(
         app.cartDetails,
         contact,
-        marketerShopping ? null : app.coupon,
-        marketerShopping ? 0 : app.couponDiscountUsd,
+        couponBlocked ? null : app.coupon,
+        couponBlocked && !marketerShopping ? 0 : app.couponDiscountUsd,
         checkoutCurrency,
         checkoutRate,
         shippingUsd,
@@ -170,6 +172,7 @@ export function CartOrderPanel({
       app.couponDiscountUsd,
       app.marketerMe,
       marketerShopping,
+      couponBlocked,
       draftNo,
       checkoutCurrency,
       checkoutRate,
@@ -245,7 +248,7 @@ export function CartOrderPanel({
         city: contact.city.trim(),
         address: contact.address.trim(),
         note: "",
-        discountCode: marketerShopping ? undefined : app.coupon?.code,
+        discountCode: couponBlocked ? undefined : app.coupon?.code,
         expectedTotal: app.cartGrandTotalUsd + shippingUsd,
         currency: checkoutCurrency,
       });
@@ -383,41 +386,38 @@ export function CartOrderPanel({
         collapseHint={t("cart.sectionCollapseHint")}
         className="mt-2"
       >
-        {marketerShopping ? null : <CouponBox />}
-        <div
-          className={cn(
-            "grid gap-2",
-            !marketerShopping && "border-t border-border pt-2",
-          )}
-        >
+        {couponBlocked ? null : <CouponBox />}
+        <div className={cn("grid gap-2", !couponBlocked && "border-t border-border pt-2")}>
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-muted-foreground">{t("cart.subtotal")}</span>
             <span className="font-bold tabular-nums">
               <Money usd={app.cartTotalUsd} currency={checkoutCurrency} rate={checkoutRate} />
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-muted-foreground">
-              {marketerShopping ? t("coupon.personalRow") : t("coupon.discountRow")}
-            </span>
-            <span
-              className={cn(
-                "font-bold tabular-nums",
-                app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) && "text-success",
-              )}
-            >
-              {app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) ? (
-                <Money
-                  usd={app.couponDiscountUsd}
-                  minus
-                  currency={checkoutCurrency}
-                  rate={checkoutRate}
-                />
-              ) : (
-                <Money usd={0} currency={checkoutCurrency} rate={checkoutRate} />
-              )}
-            </span>
-          </div>
+          {couponBlocked && !marketerShopping ? null : (
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="text-muted-foreground">
+                {marketerShopping ? t("coupon.personalRow") : t("coupon.discountRow")}
+              </span>
+              <span
+                className={cn(
+                  "font-bold tabular-nums",
+                  app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) && "text-success",
+                )}
+              >
+                {app.couponDiscountUsd > 0 && (marketerShopping || app.coupon) ? (
+                  <Money
+                    usd={app.couponDiscountUsd}
+                    minus
+                    currency={checkoutCurrency}
+                    rate={checkoutRate}
+                  />
+                ) : (
+                  <Money usd={0} currency={checkoutCurrency} rate={checkoutRate} />
+                )}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-muted-foreground">{t("cart.shippingRow")}</span>
             <span className={cn("font-bold tabular-nums", shippingUsd > 0 && "text-foreground")}>

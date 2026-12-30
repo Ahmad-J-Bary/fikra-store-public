@@ -3,6 +3,7 @@
 use crate::application::records::{
     CodeInfo, ConvertMarketer, MarketerMe, PayoutDetails, PayoutMethod, UserRow,
 };
+use crate::domain::customers::coupon_allowed;
 use crate::domain::digits_only;
 use crate::domain::marketers::{
     code_window_open, encode_profile_links, normalize_code, parse_profile_links, valid_channels,
@@ -166,7 +167,20 @@ pub async fn load_me(state: &AppState, id: Uuid) -> Result<MarketerMe, AppError>
         .ok_or_else(|| AppError::Forbidden("Marketer account required".into()))
 }
 
-pub async fn code_info(state: &AppState, code: &str) -> Result<CodeInfo, AppError> {
+pub async fn code_info(
+    state: &AppState,
+    code: &str,
+    user: Option<&UserRow>,
+) -> Result<CodeInfo, AppError> {
+    if let Some(user) = user
+        && !coupon_allowed(&user.role, &user.price_tier)
+    {
+        return Err(AppError::coupon(if user.role == "marketer" {
+            "Marketers cannot use a discount code"
+        } else {
+            "Wholesale accounts cannot use a discount code"
+        }));
+    }
     let code = normalize_code(code);
     let found = state
         .store

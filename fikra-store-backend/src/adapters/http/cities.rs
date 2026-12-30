@@ -35,7 +35,9 @@ pub fn admin_router() -> Router<AppState> {
         .route("/:id", put(update_city).delete(delete_city))
 }
 
-async fn list_public(State(state): State<AppState>) -> Result<Json<Vec<DeliveryCityDto>>, AppError> {
+async fn list_public(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<DeliveryCityDto>>, AppError> {
     Ok(Json(city_use_cases::list_cities(&state, true).await?))
 }
 

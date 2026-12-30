@@ -98,6 +98,28 @@ pub async fn apply_merchant(
     })
 }
 
+pub async fn update_merchant_store_name(
+    state: &AppState,
+    user: &UserRow,
+    store_name: &str,
+) -> Result<MerchantApplicationState, AppError> {
+    let tier = state.store.tier_for_phone(&user.phone).await?;
+    if tier != "half" && tier != "wholesale" {
+        return Err(AppError::Forbidden(
+            "Merchant account required to edit the store name".into(),
+        ));
+    }
+    let store_name = store_name.trim();
+    if store_name.is_empty() {
+        return Err(AppError::validation_error("Store name is required"));
+    }
+    state
+        .store
+        .update_application_store_name(&user.phone, &user.full_name, store_name)
+        .await?;
+    my_merchant_application(state, &user.phone).await
+}
+
 pub async fn update_profile(
     state: &AppState,
     id: Uuid,

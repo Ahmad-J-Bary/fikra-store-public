@@ -197,16 +197,18 @@ pub struct CodeLookup {
     pub code_ends_at: Option<DateTime<Utc>>,
 }
 
+type CodeLookupRow = (
+    String,
+    f64,
+    String,
+    bool,
+    bool,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+);
+
 pub async fn code_lookup(pool: &DbPool, code: &str) -> Result<Option<CodeLookup>, sqlx::Error> {
-    let row: Option<(
-        String,
-        f64,
-        String,
-        bool,
-        bool,
-        Option<DateTime<Utc>>,
-        Option<DateTime<Utc>>,
-    )> = sqlx::query_as(
+    let row: Option<CodeLookupRow> = sqlx::query_as(
         "SELECT upper(m.code), m.customer_discount_pct, m.status, u.is_active, m.code_active,
                 m.code_starts_at, m.code_ends_at
          FROM marketers m JOIN users u ON u.id = m.user_id

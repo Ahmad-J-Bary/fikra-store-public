@@ -7,7 +7,7 @@ mod tiers;
 
 pub use applications::{
     fetch_application, find_application_by_phone, list_applications, reject_application,
-    upsert_application,
+    update_application_store_name, upsert_application,
 };
 pub use profiles::{list_customers, update_profile};
 pub use rows::{
