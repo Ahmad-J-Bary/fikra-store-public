@@ -93,7 +93,6 @@ function AdminProducts() {
   const [q, setQ] = useState("");
   const [view, setView] = useState<"table" | "grid">("table");
   const [dense, setDense] = useState(false);
-  const [colsOpen, setColsOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useAdminPref<string>("products.category", "all");
@@ -321,13 +320,11 @@ function AdminProducts() {
             featuredFilter,
             cols: shownCols,
             lockedCols,
-            colsOpen,
             dense,
             setAvailability,
             setCategoryFilter,
             setFeaturedFilter,
             setCols: setPickerCols,
-            setColsOpen,
             setDense,
             setStatusFilter,
             setTierFilter,

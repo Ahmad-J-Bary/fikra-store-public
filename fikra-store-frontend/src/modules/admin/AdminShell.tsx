@@ -151,6 +151,7 @@ export function AdminShell({
   nowrapTitle,
   backHref,
   listHeader,
+  headerTabs,
 }: {
   title: string;
   description?: string;
@@ -165,6 +166,7 @@ export function AdminShell({
   /** When set, shows a back control before the page title (e.g. settings sub-pages). */
   backHref?: string;
   listHeader?: ReactNode;
+  headerTabs?: ReactNode;
   /**
    * Keep the title, actions and filters in place and let the page body scroll
    * in its own box. The page must fill the viewport to do this.
@@ -204,6 +206,7 @@ export function AdminShell({
             fill,
             navCollapsed,
             listHeader,
+            headerTabs,
             nowrapTitle,
             title,
             wide,

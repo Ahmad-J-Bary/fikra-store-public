@@ -106,12 +106,10 @@ export function AdminPage({
       wide={wide}
       fill={fill}
       navCollapsed={navCollapsed ?? false}
-      nowrapTitle={Boolean(headerExtra)}
+      nowrapTitle={Boolean(headerExtra || headerTabs)}
+      {...(headerTabs ? { headerTabs } : {})}
       {...(backHref ? { backHref } : {})}
     >
-      {headerTabs && listFilters ? (
-        <div className="mb-3 hidden lg:block">{headerTabs}</div>
-      ) : null}
       {desktopToolbar}
       <div className={cn(fill && "flex min-h-0 flex-1 flex-col")}>{children}</div>
     </AdminShell>

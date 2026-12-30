@@ -10,7 +10,7 @@ export function JoinRequestTabs({ tab }: { tab: JoinRequestTab }) {
   const navigate = useAppNavigate();
   return (
     <Tabs value={tab} onValueChange={(value) => navigate(`/admin/join-requests?tab=${value}`)}>
-      <TabsList className="grid h-11 w-full grid-cols-2 rounded-2xl bg-surface-muted p-1">
+      <TabsList className="grid h-11 w-full grid-cols-2 rounded-2xl bg-surface-muted p-1 lg:inline-grid lg:h-10 lg:w-auto lg:min-w-52">
         <TabsTrigger value="merchants" className="rounded-xl text-sm font-bold">
           {t("admin.joinTabMerchants")}
         </TabsTrigger>

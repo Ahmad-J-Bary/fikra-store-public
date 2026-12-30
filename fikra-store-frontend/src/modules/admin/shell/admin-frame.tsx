@@ -20,6 +20,7 @@ type AdminFrameProps = {
   backHref?: string | undefined;
   fill?: boolean | undefined;
   listHeader?: ReactNode;
+  headerTabs?: ReactNode;
 };
 
 export function AdminFrame({
@@ -35,6 +36,7 @@ export function AdminFrame({
   backHref,
   fill,
   listHeader,
+  headerTabs,
 }: AdminFrameProps) {
   const { t } = useApp();
   const [collapsedByUser, setCollapsedByUser] = useState(false);
@@ -111,7 +113,12 @@ export function AdminFrame({
                   <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{description}</p>
                 ) : null}
               </div>
-              {action}
+              {headerTabs || action ? (
+                <div className="flex shrink-0 items-center gap-2">
+                  {headerTabs}
+                  {action}
+                </div>
+              ) : null}
             </div>
           ) : null}
           <div className={cn(fill && "flex min-h-0 flex-1 flex-col")}>{children}</div>
