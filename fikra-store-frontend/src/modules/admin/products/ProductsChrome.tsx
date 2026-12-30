@@ -58,7 +58,7 @@ export function ProductsActions(props: Record<string, any>) {
   } = props;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-nowrap items-center gap-1 lg:flex-wrap lg:gap-2">
         <div className="hidden items-center gap-2 lg:flex">
           <Button
             variant="outline"

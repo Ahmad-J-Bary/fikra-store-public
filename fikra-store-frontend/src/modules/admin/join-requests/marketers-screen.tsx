@@ -121,6 +121,8 @@ export function MarketersScreen({ tabs }: { tabs?: ReactNode }) {
 
   const selected = rows.find((row) => row.id === selectedMarketer) ?? null;
   const panelOpen = Boolean(selectedMarketer);
+  const activeFilterCount = status !== "all" ? 1 : 0;
+  const clearFilters = () => setStatus("all");
 
   return (
     <AdminPage
@@ -128,6 +130,8 @@ export function MarketersScreen({ tabs }: { tabs?: ReactNode }) {
       headerTabs={tabs}
       navCollapsed={panelOpen}
       search={{ value: q, onChange: setQ, placeholder: t("adminMarketers.search") }}
+      activeFilterCount={activeFilterCount}
+      onClearFilters={clearFilters}
       toolbar={<MarketerToolbar {...{ STATUS_VALUES, setStatus, status, statusKey, t }} />}
     >
       <RecordWorkspace

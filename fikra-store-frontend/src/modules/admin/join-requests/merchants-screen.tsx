@@ -55,6 +55,8 @@ export function MerchantsScreen({ tabs }: { tabs?: ReactNode }) {
   const closePanel = () => {
     navigate("/admin/join-requests?tab=merchants");
   };
+  const activeFilterCount = status !== "all" ? 1 : 0;
+  const clearFilters = () => setStatus("all");
 
   return (
     <AdminPage
@@ -62,6 +64,8 @@ export function MerchantsScreen({ tabs }: { tabs?: ReactNode }) {
       headerTabs={tabs}
       navCollapsed={panelOpen}
       search={{ value: q, onChange: setQ, placeholder: t("customers.applicationsSearch") }}
+      activeFilterCount={activeFilterCount}
+      onClearFilters={clearFilters}
       toolbar={
         <FilterRow>
           <FilterSelect

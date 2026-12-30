@@ -80,12 +80,16 @@ function CustomersPage() {
   const closePanel = () => {
     void navigate({ to: "/admin/customers", search: {} });
   };
+  const activeFilterCount = tier !== "all" ? 1 : 0;
+  const clearFilters = () => setTier("all");
 
   return (
     <AdminPage
       title={t("customers.title")}
       navCollapsed={panelOpen}
       search={{ value: q, onChange: setQ, placeholder: t("customers.search") }}
+      activeFilterCount={activeFilterCount}
+      onClearFilters={clearFilters}
       toolbar={
         <FilterRow>
           <FilterSelect

@@ -150,12 +150,25 @@ function AdminOrders() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const selected = app.orders.find((item) => item.no === selectedOrder) ?? null;
+  const activeFilterCount =
+    (active !== "all" ? 1 : 0) +
+    (tierFilter !== "all" ? 1 : 0) +
+    (couponFilter !== "all" ? 1 : 0) +
+    (dateActive ? 1 : 0);
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setTierFilter("all");
+    setCouponFilter("all");
+    setDateFilter(DEFAULT_ORDERS_DATE);
+  };
 
   return (
     <AdminPage
       title={t("adminOrders.title")}
       navCollapsed={Boolean(selected)}
       search={{ value: q, onChange: setQ, placeholder: t("adminOrders.search") }}
+      activeFilterCount={activeFilterCount}
+      onClearFilters={clearFilters}
       headerExtra={<AdminPeriodHeader value={dateFilter} onChange={setDateFilter} />}
       toolbar={
         <>

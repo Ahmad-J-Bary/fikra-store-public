@@ -19,6 +19,7 @@ type AdminFrameProps = {
   /** When set, shows a back control before the page title. */
   backHref?: string | undefined;
   fill?: boolean | undefined;
+  listHeader?: ReactNode;
 };
 
 export function AdminFrame({
@@ -33,6 +34,7 @@ export function AdminFrame({
   nowrapTitle,
   backHref,
   fill,
+  listHeader,
 }: AdminFrameProps) {
   const { t } = useApp();
   const [collapsedByUser, setCollapsedByUser] = useState(false);
@@ -71,7 +73,7 @@ export function AdminFrame({
 
       <main
         className={cn(
-          "w-full min-w-0 flex-1 px-2 pt-3 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:px-3 md:pb-3",
+          "w-full min-w-0 flex-1 px-2 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-1 sm:px-3 lg:pt-3 md:pb-3",
           fill && "flex min-h-0 flex-col",
         )}
       >
@@ -82,32 +84,36 @@ export function AdminFrame({
             fill && "flex min-h-0 flex-1 flex-col",
           )}
         >
-          <div
-            className={cn(
-              "mb-3 flex shrink-0 items-center justify-between gap-2",
-              nowrapTitle ? "flex-nowrap" : "flex-wrap",
-            )}
-          >
-            <div className={cn("grid min-w-0 gap-1", nowrapTitle && "shrink-0")}>
-              {breadcrumb}
-              <div className="flex min-w-0 items-center gap-1">
-                {backHref ? (
-                  <AppLink
-                    href={backHref}
-                    aria-label={t("common.back")}
-                    className="grid size-10 shrink-0 place-items-center rounded-xl text-2xl font-black leading-none text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                  >
-                    <ChevronLeft className="size-6 rtl:rotate-180" aria-hidden />
-                  </AppLink>
-                ) : null}
-                <h1 className="min-w-0 truncate text-2xl font-black tracking-tight">{title}</h1>
-              </div>
-              {description && (
-                <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
+          {listHeader ? <div className="lg:hidden">{listHeader}</div> : null}
+          {listHeader || title || action ? (
+            <div
+              className={cn(
+                "mb-3 flex shrink-0 items-center justify-between gap-2",
+                listHeader && "hidden lg:flex",
+                nowrapTitle ? "flex-nowrap" : "flex-wrap",
               )}
+            >
+              <div className="min-w-0 flex-1">
+                {breadcrumb}
+                <div className="flex min-w-0 items-center gap-1">
+                  {backHref ? (
+                    <AppLink
+                      href={backHref}
+                      aria-label={t("common.back")}
+                      className="grid size-10 shrink-0 place-items-center rounded-xl text-2xl font-black leading-none text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                    >
+                      <ChevronLeft className="size-6 rtl:rotate-180" aria-hidden />
+                    </AppLink>
+                  ) : null}
+                  <h1 className="min-w-0 truncate text-2xl font-black tracking-tight">{title}</h1>
+                </div>
+                {description ? (
+                  <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{description}</p>
+                ) : null}
+              </div>
+              {action}
             </div>
-            {action}
-          </div>
+          ) : null}
           <div className={cn(fill && "flex min-h-0 flex-1 flex-col")}>{children}</div>
         </div>
       </main>

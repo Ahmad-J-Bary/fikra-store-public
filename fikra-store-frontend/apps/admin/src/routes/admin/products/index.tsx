@@ -277,10 +277,26 @@ function AdminProducts() {
     });
   };
 
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (categoryFilter !== "all" ? 1 : 0) +
+    (availability !== "all" ? 1 : 0) +
+    (tierFilter !== "all" ? 1 : 0) +
+    (featuredFilter !== "all" ? 1 : 0);
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setAvailability("all");
+    setTierFilter("all");
+    setFeaturedFilter("all");
+  };
+
   return (
     <AdminPage
       title={t("adminProducts.title")}
       navCollapsed={panelOpen}
+      activeFilterCount={activeFilterCount}
+      onClearFilters={clearFilters}
       actions={
         <ProductsActions
           {...{
