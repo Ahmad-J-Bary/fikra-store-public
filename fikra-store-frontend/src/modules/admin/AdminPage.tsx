@@ -30,6 +30,7 @@ export function AdminPage({
   search,
   headerExtra,
   toolbar,
+  headerTabs,
   children,
   wide = true,
   fill = true,
@@ -45,6 +46,8 @@ export function AdminPage({
   headerExtra?: ReactNode;
   /** Filters, placed in one row under the title. */
   toolbar?: ReactNode;
+  /** Tabs placed between the title row and the toolbar row. */
+  headerTabs?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   fill?: boolean;
@@ -123,6 +126,7 @@ export function AdminPage({
       nowrapTitle={Boolean(headerExtra)}
       {...(backHref ? { backHref } : {})}
     >
+      {headerTabs ? <div className="mb-3">{headerTabs}</div> : null}
       {toolbarRow ? (
         <AdminToolbar className={cn("mb-3", !toolbar && !searchExpanded && "max-lg:hidden")}>
           {toolbarRow}

@@ -14,6 +14,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAppearanceRouteImport } from './routes/admin/appearance'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
+import { Route as AdminJoinRequestsRouteImport } from './routes/admin/join-requests'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminSecurityRouteImport } from './routes/admin/security'
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
@@ -52,6 +53,11 @@ const AdminBannersRoute = AdminBannersRouteImport.update({
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/admin/categories',
   path: '/admin/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminJoinRequestsRoute = AdminJoinRequestsRouteImport.update({
+  id: '/admin/join-requests',
+  path: '/admin/join-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/join-requests': typeof AdminJoinRequestsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/': typeof AdminIndexRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/join-requests': typeof AdminJoinRequestsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin': typeof AdminIndexRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/join-requests': typeof AdminJoinRequestsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/': typeof AdminIndexRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
+    | '/admin/join-requests'
     | '/admin/login'
     | '/admin/security'
     | '/admin/'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
+    | '/admin/join-requests'
     | '/admin/login'
     | '/admin/security'
     | '/admin'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/admin/appearance'
     | '/admin/banners'
     | '/admin/categories'
+    | '/admin/join-requests'
     | '/admin/login'
     | '/admin/security'
     | '/admin/'
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   AdminAppearanceRoute: typeof AdminAppearanceRoute
   AdminBannersRoute: typeof AdminBannersRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminJoinRequestsRoute: typeof AdminJoinRequestsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/categories'
       fullPath: '/admin/categories'
       preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/join-requests': {
+      id: '/admin/join-requests'
+      path: '/admin/join-requests'
+      fullPath: '/admin/join-requests'
+      preLoaderRoute: typeof AdminJoinRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/login': {
@@ -420,6 +440,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAppearanceRoute: AdminAppearanceRoute,
   AdminBannersRoute: AdminBannersRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminJoinRequestsRoute: AdminJoinRequestsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminIndexRoute: AdminIndexRoute,
