@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../../../../src/styles.css?url";
 import { AppProvider } from "@/shared/lib/app-state";
+import { AdminMobileFabProvider } from "@/modules/admin/shell/admin-mobile-fab";
 import { Toaster } from "@/shared/ui/sonner";
 
 function NotFoundPage() {
@@ -103,7 +104,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider surface="admin">
-        <Outlet />
+        <AdminMobileFabProvider>
+          <Outlet />
+        </AdminMobileFabProvider>
         <Toaster position="top-center" />
       </AppProvider>
     </QueryClientProvider>

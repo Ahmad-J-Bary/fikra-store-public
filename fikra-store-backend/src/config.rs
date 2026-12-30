@@ -147,7 +147,16 @@ fn env_value(name: &str) -> Option<String> {
 impl AppConfig {
     /// Load the config from `.env` and the process environment.
     pub fn load() -> Result<AppConfig, String> {
-        if let Err(err) = dotenvy::dotenv() {
+        // shortcut: override stale shell DATABASE_URL in dev, remove if you rely on exported env instead
+        let loaded = if env_value("APP_ENV")
+            .map(|v| v.eq_ignore_ascii_case("development"))
+            .unwrap_or(true)
+        {
+            dotenvy::dotenv_override()
+        } else {
+            dotenvy::dotenv()
+        };
+        if let Err(err) = loaded {
             tracing::debug!(".env not loaded ({err}). Using the process environment.");
         }
         let config = Self::from_env();

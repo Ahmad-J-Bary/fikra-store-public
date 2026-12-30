@@ -13,7 +13,8 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRegisterAdminMobileFab } from "@/modules/admin/shell/admin-mobile-fab";
 import { toast } from "sonner";
 import { useAdminPref } from "@/shared/lib/admin-prefs";
 import { mediaUrl } from "@/shared/lib/api";
@@ -115,6 +116,14 @@ function AdminProducts() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelProduct, setPanelProduct] = useState<Product | null>(null);
   const [panelDuplicate, setPanelDuplicate] = useState(false);
+
+  const openNewProduct = useCallback(() => {
+    setPanelProduct(null);
+    setPanelDuplicate(false);
+    setPanelOpen(true);
+  }, []);
+
+  useRegisterAdminMobileFab(openNewProduct, t("adminProducts.add"));
 
   // The table columns stay as the admin left them after a new sign-in.
   const [cols, setCols] = useAdminPref<Record<ColKey, boolean>>("products.columns", DEFAULT_COLS);

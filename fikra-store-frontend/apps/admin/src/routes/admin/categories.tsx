@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, GripVertical, Plus, Tags, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRegisterAdminMobileFab } from "@/modules/admin/shell/admin-mobile-fab";
 import { toast } from "sonner";
 import { useApp } from "@/shared/lib/app-state";
 import { mediaUrl } from "@/shared/lib/api";
@@ -45,8 +46,10 @@ function CategoriesPage() {
     );
   });
   const selectedSlug = panel?.slug ?? null;
-  const openNew = () => setPanel({ key: `new-${Date.now()}`, slug: null });
+  const openNew = useCallback(() => setPanel({ key: `new-${Date.now()}`, slug: null }), []);
   const openEdit = (category: Category) => setPanel({ key: category.slug, slug: category.slug });
+
+  useRegisterAdminMobileFab(openNew, t("categories.add"));
 
   const saveOrder = (slugs: string[]) => {
     void app
@@ -121,7 +124,7 @@ function CategoriesPage() {
       actions={
         <Button
           onClick={openNew}
-          className="h-11 rounded-xl font-extrabold"
+          className="h-11 max-md:hidden rounded-xl font-extrabold"
           aria-expanded={Boolean(panel)}
         >
           <Plus className="size-4" aria-hidden />

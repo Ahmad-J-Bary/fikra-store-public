@@ -199,6 +199,23 @@ async fn health_returns_503_when_database_is_missing() {
 }
 
 #[tokio::test]
+async fn origin_check_allows_login_with_stale_cookie_and_foreign_origin() {
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
+    let app = mvp_store_rust::adapters::http::router::router(state);
+    let request = axum::http::Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/auth/login")
+        .header("cookie", "session=stale-token")
+        .header("origin", "https://evil.example")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::from(r#"{"email":"a@b.c","password":"password1"}"#))
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
+    assert_ne!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
 async fn origin_check_blocks_cross_site_cookie_mutation() {
     let state =
         mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
@@ -230,6 +247,36 @@ async fn origin_check_blocks_cross_site_admin_cookie_mutation() {
         .unwrap();
     let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn origin_check_allows_split_storefront_and_admin_origins() {
+    let state =
+        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
+    for (origin, cookie) in [
+        ("http://127.0.0.1:8090", "session=fake-token"),
+        ("http://localhost:8090", "session=fake-token"),
+        ("http://127.0.0.1:8091", "admin_session=fake-token"),
+        ("http://localhost:8091", "admin_session=fake-token"),
+    ] {
+        let app = mvp_store_rust::adapters::http::router::router(state.clone());
+        let request = axum::http::Request::builder()
+            .method(Method::POST)
+            .uri("/api/v1/auth/login")
+            .header("cookie", cookie)
+            .header("origin", origin)
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(
+                r#"{"email":"a@b.c","password":"password1"}"#,
+            ))
+            .unwrap();
+        let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
+        assert_ne!(
+            response.status(),
+            StatusCode::FORBIDDEN,
+            "login from {origin} must not be origin-blocked"
+        );
+    }
 }
 
 #[tokio::test]

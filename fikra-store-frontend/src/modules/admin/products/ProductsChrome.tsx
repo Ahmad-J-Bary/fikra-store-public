@@ -117,7 +117,7 @@ export function ProductsActions(props: Record<string, any>) {
             setPanelOpen(true);
           }}
           aria-expanded={panelOpen}
-          className="h-11 rounded-xl font-extrabold"
+          className="h-11 max-md:hidden rounded-xl font-extrabold"
         >
           <Plus className="size-4" aria-hidden />
           {t("adminProducts.add")}

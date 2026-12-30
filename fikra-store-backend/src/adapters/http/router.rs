@@ -26,6 +26,11 @@ fn origin_allowed(state: &AppState, candidate: &str) -> bool {
     if normalized.is_empty() {
         return false;
     }
+    if state.config.app_env.eq_ignore_ascii_case("development")
+        && (loopback_origin(normalized) || dev_lan_origin(normalized))
+    {
+        return true;
+    }
     if state
         .config
         .public_store_url
@@ -42,6 +47,55 @@ fn origin_allowed(state: &AppState, candidate: &str) -> bool {
     })
 }
 
+fn loopback_origin(candidate: &str) -> bool {
+    origin_host(candidate).is_some_and(|host| matches!(host, "127.0.0.1" | "localhost" | "::1"))
+}
+
+/// shortcut: private LAN only, upgrade to explicit CORS_ORIGINS when testing on a real host
+fn dev_lan_origin(candidate: &str) -> bool {
+    let Some(host) = origin_host(candidate) else {
+        return false;
+    };
+    if host.starts_with("192.168.") || host.starts_with("10.") {
+        return true;
+    }
+    let Some(second) = host.strip_prefix("172.").and_then(|rest| rest.split('.').next()) else {
+        return false;
+    };
+    second
+        .parse::<u8>()
+        .ok()
+        .is_some_and(|octet| (16..=31).contains(&octet))
+}
+
+fn origin_host(candidate: &str) -> Option<&str> {
+    let (scheme, rest) = candidate.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+        return None;
+    }
+    let authority = rest.split(['/', '?', '#']).next()?.trim();
+    if authority.is_empty() {
+        return None;
+    }
+    if let Some(inner) = authority.strip_prefix('[') {
+        return inner.split(']').next();
+    }
+    Some(authority.split(':').next().unwrap_or(authority))
+}
+
+fn cookie_origin_exempt_path(path: &str) -> bool {
+    const SUFFIXES: &[&str] = &[
+        "/auth/login",
+        "/auth/register",
+        "/auth/logout",
+        "/auth/admin/logout",
+        "/auth/password/forgot",
+        "/auth/password/reset",
+    ];
+    let path = path.trim_end_matches('/');
+    SUFFIXES.iter().any(|suffix| path.ends_with(suffix))
+}
+
 fn referer_origin(value: &str) -> Option<String> {
     let (scheme, rest) = value.split_once("://")?;
     let authority = rest.split(['/', '?', '#']).next()?;
@@ -54,6 +108,9 @@ fn referer_origin(value: &str) -> Option<String> {
 /// Rejects cross-site mutating requests authenticated by cookie.
 /// Bearer token requests and requests with neither Origin nor Referer are allowed.
 async fn origin_check(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    if cookie_origin_exempt_path(req.uri().path()) {
+        return next.run(req).await;
+    }
     let is_mutating = matches!(
         *req.method(),
         Method::POST | Method::PUT | Method::PATCH | Method::DELETE
