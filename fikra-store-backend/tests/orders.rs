@@ -364,7 +364,7 @@ async fn admin_moves_order_through_the_state_machine() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(error["code"], "invalid_transition");
 
-    // Customers cannot change status.
+    // Customers cannot change status. Admin routes ignore the store cookie.
     let (status, _, _) = send(
         &app,
         Method::POST,
@@ -373,7 +373,7 @@ async fn admin_moves_order_through_the_state_machine() {
         Some(&customer),
     )
     .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     cleanup_phone(&app, &phone).await;
     let _ = sqlx::query("DELETE FROM products WHERE id = $1")
@@ -509,7 +509,7 @@ async fn admin_can_mark_an_order_paid_then_complete_it() {
         Some(&customer),
     )
     .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     let status_uri = format!("/api/v1/admin/orders/{no}/status");
     let (status, _, _) = send(

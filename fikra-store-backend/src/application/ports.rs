@@ -104,6 +104,7 @@ pub trait Store: Send + Sync {
     async fn delete_user_sessions(&self, user_id: Uuid) -> Result<(), AppError>;
     async fn invalidate_reset_tokens(&self, user_id: Uuid) -> Result<(), AppError>;
 
+    #[allow(clippy::too_many_arguments)]
     async fn list_products(
         &self,
         all_rows: bool,

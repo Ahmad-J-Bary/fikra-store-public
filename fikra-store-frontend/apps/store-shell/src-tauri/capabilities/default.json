@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Store shell opens the published storefront. No IPC is granted to that page.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,246 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  store-desktop:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: fikra-store-frontend/apps/store-shell/src-tauri
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libsoup-3.0-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev
+      - name: Require release secrets
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: test -n "$TAURI_SIGNING_PRIVATE_KEY"
+      - run: pnpm install --frozen-lockfile
+        working-directory: fikra-store-frontend
+      - run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "$STORE_PUBLIC_URL"
+        env:
+          STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
+      - run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos-latest' && '-' || '' }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "فكرة ${{ github.ref_name }}"
+          releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          projectPath: fikra-store-frontend/apps/store-shell
+          args: ${{ matrix.args }}
+
+  store-updater-json:
+    needs: [store-desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Keep the store updater manifest under its own name
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ github.ref_name }}" -R "${{ github.repository }}" -p latest.json -D .
+          mv latest.json store-latest.json
+          gh release upload "${{ github.ref_name }}" store-latest.json -R "${{ github.repository }}" --clobber
+          gh release delete-asset "${{ github.ref_name }}" latest.json -R "${{ github.repository }}" -y
+
+  admin-desktop:
+    needs: [store-updater-json]
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: fikra-store-frontend/apps/admin-shell/src-tauri
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libsoup-3.0-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev
+      - name: Require release secrets
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: test -n "$TAURI_SIGNING_PRIVATE_KEY"
+      - run: pnpm install --frozen-lockfile
+        working-directory: fikra-store-frontend
+      - run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "$ADMIN_PUBLIC_URL"
+        env:
+          ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
+      - run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos-latest' && '-' || '' }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "فكرة ${{ github.ref_name }}"
+          releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          projectPath: fikra-store-frontend/apps/admin-shell
+          args: ${{ matrix.args }}
+
+  admin-updater-json:
+    needs: [admin-desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Keep the admin updater manifest under its own name
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ github.ref_name }}" -R "${{ github.repository }}" -p latest.json -D .
+          mv latest.json admin-latest.json
+          gh release upload "${{ github.ref_name }}" admin-latest.json -R "${{ github.repository }}" --clobber
+          gh release delete-asset "${{ github.ref_name }}" latest.json -R "${{ github.repository }}" -y
+
+  android:
+    needs: [admin-updater-json]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r29
+          link-to-sdk: true
+      - name: Export NDK_HOME
+        run: echo "NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - run: pnpm install --frozen-lockfile
+        working-directory: fikra-store-frontend
+      - run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "$STORE_PUBLIC_URL"
+        env:
+          STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "$ADMIN_PUBLIC_URL"
+        env:
+          ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
+      - name: Build Android APKs
+        working-directory: fikra-store-frontend
+        run: |
+          pnpm --filter fikra-store-shell tauri android init --ci
+          # shortcut: debug-signed APK until ANDROID_KEY_* secrets exist; unsigned release APKs will not install
+          pnpm --filter fikra-store-shell tauri android build --apk --debug --target aarch64
+          pnpm --filter fikra-admin-shell tauri android init --ci
+          pnpm --filter fikra-admin-shell tauri android build --apk --debug --target aarch64
+      - name: Upload APKs to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pick_apk() {
+            local root="$1"
+            local apk
+            apk=$(find "$root" -name '*debug*.apk' | head -n 1)
+            test -n "$apk"
+            printf '%s\n' "$apk"
+          }
+          cp "$(pick_apk fikra-store-frontend/apps/store-shell/src-tauri/gen/android)" fikra-store.apk
+          cp "$(pick_apk fikra-store-frontend/apps/admin-shell/src-tauri/gen/android)" fikra-admin.apk
+          gh release upload "${{ github.ref_name }}" fikra-store.apk fikra-admin.apk \
+            -R "${{ github.repository }}" --clobber

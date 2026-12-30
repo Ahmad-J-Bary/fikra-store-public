@@ -59,7 +59,10 @@ fn dev_lan_origin(candidate: &str) -> bool {
     if host.starts_with("192.168.") || host.starts_with("10.") {
         return true;
     }
-    let Some(second) = host.strip_prefix("172.").and_then(|rest| rest.split('.').next()) else {
+    let Some(second) = host
+        .strip_prefix("172.")
+        .and_then(|rest| rest.split('.').next())
+    else {
         return false;
     };
     second

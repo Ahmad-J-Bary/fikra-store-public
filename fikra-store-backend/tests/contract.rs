@@ -209,7 +209,9 @@ async fn origin_check_allows_login_with_stale_cookie_and_foreign_origin() {
         .header("cookie", "session=stale-token")
         .header("origin", "https://evil.example")
         .header("content-type", "application/json")
-        .body(axum::body::Body::from(r#"{"email":"a@b.c","password":"password1"}"#))
+        .body(axum::body::Body::from(
+            r#"{"email":"a@b.c","password":"password1"}"#,
+        ))
         .unwrap();
     let response = tower::ServiceExt::oneshot(app, request).await.unwrap();
     assert_ne!(response.status(), StatusCode::FORBIDDEN);

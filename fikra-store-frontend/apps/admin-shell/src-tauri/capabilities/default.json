@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Admin shell opens the published admin app. No IPC is granted to that page.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

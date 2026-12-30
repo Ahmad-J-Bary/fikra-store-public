@@ -73,9 +73,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "إدارة متجر فكرة" },
       { name: "robots", content: "noindex, nofollow" },
+      { name: "theme-color", content: "#d8e34f" },
     ],
     links: [
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/admin-manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -101,6 +104,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/admin-sw.js");
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider surface="admin">

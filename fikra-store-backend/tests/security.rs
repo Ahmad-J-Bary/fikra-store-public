@@ -173,9 +173,10 @@ async fn merchant_can_update_store_name_on_approved_application() {
     .await;
     assert_eq!(status, StatusCode::OK, "{apps}");
     assert!(
-        apps.as_array().unwrap().iter().any(|row| {
-            row["storeName"].as_str() == Some("متجر بريميوم")
-        }),
+        apps.as_array()
+            .unwrap()
+            .iter()
+            .any(|row| { row["storeName"].as_str() == Some("متجر بريميوم") }),
         "{apps}"
     );
 

@@ -549,6 +549,7 @@ impl Store for PgStore {
             .map_err(db_err)
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn list_products(
         &self,
         all_rows: bool,
