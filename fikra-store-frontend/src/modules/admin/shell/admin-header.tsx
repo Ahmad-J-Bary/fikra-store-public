@@ -1,30 +1,10 @@
-// @ts-nocheck
-import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
-import {
-  Activity,
-  Bell,
-  ChevronLeft,
-  ExternalLink,
-  Handshake,
-  Home,
-  LockKeyhole,
-  LogOut,
-  Menu,
-  Moon,
-  Package,
-  Settings,
-  ShoppingBag,
-  Sun,
-  Tags,
-  Users,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { AppLink, useAppLocation } from "@/shared/navigation";
+import { Bell, ExternalLink, Moon, Settings, Sun } from "lucide-react";
+import type { CSSProperties } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
-import { StoreTheme } from "@/shared/brand/StoreTheme";
 import { BrandMark } from "@/shared/brand/BrandMark";
 import { storefrontUrl } from "@/shared/lib/storefront-url";
-import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,10 +13,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
-export function AdminHeader(props: Record<string, any>) {
-  const { app, navigate, setMobileNav, t } = props;
+export function AdminHeader() {
+  const app = useApp();
+  const { t } = app;
+  const { pathname } = useAppLocation();
+  const settingsActive = pathname === "/admin/settings" || pathname.startsWith("/admin/settings/");
   const isBrand = app.theme.palette === "brand" || app.theme.palette === "brand2";
   const headerClass = isBrand
     ? "sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-2 border-b bg-[var(--brand-header-bg)] text-[var(--brand-header-fg)] px-3 sm:px-5"
@@ -51,22 +33,18 @@ export function AdminHeader(props: Record<string, any>) {
         "--surface-muted": "var(--brand-header-surface-muted)",
         "--input": "var(--brand-header-input)",
         "--card": "var(--brand-header-surface)",
-      } as React.CSSProperties)
+      } as CSSProperties)
     : undefined;
+
   return (
     <>
       {/* The header spans the full viewport width; the sidebar starts below it. */}
       <header data-chrome className={headerClass} style={headerStyle}>
-        <button
-          type="button"
-          onClick={() => setMobileNav(true)}
-          aria-label={t("store.menu")}
-          className="grid size-10 place-items-center rounded-xl border bg-surface md:hidden"
+        <AppLink
+          href="/admin"
+          aria-label={t("admin.area")}
+          className="flex min-w-0 items-center gap-2"
         >
-          <Menu className="size-5" aria-hidden />
-        </button>
-
-        <AppLink href="/admin" aria-label={t("admin.area")} className="flex min-w-0 items-center gap-2">
           <BrandMark
             className="size-10 shrink-0"
             header
@@ -86,10 +64,14 @@ export function AdminHeader(props: Record<string, any>) {
         <div className="ms-auto flex items-center gap-1.5">
           <a
             href={storefrontUrl("/")}
-            className="hidden min-h-10 items-center gap-1.5 rounded-xl border bg-surface px-3 text-xs font-bold hover:bg-muted sm:inline-flex"
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t("common.viewStore")}
+            title={t("common.viewStore")}
+            className="grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted sm:inline-flex sm:w-auto sm:gap-1.5 sm:px-3"
           >
             <ExternalLink className="size-4" aria-hidden />
-            {t("common.viewStore")}
+            <span className="hidden text-xs font-bold sm:inline">{t("common.viewStore")}</span>
           </a>
 
           <DropdownMenu>
@@ -138,9 +120,7 @@ export function AdminHeader(props: Record<string, any>) {
                 );
                 return orderNo ? (
                   <DropdownMenuItem key={item.id} asChild onSelect={markRead}>
-                    <AppLink href={`/admin/orders/${orderNo}`}>
-                      {label}
-                    </AppLink>
+                    <AppLink href={`/admin/orders/${orderNo}`}>{label}</AppLink>
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem key={item.id} onSelect={markRead}>
@@ -170,30 +150,18 @@ export function AdminHeader(props: Record<string, any>) {
             )}
           </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("admin.userMenu")}
-              className="grid size-10 place-items-center rounded-xl border bg-surface text-xs font-black hover:bg-muted"
-            >
-              FK
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44">
-              <DropdownMenuLabel>{t("demo.admin")}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a href={storefrontUrl("/")}>{t("common.viewStore")}</a>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  app.signOut();
-                  void navigate("/admin/login");
-                }}
-              >
-                <LogOut className="size-4" aria-hidden />
-                {t("common.signOut")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AppLink
+            href="/admin/settings"
+            aria-label={t("admin.navSettings")}
+            title={t("admin.navSettings")}
+            aria-current={settingsActive ? "page" : undefined}
+            className={cn(
+              "grid size-10 place-items-center rounded-xl border bg-surface hover:bg-muted",
+              settingsActive && "border-primary bg-accent text-accent-foreground",
+            )}
+          >
+            <Settings className="size-5" aria-hidden />
+          </AppLink>
         </div>
       </header>
     </>

@@ -1,16 +1,6 @@
-import { AppLink, useAppNavigate, useAppLocation } from "@/shared/navigation";
-import {
-  Handshake,
-  Home,
-  LockKeyhole,
-  Package,
-  Settings,
-  ShoppingBag,
-  Store,
-  Tags,
-  Users,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { AppLink, useAppLocation } from "@/shared/navigation";
+import { LockKeyhole } from "lucide-react";
+import type { ReactNode } from "react";
 import { useApp } from "@/shared/lib/app-state";
 import { cn } from "@/shared/lib/utils";
 import { StoreTheme } from "@/shared/brand/StoreTheme";
@@ -18,51 +8,25 @@ import { storefrontUrl } from "@/shared/lib/storefront-url";
 import { Button } from "@/shared/ui/button";
 import { AdminHeader } from "@/modules/admin/shell/admin-header";
 import { AdminFrame } from "@/modules/admin/shell/admin-frame";
+import { AdminBottomNav } from "@/modules/admin/shell/admin-bottom-nav";
+import {
+  adminNavItems,
+  isAdminNavActive,
+  type AdminNavItem,
+  type AdminNavKey,
+} from "@/modules/admin/shell/admin-nav";
+import { useAdminNavBadges } from "@/modules/admin/shell/use-admin-nav-badges";
 
-type NavItem = {
-  to: string;
-  labelKey: string;
-  Icon: typeof Home;
-  exact?: boolean;
-  badge?: boolean;
-  /** Highlight when pathname matches or starts with this prefix (e.g. settings sub-routes). */
-  activePrefix?: string;
-};
-
-/**
- * Sidebar navigation, grouped by what the shop owner is doing.
- * A group without a label key (الرئيسية) sits at the top without a heading.
- */
-const navGroups: { labelKey?: string; items: NavItem[] }[] = [
-  {
-    items: [{ to: "/admin", labelKey: "admin.navHome", Icon: Home, exact: true }],
-  },
+/** Desktop sidebar groups. The mobile bottom bar uses the same flat item list. */
+const sidebarGroups: { labelKey?: string; keys: AdminNavKey[] }[] = [
+  { keys: ["home"] },
   {
     labelKey: "admin.groupSales",
-    items: [
-      { to: "/admin/orders", labelKey: "admin.navOrders", Icon: ShoppingBag, badge: true },
-      { to: "/admin/customers", labelKey: "admin.navCustomers", Icon: Users },
-      { to: "/admin/merchants", labelKey: "admin.navMerchants", Icon: Store },
-      { to: "/admin/marketers", labelKey: "admin.navMarketers", Icon: Handshake },
-    ],
+    keys: ["orders", "customers", "joinRequests"],
   },
   {
     labelKey: "admin.groupCatalog",
-    items: [
-      { to: "/admin/categories", labelKey: "admin.navCategories", Icon: Tags },
-      { to: "/admin/products", labelKey: "admin.navProducts", Icon: Package },
-    ],
-  },
-  {
-    labelKey: "admin.groupStore",
-    items: [
-      {
-        to: "/admin/settings",
-        activePrefix: "/admin/settings",
-        labelKey: "admin.navSettings",
-        Icon: Settings,
-      },
-    ],
+    keys: ["categories", "products"],
   },
 ];
 
@@ -92,22 +56,19 @@ function NavRow({
   item,
   active,
   collapsed,
-  newOrders,
-  onNavigate,
+  count,
 }: {
-  item: NavItem;
+  item: AdminNavItem;
   active: boolean;
   collapsed: boolean;
-  newOrders: number;
-  onNavigate?: (() => void) | undefined;
+  count: number;
 }) {
   const app = useApp();
-  const { to, labelKey, Icon, badge } = item;
-  const label = app.t(labelKey);
+  const label = app.t(item.labelKey);
+  const Icon = item.Icon;
   return (
     <AppLink
-      href={to}
-      onClick={onNavigate}
+      href={item.href}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
@@ -121,12 +82,12 @@ function NavRow({
     >
       <Icon className="size-4.5 shrink-0" aria-hidden />
       {!collapsed && <span className="truncate">{label}</span>}
-      {!collapsed && badge && newOrders > 0 && (
+      {!collapsed && count > 0 && (
         <span className="ltr-iso ms-auto grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
-          {newOrders}
+          {count}
         </span>
       )}
-      {collapsed && badge && newOrders > 0 && (
+      {collapsed && count > 0 && (
         <span
           className="ltr-iso absolute inset-e-1.5 top-1.5 size-2 rounded-full bg-primary"
           aria-hidden
@@ -136,32 +97,18 @@ function NavRow({
   );
 }
 
-function Sidebar({
-  onNavigate,
-  collapsed = false,
-}: {
-  onNavigate?: () => void;
-  collapsed?: boolean;
-}) {
+function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   const app = useApp();
   const { pathname } = useAppLocation();
-  const newOrders = app.orders.filter((order) => order.status === "new").length;
-
-  const isActive = (item: NavItem) => {
-    if (item.activePrefix) {
-      return pathname === item.activePrefix || pathname.startsWith(`${item.activePrefix}/`);
-    }
-    return item.exact
-      ? pathname === item.to
-      : pathname === item.to || pathname.startsWith(`${item.to}/`);
-  };
+  const { newOrders, pendingJoin } = useAdminNavBadges();
+  const itemsByKey = new Map(adminNavItems.map((item) => [item.key, item]));
 
   return (
     <nav
       aria-label={app.t("admin.area")}
       className={cn("grid content-start", collapsed ? "gap-1.5 px-2 py-3" : "gap-4 p-3")}
     >
-      {navGroups.map((group, index) => (
+      {sidebarGroups.map((group, index) => (
         <div key={group.labelKey ?? `group-${index}`} className="grid gap-1">
           {group.labelKey &&
             (collapsed ? (
@@ -171,16 +118,21 @@ function Sidebar({
                 {app.t(group.labelKey)}
               </p>
             ))}
-          {group.items.map((item) => (
-            <NavRow
-              key={item.to}
-              item={item}
-              active={isActive(item)}
-              collapsed={collapsed}
-              newOrders={newOrders}
-              onNavigate={onNavigate}
-            />
-          ))}
+          {group.keys.map((key) => {
+            const item = itemsByKey.get(key);
+            if (!item) return null;
+            const count =
+              item.badge === "orders" ? newOrders : item.badge === "join" ? pendingJoin : 0;
+            return (
+              <NavRow
+                key={item.key}
+                item={item}
+                active={isAdminNavActive(item, pathname)}
+                collapsed={collapsed}
+                count={count}
+              />
+            );
+          })}
         </div>
       ))}
     </nav>
@@ -218,12 +170,6 @@ export function AdminShell({
   fill?: boolean;
 }) {
   const app = useApp();
-  const { t } = app;
-  const navigate = useAppNavigate();
-  const [mobileNav, setMobileNav] = useState(false);
-  const [navCollapsedByUser, setNavCollapsedByUser] = useState(false);
-  const collapsed = navCollapsedByUser || Boolean(navCollapsed);
-  const newOrders = app.orders.filter((order) => order.status === "new");
 
   if (app.role !== "admin") {
     return (
@@ -244,28 +190,25 @@ export function AdminShell({
           fill ? "h-dvh overflow-hidden" : "min-h-screen",
         )}
       >
-        <AdminHeader {...{ app, navigate, setMobileNav, t }} />
+        <AdminHeader />
 
         <AdminFrame
           {...{
             Sidebar,
             action,
-            app,
             breadcrumb,
             children,
-            collapsed,
             description,
             fill,
-            mobileNav,
-            setMobileNav,
-            setNavCollapsedByUser,
-            t,
+            navCollapsed,
+            nowrapTitle,
             title,
             wide,
-            nowrapTitle,
             backHref,
           }}
         />
+
+        <AdminBottomNav />
       </div>
     </StoreTheme>
   );
