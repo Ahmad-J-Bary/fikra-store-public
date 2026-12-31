@@ -17,13 +17,13 @@ jobs:
       run:
         working-directory: fikra-store-frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
@@ -57,7 +57,7 @@ jobs:
       ADMIN_EMAIL: admin@fikra.store
       ADMIN_PASSWORD: ci-admin-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -80,13 +80,13 @@ jobs:
       run:
         working-directory: fikra-store-frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@stable
@@ -109,13 +109,13 @@ jobs:
       run:
         working-directory: fikra-store-frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@stable
@@ -137,7 +137,6 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libsoup-3.0-dev \
             libayatana-appindicator3-dev \
-            libappindicator3-dev \
             librsvg2-dev \
             libxdo-dev \
             libssl-dev \

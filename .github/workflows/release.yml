@@ -30,13 +30,13 @@ jobs:
             args: "--bundles nsis"
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@stable
@@ -59,25 +59,29 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libsoup-3.0-dev \
             libayatana-appindicator3-dev \
-            libappindicator3-dev \
             librsvg2-dev \
             libxdo-dev \
             libssl-dev \
             patchelf \
             xdg-utils \
             libfuse2t64
-      - name: Require release secrets
+      - name: Check release signing key
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: test -n "$TAURI_SIGNING_PRIVATE_KEY"
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "No TAURI_SIGNING_PRIVATE_KEY; desktop builds will be unsigned."
+          fi
       - run: pnpm install --frozen-lockfile
         working-directory: fikra-store-frontend
       - run: node scripts/set-version.mjs "$RELEASE_TAG"
       - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "$STORE_PUBLIC_URL"
         env:
           STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
-      - run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json
+      - name: Enable updater artifacts
+        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,7 +94,7 @@ jobs:
           releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
           releaseDraft: true
           prerelease: false
-          includeUpdaterJson: true
+          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           projectPath: fikra-store-frontend/apps/store-shell
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -105,7 +109,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download "${{ env.RELEASE_TAG }}" -R "${{ github.repository }}" -p latest.json -D .
+          if ! gh release download "${{ env.RELEASE_TAG }}" -R "${{ github.repository }}" -p latest.json -D .; then
+            echo "No updater latest.json; skipping store rename."
+            exit 0
+          fi
           mv latest.json store-latest.json
           gh release upload "${{ env.RELEASE_TAG }}" store-latest.json -R "${{ github.repository }}" --clobber
           gh release delete-asset "${{ env.RELEASE_TAG }}" latest.json -R "${{ github.repository }}" -y
@@ -126,13 +133,13 @@ jobs:
             args: "--bundles nsis"
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@stable
@@ -155,25 +162,29 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libsoup-3.0-dev \
             libayatana-appindicator3-dev \
-            libappindicator3-dev \
             librsvg2-dev \
             libxdo-dev \
             libssl-dev \
             patchelf \
             xdg-utils \
             libfuse2t64
-      - name: Require release secrets
+      - name: Check release signing key
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: test -n "$TAURI_SIGNING_PRIVATE_KEY"
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "No TAURI_SIGNING_PRIVATE_KEY; desktop builds will be unsigned."
+          fi
       - run: pnpm install --frozen-lockfile
         working-directory: fikra-store-frontend
       - run: node scripts/set-version.mjs "$RELEASE_TAG"
       - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "$ADMIN_PUBLIC_URL"
         env:
           ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
-      - run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json
+      - name: Enable updater artifacts
+        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -186,7 +197,7 @@ jobs:
           releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
           releaseDraft: true
           prerelease: false
-          includeUpdaterJson: true
+          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           projectPath: fikra-store-frontend/apps/admin-shell
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -201,7 +212,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download "${{ env.RELEASE_TAG }}" -R "${{ github.repository }}" -p latest.json -D .
+          if ! gh release download "${{ env.RELEASE_TAG }}" -R "${{ github.repository }}" -p latest.json -D .; then
+            echo "No updater latest.json; skipping admin rename."
+            exit 0
+          fi
           mv latest.json admin-latest.json
           gh release upload "${{ env.RELEASE_TAG }}" admin-latest.json -R "${{ github.repository }}" --clobber
           gh release delete-asset "${{ env.RELEASE_TAG }}" latest.json -R "${{ github.repository }}" -y
@@ -212,16 +226,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+          version: 12.31.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           cache-dependency-path: fikra-store-frontend/pnpm-lock.yaml
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
