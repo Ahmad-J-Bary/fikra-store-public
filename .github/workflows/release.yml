@@ -223,6 +223,7 @@ jobs:
   android:
     needs: [admin-updater-json]
     runs-on: ubuntu-24.04
+    continue-on-error: true
     permissions:
       contents: write
     steps:
@@ -239,7 +240,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - uses: nttld/setup-ndk@v1
         id: setup-ndk
         with:
@@ -280,7 +281,7 @@ jobs:
             -R "${{ github.repository }}" --clobber
 
   publish:
-    needs: [android]
+    needs: [admin-updater-json]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
