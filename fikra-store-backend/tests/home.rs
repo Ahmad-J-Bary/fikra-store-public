@@ -5,12 +5,16 @@ use common::{admin_cookie, send, setup};
 use serde_json::json;
 
 #[tokio::test]
-async fn public_home_returns_seeded_active_banners() {
+async fn public_home_starts_without_demo_banners() {
     let app = setup().await;
     let (status, body, _) = send(&app, Method::GET, "/api/v1/home", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let banners = body["banners"].as_array().expect("banners");
-    assert!(banners.iter().any(|item| item["id"] == "b1"));
+    assert!(
+        banners
+            .iter()
+            .all(|item| item["id"] != "b1" && item["id"] != "b2" && item["id"] != "b3")
+    );
     assert_eq!(body["sections"]["hero"], true);
 }
 

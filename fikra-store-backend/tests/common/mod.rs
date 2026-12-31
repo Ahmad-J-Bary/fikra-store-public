@@ -3,11 +3,11 @@
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
+use fikra_store_rust::config::AppConfig;
+use fikra_store_rust::infrastructure;
+use fikra_store_rust::infrastructure::db::DbPool;
+use fikra_store_rust::state::AppState;
 use http_body_util::BodyExt;
-use mvp_store_rust::config::AppConfig;
-use mvp_store_rust::infrastructure;
-use mvp_store_rust::infrastructure::db::DbPool;
-use mvp_store_rust::state::AppState;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -53,7 +53,7 @@ pub async fn setup() -> TestApp {
         .await
         .expect("migrations must apply");
     let state = AppState::new(Some(pool.clone()), config);
-    let router = mvp_store_rust::adapters::http::router::router(state);
+    let router = fikra_store_rust::adapters::http::router::router(state);
     TestApp { router, pool }
 }
 

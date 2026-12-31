@@ -607,7 +607,7 @@ async fn change_password_updates_login_and_rotates_sessions() {
 async fn admin_can_change_password() {
     let app = setup().await;
     let email = format!("{}@example.test", unique("adminchange"));
-    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    let hash = fikra_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
     sqlx::query(
         "INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,'Admin','','admin')",
     )

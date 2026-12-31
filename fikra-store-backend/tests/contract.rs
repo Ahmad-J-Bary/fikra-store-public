@@ -2,7 +2,7 @@ mod common;
 
 use axum::http::{Method, StatusCode};
 use common::{cleanup_phone, send, setup, test_phone, unique};
-use mvp_store_rust::adapters::http::openapi::openapi_document;
+use fikra_store_rust::adapters::http::openapi::openapi_document;
 use serde_json::json;
 
 #[test]
@@ -182,9 +182,11 @@ fn openapi_declares_pagination_and_idempotency_and_health_503() {
 
 #[tokio::test]
 async fn health_returns_503_when_database_is_missing() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
-    let app = mvp_store_rust::adapters::http::router::router(state);
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
+    let app = fikra_store_rust::adapters::http::router::router(state);
     for uri in ["/health", "/api/health"] {
         let request = axum::http::Request::builder()
             .method(Method::GET)
@@ -200,9 +202,11 @@ async fn health_returns_503_when_database_is_missing() {
 
 #[tokio::test]
 async fn origin_check_allows_login_with_stale_cookie_and_foreign_origin() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
-    let app = mvp_store_rust::adapters::http::router::router(state);
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
+    let app = fikra_store_rust::adapters::http::router::router(state);
     let request = axum::http::Request::builder()
         .method(Method::POST)
         .uri("/api/v1/auth/login")
@@ -219,9 +223,11 @@ async fn origin_check_allows_login_with_stale_cookie_and_foreign_origin() {
 
 #[tokio::test]
 async fn origin_check_blocks_cross_site_cookie_mutation() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
-    let app = mvp_store_rust::adapters::http::router::router(state);
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
+    let app = fikra_store_rust::adapters::http::router::router(state);
     let request = axum::http::Request::builder()
         .method(Method::POST)
         .uri("/api/v1/orders")
@@ -236,9 +242,11 @@ async fn origin_check_blocks_cross_site_cookie_mutation() {
 
 #[tokio::test]
 async fn origin_check_blocks_cross_site_admin_cookie_mutation() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
-    let app = mvp_store_rust::adapters::http::router::router(state);
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
+    let app = fikra_store_rust::adapters::http::router::router(state);
     let request = axum::http::Request::builder()
         .method(Method::POST)
         .uri("/api/v1/admin/orders")
@@ -253,15 +261,17 @@ async fn origin_check_blocks_cross_site_admin_cookie_mutation() {
 
 #[tokio::test]
 async fn origin_check_allows_split_storefront_and_admin_origins() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
     for (origin, cookie) in [
         ("http://127.0.0.1:8090", "session=fake-token"),
         ("http://localhost:8090", "session=fake-token"),
         ("http://127.0.0.1:8091", "admin_session=fake-token"),
         ("http://localhost:8091", "admin_session=fake-token"),
     ] {
-        let app = mvp_store_rust::adapters::http::router::router(state.clone());
+        let app = fikra_store_rust::adapters::http::router::router(state.clone());
         let request = axum::http::Request::builder()
             .method(Method::POST)
             .uri("/api/v1/auth/login")
@@ -283,9 +293,11 @@ async fn origin_check_allows_split_storefront_and_admin_origins() {
 
 #[tokio::test]
 async fn origin_check_allows_admin_app_origin() {
-    let state =
-        mvp_store_rust::state::AppState::new(None, mvp_store_rust::config::AppConfig::default());
-    let app = mvp_store_rust::adapters::http::router::router(state);
+    let state = fikra_store_rust::state::AppState::new(
+        None,
+        fikra_store_rust::config::AppConfig::default(),
+    );
+    let app = fikra_store_rust::adapters::http::router::router(state);
     let request = axum::http::Request::builder()
         .method(Method::POST)
         .uri("/api/v1/auth/admin/logout")

@@ -12,7 +12,7 @@ env:
 jobs:
   frontend:
     name: Frontend typecheck, test, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: fikra-store-frontend
@@ -33,7 +33,7 @@ jobs:
 
   backend:
     name: Backend fmt, clippy, test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: fikra-store-backend
@@ -104,7 +104,7 @@ jobs:
   tauri-smoke:
     name: Tauri build smoke (Linux)
     needs: [frontend, backend]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: fikra-store-frontend
@@ -128,14 +128,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
+            build-essential \
+            curl \
+            wget \
+            file \
             pkg-config \
             libgtk-3-dev \
             libwebkit2gtk-4.1-dev \
             libsoup-3.0-dev \
+            libayatana-appindicator3-dev \
             libappindicator3-dev \
             librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
             patchelf \
-            libssl-dev
+            xdg-utils
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter fikra-store-shell tauri build --bundles deb
       - run: pnpm --filter fikra-admin-shell tauri build --bundles deb

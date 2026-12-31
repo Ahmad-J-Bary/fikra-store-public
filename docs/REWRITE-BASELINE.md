@@ -16,7 +16,7 @@ No architecture move, framework change, or OTP work is part of this baseline.
 
 ```text
 fikra-store/
-  fikra-store-backend/     Rust API, crate mvp-store-rust
+  fikra-store-backend/     Rust API, crate fikra-store-rust
   fikra-store-frontend/    TanStack Start app and @fikra/* packages
 ```
 
@@ -30,7 +30,7 @@ Local defaults used on this machine:
 
 ### Stack
 
-- Crate: `mvp-store-rust`, edition 2024
+- Crate: `fikra-store-rust`, edition 2024
 - Axum 0.7, Tokio, SQLx 0.8, PostgreSQL
 - Layers already exist: `domain`, `application`, `infrastructure`, `adapters/http`
 - `AppConfig` in `src/config.rs` is the runtime env reader

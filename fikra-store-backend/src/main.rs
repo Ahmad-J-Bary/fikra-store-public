@@ -1,8 +1,8 @@
 use axum::http::{Method, header};
-use mvp_store_rust::adapters;
-use mvp_store_rust::config::AppConfig;
-use mvp_store_rust::infrastructure;
-use mvp_store_rust::state::AppState;
+use fikra_store_rust::adapters;
+use fikra_store_rust::config::AppConfig;
+use fikra_store_rust::infrastructure;
+use fikra_store_rust::state::AppState;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 #[tokio::main]
@@ -59,7 +59,7 @@ async fn main() {
         let rate_state = app_state.clone();
         tokio::spawn(async move {
             loop {
-                match mvp_store_rust::application::rate::refresh_live_rate(&rate_state).await {
+                match fikra_store_rust::application::rate::refresh_live_rate(&rate_state).await {
                     Ok(Some(rate)) => {
                         tracing::info!("Stored USD sell rate {}", rate.usd_to_syp);
                     }

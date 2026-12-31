@@ -6,7 +6,7 @@ set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 set "BACKEND_DIR=%ROOT_DIR%\fikra-store-backend"
 set "FRONTEND_DIR=%ROOT_DIR%\fikra-store-frontend"
-set "BACKEND_EXE=%BACKEND_DIR%\target\debug\mvp-store-rust.exe"
+set "BACKEND_EXE=%BACKEND_DIR%\target\debug\fikra-store-rust.exe"
 set "DOCKER_EXE=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
 
 set "FORCE_BUILD=0"

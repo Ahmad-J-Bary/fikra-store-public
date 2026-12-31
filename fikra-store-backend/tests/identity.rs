@@ -9,7 +9,7 @@ use uuid::Uuid;
 async fn admin_login_opens_a_session() {
     let app = setup().await;
     let email = format!("{}@example.test", unique("login"));
-    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    let hash = fikra_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
     sqlx::query("INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,'Admin','','admin')")
         .bind(Uuid::new_v4())
         .bind(&email)
@@ -122,7 +122,7 @@ async fn guest_cannot_read_admin_routes() {
 async fn admin_login_sets_admin_cookie_and_store_me_ignores_it() {
     let app = setup().await;
     let email = format!("{}@example.test", unique("admin-cookie"));
-    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    let hash = fikra_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
     sqlx::query("INSERT INTO users (id, email, password_hash, full_name, phone, role) VALUES ($1,$2,$3,'Admin','','admin')")
         .bind(Uuid::new_v4())
         .bind(&email)

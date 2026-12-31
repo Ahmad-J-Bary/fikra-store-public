@@ -1,8 +1,8 @@
 [package]
-name = "mvp-store-rust"
+name = "fikra-store-rust"
 version = "0.1.0"
 edition = "2024"
-default-run = "mvp-store-rust"
+default-run = "fikra-store-rust"
 
 [dependencies]
 axum = { version = "0.7", features = ["macros", "multipart"] }

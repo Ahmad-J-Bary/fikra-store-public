@@ -407,7 +407,7 @@ async fn session_cookie_is_not_stored_in_plaintext() {
 async fn inactive_account_cannot_sign_in() {
     let app = setup().await;
     let email = format!("{}@example.test", unique("inactive"));
-    let hash = mvp_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
+    let hash = fikra_store_rust::infrastructure::security::hash_secret("admin12345").unwrap();
     sqlx::query(
         "INSERT INTO users (id, email, password_hash, full_name, phone, role, is_active)
          VALUES ($1,$2,$3,'Inactive','','admin',FALSE)",

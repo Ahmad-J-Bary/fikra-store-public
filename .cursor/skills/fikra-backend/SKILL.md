@@ -5,7 +5,7 @@ description: Work on the Fikra Store Rust API in fikra-store-backend. Use when c
 
 # Fikra backend
 
-This repository is the current store, not the newer mvp-store layout. The API crate is `mvp-store-rust` under `fikra-store-backend`.
+This repository is the current store, not the newer mvp-store layout. The API crate is `fikra-store-rust` under `fikra-store-backend`.
 
 ## Stack
 
