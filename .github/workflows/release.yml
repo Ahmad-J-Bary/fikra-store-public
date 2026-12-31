@@ -77,10 +77,8 @@ jobs:
           fi
       - run: pnpm install --frozen-lockfile
         working-directory: fikra-store-frontend
-      - run: node scripts/set-version.mjs "$RELEASE_TAG"
-      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "$STORE_PUBLIC_URL"
-        env:
-          STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
+      - run: node scripts/set-version.mjs "${{ env.RELEASE_TAG }}"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}"
       - name: Enable updater artifacts
         if: env.HAS_TAURI_SIGNING_KEY == 'true'
         run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json
@@ -182,10 +180,8 @@ jobs:
           fi
       - run: pnpm install --frozen-lockfile
         working-directory: fikra-store-frontend
-      - run: node scripts/set-version.mjs "$RELEASE_TAG"
-      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "$ADMIN_PUBLIC_URL"
-        env:
-          ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
+      - run: node scripts/set-version.mjs "${{ env.RELEASE_TAG }}"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}"
       - name: Enable updater artifacts
         if: env.HAS_TAURI_SIGNING_KEY == 'true'
         run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json
@@ -256,13 +252,9 @@ jobs:
           targets: aarch64-linux-android
       - run: pnpm install --frozen-lockfile
         working-directory: fikra-store-frontend
-      - run: node scripts/set-version.mjs "$RELEASE_TAG"
-      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "$STORE_PUBLIC_URL"
-        env:
-          STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
-      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "$ADMIN_PUBLIC_URL"
-        env:
-          ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
+      - run: node scripts/set-version.mjs "${{ env.RELEASE_TAG }}"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json "${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}"
+      - run: node scripts/set-shell-url.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json "${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}"
       - name: Build Android APKs
         working-directory: fikra-store-frontend
         run: |
