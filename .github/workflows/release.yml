@@ -18,6 +18,8 @@ jobs:
   store-desktop:
     permissions:
       contents: write
+    env:
+      HAS_TAURI_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -80,7 +82,7 @@ jobs:
         env:
           STORE_PUBLIC_URL: ${{ secrets.STORE_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/' }}
       - name: Enable updater artifacts
-        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        if: env.HAS_TAURI_SIGNING_KEY == 'true'
         run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/store-shell/src-tauri/tauri.conf.json
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -94,7 +96,7 @@ jobs:
           releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
           releaseDraft: true
           prerelease: false
-          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          includeUpdaterJson: ${{ env.HAS_TAURI_SIGNING_KEY == 'true' }}
           projectPath: fikra-store-frontend/apps/store-shell
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -121,6 +123,8 @@ jobs:
     needs: [store-updater-json]
     permissions:
       contents: write
+    env:
+      HAS_TAURI_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +187,7 @@ jobs:
         env:
           ADMIN_PUBLIC_URL: ${{ secrets.ADMIN_PUBLIC_URL || 'https://fikra-store.ahmadabdelbary.tech/admin' }}
       - name: Enable updater artifacts
-        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        if: env.HAS_TAURI_SIGNING_KEY == 'true'
         run: node scripts/enable-updater-artifacts.mjs fikra-store-frontend/apps/admin-shell/src-tauri/tauri.conf.json
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -197,7 +201,7 @@ jobs:
           releaseBody: "أغلفة متجر فكرة وإدارة المتجر"
           releaseDraft: true
           prerelease: false
-          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          includeUpdaterJson: ${{ env.HAS_TAURI_SIGNING_KEY == 'true' }}
           projectPath: fikra-store-frontend/apps/admin-shell
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
