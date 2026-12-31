@@ -1,11 +1,11 @@
-const CACHE = "fikra-storefront-v2";
+const CACHE = "fikra-storefront-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.add(OFFLINE))
+      .then((cache) => cache.add(OFFLINE).catch(() => undefined))
       .then(() => self.skipWaiting()),
   );
 });
